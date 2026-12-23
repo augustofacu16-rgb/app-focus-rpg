@@ -49,26 +49,31 @@ Orientado a pruebas locales rápidas en computadora, estética 2D fluida, persis
 
 ```text
 app-focus-rpg/
-├── Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1 (1).docx
+├── agents/
+│   └── Plan_Inicializacion_Proyecto.md    # Plan técnico y funcional del MVP (íntegramente en español)
 ├── docs/
+│   ├── Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1 (1).docx
 │   ├── analisis_proyecto_focus_rpg.md     # Diagnóstico, prefactibilidad, proceso, requisitos y stacks
 │   └── analisis_proyecto_focus_rpg.docx   # Versión Word del análisis técnico
 └── README.md
 ```
 
-*(Las carpetas `src/`, `public/assets/` y `content/` para los JSON de diálogos/personajes se incorporarán al inicializar el proyecto Vite).*
+*(Las carpetas `src/` y `public/assets/` se incorporarán al ejecutar el plan de inicialización de Vite).*
 
 ---
 
 ## Documentación del proyecto
 
-- **Documento conceptual original:** [Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1 (1).docx](./Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1%20(1).docx)
+- **Documento conceptual original:** [docs/Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1 (1).docx](./docs/Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1%20(1).docx)
 - **Análisis de factibilidad, proceso, requisitos y stacks:** [docs/analisis_proyecto_focus_rpg.md](./docs/analisis_proyecto_focus_rpg.md) ([versión .docx](./docs/analisis_proyecto_focus_rpg.docx))
+- **Plan de inicialización y funcionalidades base del MVP:** [agents/Plan_Inicializacion_Proyecto.md](./agents/Plan_Inicializacion_Proyecto.md)
 
 ---
 
 ## Próximos pasos
 
-1. Inicializar el proyecto base (`Vite + React + TypeScript + Tailwind + Framer Motion + Dexie`).
-2. Definir el contrato *data-driven* (esquema JSON para personajes, diálogos, misiones y estados de la biblioteca) y guía de formatos para el arte del cliente.
-3. Construir el *Spike* interactivo inicial (Pueblo → Biblioteca → Diálogo Novela Visual → barra de XP/vínculo animada) con placeholders.
+Seguir las fases definidas en [agents/Plan_Inicializacion_Proyecto.md](./agents/Plan_Inicializacion_Proyecto.md):
+
+1. Actualizar `docs/` con el registro de decisiones confirmadas (v0.2).
+2. Inicializar la estructura base (`Vite + React + TypeScript + Tailwind + Framer Motion + Dexie + Vitest`) en español.
+3. Implementar los módulos funcionales básicos (`Misiones`, `Expediciones`, `Personajes`, `Biblioteca`, `Historial`) con UI estructural desacoplada del arte final.
