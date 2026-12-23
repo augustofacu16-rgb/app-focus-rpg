@@ -7,15 +7,22 @@
   --fondo-app: #f4f6f8;
   --fondo-superficie: #ffffff;
   --fondo-superficie-alt: #eef2f6;
+  --fondo-aviso: #ffffff;
+  --borde-aviso: #94a3b8;
   --texto-principal: #0f172a;
   --texto-secundario: #475569;
   --borde: #cbd5e1;
   --acento-principal: #1d4ed8;
   --acento-texto: #ffffff;
+  --acento-racha: #c2410c;
   --barra-xp: #2563eb;
   --barra-vinculo: #be185d;
   --barra-restauracion: #047857;
   --barra-pista: #e2e8f0;
+  --sombra-suave: 0 2px 10px rgb(15 23 42 / 0.08);
+  --sombra-elevada: 0 12px 30px rgb(15 23 42 / 0.16);
+  --radio-tarjeta: 0.75rem;
+  --radio-control: 0.5rem;
   --barra-movil-alto: 4.25rem;
 
   scrollbar-color: var(--borde) var(--fondo-app);
@@ -26,15 +33,20 @@
     --fondo-app: #0b1120;
     --fondo-superficie: #111827;
     --fondo-superficie-alt: #1e293b;
+    --fondo-aviso: #172033;
+    --borde-aviso: #475569;
     --texto-principal: #f8fafc;
     --texto-secundario: #cbd5e1;
     --borde: #334155;
     --acento-principal: #60a5fa;
     --acento-texto: #0f172a;
+    --acento-racha: #fb923c;
     --barra-xp: #60a5fa;
     --barra-vinculo: #f472b6;
     --barra-restauracion: #34d399;
     --barra-pista: #334155;
+    --sombra-suave: 0 2px 12px rgb(2 6 23 / 0.45);
+    --sombra-elevada: 0 14px 34px rgb(2 6 23 / 0.65);
   }
 }
 
@@ -42,11 +54,14 @@
   --color-app: var(--fondo-app);
   --color-superficie: var(--fondo-superficie);
   --color-superficie-alt: var(--fondo-superficie-alt);
+  --color-aviso: var(--fondo-aviso);
+  --color-borde-aviso: var(--borde-aviso);
   --color-texto: var(--texto-principal);
   --color-texto-secundario: var(--texto-secundario);
   --color-borde: var(--borde);
   --color-acento: var(--acento-principal);
   --color-acento-texto: var(--acento-texto);
+  --color-racha: var(--acento-racha);
   --color-xp: var(--barra-xp);
   --color-vinculo: var(--barra-vinculo);
   --color-restauracion: var(--barra-restauracion);
@@ -83,8 +98,67 @@
     block-size: auto;
   }
 
-  :where(a, button, summary, [tabindex]):focus-visible {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--acento-principal);
     outline-offset: 2px;
+  }
+
+  :where(input, select, textarea):user-invalid {
+    border-color: #dc2626;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :where(input, select, textarea):user-invalid {
+      border-color: #f87171;
+    }
+  }
+
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgb(15 23 42 / 0.55);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    dialog {
+      opacity: 0;
+      transform: translateY(0.5rem) scale(0.98);
+      transition: opacity 180ms ease-out, transform 180ms ease-out, overlay 180ms ease-out, display 180ms ease-out;
+      transition-behavior: allow-discrete;
+    }
+
+    dialog:modal {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    dialog::backdrop {
+      opacity: 0;
+      transition: opacity 180ms ease-out, overlay 180ms ease-out, display 180ms ease-out;
+      transition-behavior: allow-discrete;
+    }
+
+    dialog:modal::backdrop {
+      opacity: 1;
+    }
+
+    @starting-style {
+      dialog:modal {
+        opacity: 0;
+        transform: translateY(0.5rem) scale(0.98);
+      }
+
+      dialog:modal::backdrop {
+        opacity: 0;
+      }
+    }
   }
 }

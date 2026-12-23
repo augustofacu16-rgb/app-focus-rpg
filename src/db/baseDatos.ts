@@ -4,6 +4,7 @@ import edificiosContenido from '../content/edificios.json';
 import personajesContenido from '../content/personajes.json';
 import type {
   Edificio,
+  EstadoJugador,
   EstadoVisualEdificio,
   Expedicion,
   Libro,
@@ -23,6 +24,7 @@ export class BaseDatosFocus extends Dexie {
   registrosLectura!: EntityTable<RegistroLectura, 'id'>;
   edificios!: EntityTable<Edificio, 'id'>;
   recursos!: EntityTable<Recursos, 'id'>;
+  estadoJugador!: EntityTable<EstadoJugador, 'id'>;
 
   constructor(nombre = 'focus-rpg') {
     super(nombre);
@@ -35,6 +37,9 @@ export class BaseDatosFocus extends Dexie {
       edificios: 'id, tipo',
       recursos: 'id',
     });
+    this.version(2).stores({
+      estadoJugador: 'id',
+    });
   }
 }
 
@@ -42,8 +47,8 @@ export class BaseDatosFocus extends Dexie {
 export const db = new BaseDatosFocus();
 
 /**
- * Carga inicial idempotente: agrega únicamente los personajes, edificios
- * y el registro principal de recursos que todavía no existan.
+ * Carga inicial idempotente: agrega únicamente los personajes, edificios,
+ * el registro principal de recursos y el estado del jugador que todavía no existan.
  * Nunca sobrescribe datos modificados por el usuario.
  */
 export async function inicializarBaseDatos(
@@ -51,7 +56,7 @@ export async function inicializarBaseDatos(
 ): Promise<void> {
   await base.transaction(
     'rw',
-    [base.personajes, base.edificios, base.recursos],
+    [base.personajes, base.edificios, base.recursos, base.estadoJugador],
     async () => {
       for (const pj of personajesContenido) {
         const existente = await base.personajes.get(pj.id);
@@ -87,6 +92,14 @@ export async function inicializarBaseDatos(
           id: 'principal',
           monedas: balance.recursosIniciales.monedas,
           materiales: balance.recursosIniciales.materiales,
+        });
+      }
+
+      const estadoExistente = await base.estadoJugador.get('principal');
+      if (!estadoExistente) {
+        await base.estadoJugador.add({
+          id: 'principal',
+          eventosVistosIds: [],
         });
       }
     },

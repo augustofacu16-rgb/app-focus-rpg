@@ -10,7 +10,7 @@ export function Tarjeta({ children, className = '' }: PropiedadesTarjeta) {
   return (
     <div
       className={[
-        'rounded-xl border border-borde bg-superficie p-4 sm:p-5',
+        'min-w-0 max-w-full rounded-xl border border-borde bg-superficie p-4 break-words sm:p-5',
         className,
       ]
         .filter(Boolean)

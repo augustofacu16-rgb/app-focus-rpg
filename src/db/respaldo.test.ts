@@ -2,7 +2,11 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Respaldo } from '../domain/tipos';
 import { BaseDatosFocus, inicializarBaseDatos } from './baseDatos';
-import { exportarRespaldo, importarRespaldo } from './respaldo';
+import {
+  exportarRespaldo,
+  importarRespaldo,
+  leerArchivoRespaldo,
+} from './respaldo';
 
 let contador = 0;
 const basesAbiertas: BaseDatosFocus[] = [];
@@ -125,6 +129,103 @@ describe('respaldo JSON', () => {
 
     await expect(importarRespaldo(incompleto, base)).rejects.toThrow(
       /falta la tabla/i,
+    );
+  });
+
+  it('importa respaldos v1 previos sin estadoJugador de forma retrocompatible', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+
+    const respaldoSinEstado: Respaldo = {
+      version: 1,
+      exportadoEn: '2026-12-23T12:00:00.000Z',
+      datos: {
+        misiones: [],
+        expediciones: [],
+        personajes: [],
+        libros: [],
+        registrosLectura: [],
+        edificios: [],
+        recursos: [{ id: 'principal', monedas: 15, materiales: 2 }],
+      },
+    };
+
+    await importarRespaldo(respaldoSinEstado, base);
+    expect(await base.estadoJugador.toArray()).toEqual([]);
+    expect(await base.recursos.get('principal')).toEqual({
+      id: 'principal',
+      monedas: 15,
+      materiales: 2,
+    });
+  });
+
+  it('lee y valida un archivo JSON de respaldo desde File', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+    const respaldo = await exportarRespaldo(base);
+    const archivoValido = new File([JSON.stringify(respaldo)], 'respaldo.json', {
+      type: 'application/json',
+    });
+
+    const leido = await leerArchivoRespaldo(archivoValido);
+    expect(leido.version).toBe(1);
+    expect(leido.datos.personajes).toHaveLength(3);
+
+    const archivoCorrupto = new File(['{no valido'], 'corrupto.json', {
+      type: 'application/json',
+    });
+    await expect(leerArchivoRespaldo(archivoCorrupto)).rejects.toThrow(
+      /no contiene un JSON válido/i,
+    );
+  });
+
+  it('rechaza archivos de respaldo mayores a 5 MB', async () => {
+    const archivoGrande = {
+      size: 5 * 1024 * 1024 + 1,
+      text: async () => '{}',
+    } as unknown as File;
+
+    await expect(leerArchivoRespaldo(archivoGrande)).rejects.toThrow(/5 MB/i);
+  });
+
+  it('rechaza respaldos con números negativos/no-finitos o fechas corruptas', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+
+    const respaldoBase = await exportarRespaldo(base);
+
+    const conMonedasNegativas = structuredClone(respaldoBase);
+    conMonedasNegativas.datos.recursos[0].monedas = -10;
+    await expect(importarRespaldo(conMonedasNegativas, base)).rejects.toThrow(
+      /monedas/i,
+    );
+
+    const conXpInfinita = structuredClone(respaldoBase);
+    conXpInfinita.datos.personajes[0].xp = Number.POSITIVE_INFINITY;
+    await expect(importarRespaldo(conXpInfinita, base)).rejects.toThrow(/xp/i);
+
+    const conFechaCorrupta = structuredClone(respaldoBase);
+    conFechaCorrupta.datos.misiones.push({
+      fecha: '2026-02-29',
+      titulo: 'Inválida',
+      prioridad: 'normal',
+      dificultad: 'baja',
+      estado: 'pendiente',
+      creadaEn: 1700000000000,
+    });
+    await expect(importarRespaldo(conFechaCorrupta, base)).rejects.toThrow(
+      /AAAA-MM-DD/i,
+    );
+
+    const conLecturaNegativa = structuredClone(respaldoBase);
+    conLecturaNegativa.datos.registrosLectura.push({
+      libroId: 1,
+      fecha: '2026-12-23',
+      minutos: -5,
+      paginasLeidas: 10,
+    });
+    await expect(importarRespaldo(conLecturaNegativa, base)).rejects.toThrow(
+      /minutos/i,
     );
   });
 });

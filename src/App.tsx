@@ -1,13 +1,15 @@
 import { VistaBiblioteca } from './features/biblioteca/VistaBiblioteca';
+import { VistaNoEncontrada } from './features/errores/VistaNoEncontrada';
 import { VistaExpedicion } from './features/expediciones/VistaExpedicion';
 import { VistaHistorial } from './features/historial/VistaHistorial';
 import { VistaMisiones } from './features/misiones/VistaMisiones';
 import { VistaAventureros } from './features/personajes/VistaAventureros';
 import { VistaPueblo } from './features/pueblo/VistaPueblo';
+import { ProveedorAvisos } from './ui/componentes/AvisoFlotante';
 import { MarcoPrincipal } from './ui/layout/MarcoPrincipal';
-import { useVistaActual, type IdVista } from './ui/layout/navegacion';
+import { useRutaActual, type EstadoRuta } from './ui/layout/navegacion';
 
-function renderizarVista(vista: IdVista) {
+function renderizarVista({ vista, rutaInvalida }: EstadoRuta) {
   switch (vista) {
     case 'pueblo':
       return <VistaPueblo />;
@@ -21,16 +23,20 @@ function renderizarVista(vista: IdVista) {
       return <VistaBiblioteca />;
     case 'historial':
       return <VistaHistorial />;
+    case 'no-encontrada':
+      return <VistaNoEncontrada rutaInvalida={rutaInvalida} />;
   }
 }
 
 export function App() {
-  const vistaActual = useVistaActual();
+  const rutaActual = useRutaActual();
 
   return (
-    <MarcoPrincipal vistaActual={vistaActual}>
-      {renderizarVista(vistaActual)}
-    </MarcoPrincipal>
+    <ProveedorAvisos>
+      <MarcoPrincipal vistaActual={rutaActual.vista}>
+        {renderizarVista(rutaActual)}
+      </MarcoPrincipal>
+    </ProveedorAvisos>
   );
 }
 

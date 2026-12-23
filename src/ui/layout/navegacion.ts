@@ -18,6 +18,15 @@ export type IdVista =
   | 'biblioteca'
   | 'historial';
 
+/** Vista activa en pantalla, incluyendo el estado de error 404. */
+export type VistaActiva = IdVista | 'no-encontrada';
+
+/** Estado resuelto de la ruta actual desde `location.hash`. */
+export interface EstadoRuta {
+  vista: VistaActiva;
+  rutaInvalida: string | null;
+}
+
 /** Metadatos de navegación para cada vista. */
 export interface DefinicionVista {
   id: IdVista;
@@ -36,29 +45,71 @@ export const VISTAS: readonly DefinicionVista[] = [
 ];
 
 const IDS_VALIDOS = new Set<string>(VISTAS.map((vista) => vista.id));
+const ETIQUETAS_POR_VISTA = new Map<IdVista, string>(
+  VISTAS.map((vista) => [vista.id, vista.etiqueta]),
+);
+const ANCLAS_INTERNAS = new Set<string>(['contenido-principal']);
 
-function leerVistaDesdeHash(): IdVista {
-  const hash = window.location.hash.replace(/^#\/?/, '').split('?')[0];
-  if (IDS_VALIDOS.has(hash)) {
-    return hash as IdVista;
+/**
+ * Resuelve un hash de URL en una vista válida o en el estado `'no-encontrada'`.
+ * - Hash vacío, `#` o `#/` -> `'pueblo'`.
+ * - Anclas internas (ej. `#contenido-principal`) -> `null` (no alteran la vista).
+ * - Cualquier otra ruta no registrada -> `'no-encontrada'` con la ruta recibida.
+ */
+export function resolverRuta(rawHash: string): EstadoRuta | null {
+  const sinNumeral = rawHash.replace(/^#/, '');
+  if (ANCLAS_INTERNAS.has(sinNumeral)) {
+    return null;
   }
-  return 'pueblo';
+
+  const ruta = sinNumeral.replace(/^\//, '').split('?')[0].trim();
+  if (ruta === '') {
+    return { vista: 'pueblo', rutaInvalida: null };
+  }
+
+  if (IDS_VALIDOS.has(ruta)) {
+    return { vista: ruta as IdVista, rutaInvalida: null };
+  }
+
+  return { vista: 'no-encontrada', rutaInvalida: ruta };
+}
+
+function leerRutaInicial(): EstadoRuta {
+  return resolverRuta(window.location.hash) ?? {
+    vista: 'pueblo',
+    rutaInvalida: null,
+  };
+}
+
+function obtenerTituloDocumento(vista: VistaActiva): string {
+  if (vista === 'no-encontrada') {
+    return 'Página no encontrada (404) | Focus RPG';
+  }
+  const etiqueta = ETIQUETAS_POR_VISTA.get(vista);
+  return etiqueta ? `${etiqueta} | Focus RPG` : 'Focus RPG';
 }
 
 /**
- * Sincroniza la vista activa con `location.hash` usando el formato `#/<id>`.
- * Si el hash está vacío o no coincide con una vista válida, devuelve `'pueblo'`.
+ * Sincroniza la ruta activa con `location.hash` usando el formato `#/<id>`
+ * y actualiza el título del documento en cada transición.
  */
-export function useVistaActual(): IdVista {
-  const [vista, setVista] = useState<IdVista>(() => leerVistaDesdeHash());
+export function useRutaActual(): EstadoRuta {
+  const [ruta, setRuta] = useState<EstadoRuta>(() => leerRutaInicial());
 
   useEffect(() => {
     const manejarCambioHash = () => {
-      setVista(leerVistaDesdeHash());
+      const siguiente = resolverRuta(window.location.hash);
+      if (siguiente !== null) {
+        setRuta(siguiente);
+      }
     };
     window.addEventListener('hashchange', manejarCambioHash);
     return () => window.removeEventListener('hashchange', manejarCambioHash);
   }, []);
 
-  return vista;
+  useEffect(() => {
+    document.title = obtenerTituloDocumento(ruta.vista);
+  }, [ruta.vista]);
+
+  return ruta;
 }

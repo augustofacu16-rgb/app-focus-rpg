@@ -55,6 +55,12 @@ describe('inicializarBaseDatos', () => {
       monedas: 0,
       materiales: 0,
     });
+
+    const estadoJugador = await base.estadoJugador.get('principal');
+    expect(estadoJugador).toEqual({
+      id: 'principal',
+      eventosVistosIds: [],
+    });
   });
 
   it('es idempotente: llamarla dos veces no duplica registros', async () => {
@@ -65,9 +71,10 @@ describe('inicializarBaseDatos', () => {
     expect(await base.personajes.count()).toBe(3);
     expect(await base.edificios.count()).toBe(1);
     expect(await base.recursos.count()).toBe(1);
+    expect(await base.estadoJugador.count()).toBe(1);
   });
 
-  it('no sobrescribe un personaje ya modificado por el usuario', async () => {
+  it('no sobrescribe un personaje ni el estado diario ya modificados por el usuario', async () => {
     const base = crearBasePrueba();
     await inicializarBaseDatos(base);
 
@@ -76,6 +83,10 @@ describe('inicializarBaseDatos', () => {
       xp: 85,
       puntosVinculo: 120,
       nivelVinculo: 2,
+    });
+    await base.estadoJugador.update('principal', {
+      ultimaBienvenidaFecha: '2026-12-23',
+      eventosVistosIds: ['bienvenida-1'],
     });
 
     await inicializarBaseDatos(base);
@@ -89,6 +100,13 @@ describe('inicializarBaseDatos', () => {
       xp: 85,
       puntosVinculo: 120,
       nivelVinculo: 2,
+    });
+
+    const estadoJugador = await base.estadoJugador.get('principal');
+    expect(estadoJugador).toEqual({
+      id: 'principal',
+      ultimaBienvenidaFecha: '2026-12-23',
+      eventosVistosIds: ['bienvenida-1'],
     });
   });
 });

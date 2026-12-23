@@ -25,7 +25,7 @@ export function Insignia({
   return (
     <span
       className={[
-        'inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium leading-tight',
+        'inline-flex max-w-full items-center rounded-md border px-2 py-0.5 text-xs font-medium leading-tight break-words',
         CLASES_TONO[tono],
         className,
       ]

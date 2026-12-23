@@ -1,17 +1,49 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Timer } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { VISTAS, type IdVista } from './navegacion';
+import { db } from '../../db/baseDatos';
+import {
+  calcularTiemposExpedicion,
+  formatearDuracion,
+  useRelojReal,
+} from '../../features/expediciones/relojExpedicion';
+import { IndicadorRecurso } from '../componentes/IndicadorRecurso';
+import { VISTAS, type VistaActiva } from './navegacion';
 
 interface PropiedadesMarcoPrincipal {
-  vistaActual: IdVista;
+  vistaActual: VistaActiva;
   children: ReactNode;
 }
 
 /**
  * Estructura adaptable de la aplicación:
- * - Escritorio (md+): barra lateral izquierda fija con las 6 vistas.
+ * - Escritorio (md+): barra lateral izquierda fija con las 6 vistas y estado de expedición.
  * - Móvil: barra inferior fija respetando safe-area y áreas táctiles >= 44px.
  */
-export function MarcoPrincipal({ vistaActual, children }: PropiedadesMarcoPrincipal) {
+export function MarcoPrincipal({
+  vistaActual,
+  children,
+}: PropiedadesMarcoPrincipal) {
+  const expedicionActiva = useLiveQuery(() =>
+    db.expediciones.where('estado').equals('activa').first(),
+  );
+  const recursos = useLiveQuery(() => db.recursos.get('principal'));
+  const ahoraMs = useRelojReal(Boolean(expedicionActiva));
+
+  const tiemposActiva = expedicionActiva
+    ? calcularTiemposExpedicion(
+        expedicionActiva.iniciadaEn,
+        expedicionActiva.duracionPlanificadaMs,
+        ahoraMs,
+      )
+    : null;
+
+  const textoEstadoExpedicion = tiemposActiva
+    ? tiemposActiva.finalizada
+      ? '¡Expedición lista!'
+      : formatearDuracion(tiemposActiva.restanteMs, 'restante')
+    : null;
+
   return (
     <div className="min-h-dvh bg-app text-texto md:flex">
       <a
@@ -27,6 +59,52 @@ export function MarcoPrincipal({ vistaActual, children }: PropiedadesMarcoPrinci
           <p className="text-lg font-bold tracking-tight text-texto">Focus RPG</p>
           <p className="text-xs text-texto-secundario">Productividad y progreso</p>
         </div>
+
+        <div
+          className="hidden border-b border-borde px-3 py-2.5 md:block"
+          aria-label="Recursos disponibles"
+        >
+          <div className="flex flex-wrap gap-1.5">
+            <IndicadorRecurso
+              tipo="monedas"
+              etiqueta="Monedas"
+              valor={recursos?.monedas ?? 0}
+              compacto
+            />
+            <IndicadorRecurso
+              tipo="materiales"
+              etiqueta="Materiales"
+              valor={recursos?.materiales ?? 0}
+              compacto
+            />
+          </div>
+        </div>
+
+        {expedicionActiva && textoEstadoExpedicion ? (
+          <div className="hidden border-b border-borde p-3 md:block">
+            <a
+              href="#/expedicion"
+              className="flex min-h-11 items-center gap-2.5 rounded-lg border border-acento/50 bg-superficie-alt px-3 py-2 text-sm transition-colors hover:border-acento"
+            >
+              <Timer
+                className={
+                  tiemposActiva?.finalizada
+                    ? 'h-5 w-5 shrink-0 text-restauracion'
+                    : 'h-5 w-5 shrink-0 text-acento'
+                }
+                aria-hidden="true"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs text-texto-secundario">
+                  {expedicionActiva.actividad}
+                </span>
+                <span className="block font-semibold tabular-nums text-texto">
+                  {textoEstadoExpedicion}
+                </span>
+              </span>
+            </a>
+          </div>
+        ) : null}
 
         <nav
           aria-label="Navegación principal"
@@ -53,7 +131,11 @@ export function MarcoPrincipal({ vistaActual, children }: PropiedadesMarcoPrinci
                     ].join(' ')}
                   >
                     <Icono
-                      className={activa ? 'h-5 w-5 shrink-0 text-acento' : 'h-5 w-5 shrink-0'}
+                      className={
+                        activa
+                          ? 'h-5 w-5 shrink-0 text-acento'
+                          : 'h-5 w-5 shrink-0'
+                      }
                       aria-hidden="true"
                     />
                     <span className="max-w-full truncate">{etiqueta}</span>
@@ -65,13 +147,59 @@ export function MarcoPrincipal({ vistaActual, children }: PropiedadesMarcoPrinci
         </nav>
       </aside>
 
-      <main
-        id="contenido-principal"
-        tabIndex={-1}
-        className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 pb-24 focus:outline-none sm:px-6 md:py-8"
-      >
-        {children}
-      </main>
+      <div className="min-w-0 flex-1">
+        <div className="sticky top-0 z-30 border-b border-borde bg-superficie px-3 py-2 md:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div
+              className="flex flex-wrap items-center gap-1.5"
+              aria-label="Recursos disponibles"
+            >
+              <IndicadorRecurso
+                tipo="monedas"
+                etiqueta="Monedas"
+                valor={recursos?.monedas ?? 0}
+                compacto
+              />
+              <IndicadorRecurso
+                tipo="materiales"
+                etiqueta="Materiales"
+                valor={recursos?.materiales ?? 0}
+                compacto
+              />
+            </div>
+
+            {expedicionActiva && textoEstadoExpedicion ? (
+              <a
+                href="#/expedicion"
+                className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-acento/50 bg-superficie-alt px-3 py-1.5 text-sm"
+              >
+                <Timer
+                  className={
+                    tiemposActiva?.finalizada
+                      ? 'h-4 w-4 shrink-0 text-restauracion'
+                      : 'h-4 w-4 shrink-0 text-acento'
+                  }
+                  aria-hidden="true"
+                />
+                <span className="max-w-[9rem] truncate text-texto-secundario">
+                  {expedicionActiva.actividad}
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums text-texto">
+                  {textoEstadoExpedicion}
+                </span>
+              </a>
+            ) : null}
+          </div>
+        </div>
+
+        <main
+          id="contenido-principal"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-5xl px-4 pt-5 pb-24 focus:outline-none sm:px-6 md:py-8"
+        >
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

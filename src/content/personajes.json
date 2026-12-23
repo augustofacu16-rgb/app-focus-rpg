@@ -3,18 +3,21 @@
     "id": "guia",
     "nombre": "Guía",
     "rol": "guia",
+    "sprite": "guia.webp",
     "descripcion": "Nombre y rol provisionales. El cliente definirá el nombre definitivo, la historia y el arte del personaje."
   },
   {
     "id": "aventurera",
     "nombre": "Aventurera",
     "rol": "aventurero",
+    "sprite": "aventurera.webp",
     "descripcion": "Nombre y rol provisionales. El cliente definirá el nombre definitivo, la historia y el arte del personaje."
   },
   {
     "id": "bibliotecaria",
     "nombre": "Bibliotecaria",
     "rol": "bibliotecaria",
+    "sprite": "bibliotecaria.webp",
     "descripcion": "Nombre y rol provisionales. El cliente definirá el nombre definitivo, la historia y el arte del personaje."
   }
 ]

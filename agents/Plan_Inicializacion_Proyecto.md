@@ -8,21 +8,26 @@
 | :--- | :--- | :--- |
 | Bloque 1 — Actualización de Documentación | ✅ Completado | 2026-12-23 |
 | Bloque 2 — Estructura Objetiva del Proyecto | ✅ Completado | 2026-12-23 |
-| Bloque 3 — Funcionalidades Objetivas Básicas | ⏳ Pendiente | — |
-| Bloque 4 — Cuestiones Gráficas Independientes del Arte | ⏳ Pendiente | — |
+| Bloque 3 — Funcionalidades Objetivas Básicas | ✅ Completado | 2026-12-23 |
+| Bloque 4 — Cuestiones Gráficas Independientes del Arte | ✅ Completado | 2026-12-23 |
 
-**Verificación de Bloques 1 y 2:**
-- `npm run typecheck`: OK (exit 0)
-- `npm test`: 6/6 tests pasando (`baseDatos.test.ts`, `respaldo.test.ts`)
-- `npm run build`: OK (exit 0)
-- `npm run dev` → `http://localhost:5173` responde HTTP 200
+**Verificación de cierre:**
+- *Bloques 1, 2 y 3 (cierre integral de Ola 3):* `npm run typecheck` OK, `npm test` 9/9 archivos (44/44 tests, 526 ms), `npm run lint` 0/0 (45 archivos / 116 reglas), `npm run build` OK (422 ms; nota informativa Vite: chunk `index-Cp5wxZWd.js` 575.04 kB > 500 kB), `npm run dev` → HTTP 200.
+- *Bloque 4 (UI estructural):* `npm run typecheck` (`tsc -b`) OK (exit 0), `npm test` 12/12 archivos (53/53 tests, 981 ms), `npm run lint` 0 errores / 0 advertencias (55 archivos / 116 reglas), `npm run build` OK (exit 0, 535 ms; nota informativa Vite: chunk `index-DJGsQ30Q.js` 612.56 kB > 500 kB).
+- **Documentación del esquema relacional y DBML:** [docs/Esquema_BD_Dbdiagram.md](../docs/Esquema_BD_Dbdiagram.md)
 
 **Ajustes respecto del plan original:**
 - Framer Motion se instaló como paquete `motion` (`motion/react`).
-- Se agregó `src/features/pueblo/` para la vista Pueblo/Resumen.
+- Se agregó `src/features/pueblo/` para la vista Pueblo/Resumen y `src/features/errores/VistaNoEncontrada.tsx`.
 - Se agregó `src/content/dialogos.json`.
-- `src/domain/` contiene por ahora solo `tipos.ts` (`recompensas.ts`, `progresion.ts`, `biblioteca.ts` y `rachas.ts` quedan para el Bloque 3).
-- Tests de persistencia ubicados en `src/db/*.test.ts` usando `fake-indexeddb`.
+- `src/domain/` ya contiene `tipos.ts`, `fechas.ts`, `recompensas.ts`, `progresion.ts`, `biblioteca.ts` y `rachas.ts` junto con sus pruebas unitarias en Vitest.
+- `BaseDatosFocus` evolucionó a **v2** incorporando la tabla `estadoJugador` (`OPEN-07`: `ultimaBienvenidaFecha`, `eventosVistosIds`) y se centralizó la lógica transaccional/idempotente en `src/db/operaciones.ts` (con pruebas en `src/db/*.test.ts` usando `fake-indexeddb`).
+- **UI estructural del Bloque 4 implementada** (ver [agents/Plan_Bloque4_UI_Estructural.md](./Plan_Bloque4_UI_Estructural.md)):
+  - `src/ui/componentes/`: `IndicadorRecurso.tsx`, `AnilloTemporizador.tsx` + `anilloTemporizador.ts` (+ `.test.ts`), `TarjetaMision.tsx`, `AvisoFlotante.tsx` + `sistemaAvisos.ts` (+ `.test.ts`), `DialogoModal.tsx` (`<dialog>` nativo), además de `BarraProgreso.tsx`, `EncabezadoVista.tsx`, `Insignia.tsx` y `Tarjeta.tsx`.
+  - `src/ui/contenedores/`: `resolucionAssets.ts` (+ `.test.ts`), `ContenedorEscena.tsx` (con `etapa` y `zonasInteractivas` 16:9), `ContenedorPersonaje.tsx` (con `expresion` y fallback progresivo) y `CajaDialogo.tsx` (retrocompatible y con modo secuencial `lineas`).
+  - `src/ui/layout/MarcoPrincipal.tsx`: indicador global de expedición activa y recursos del jugador.
+  - `src/ui/tema.css`: tokens semánticos claro/oscuro (`--acento-racha`, `--fondo-aviso`, `--borde-aviso`, sombras/radios) y transiciones discretas de `dialog:modal`/`dialog::backdrop`.
+  - `src/App.tsx`: envuelto en `<ProveedorAvisos>` para notificaciones persistentes accesibles.
 - Documentación solo en Markdown: no se generan versiones `.docx` de los `.md` (se eliminaron `analisis_proyecto_focus_rpg.docx` y `scripts/md_a_docx.py`).
 - Convención de nombres de documentación: `Palabras_Capitalizadas_Con_Guion_Bajo.md` (igual que este plan).
 - Navegación por hash (`#/vista`) sin router externo.
@@ -50,7 +55,7 @@ Quedan explícitamente **postergados como "a definir"** en esta fase:
 > 1. **Bloques 1 y 2 únicamente** (actualizar `docs/` + `README.md` + inicializar el proyecto Vite con la estructura completa, modelo de datos Dexie, JSONs dirigidos por datos y UI estructural vacía/navegable), **o**
 > 2. **Bloques 1 a 4 completos** (lo anterior + las 5 funcionalidades principales operativas en español con wireframes limpios y suite de pruebas unitarias en Vitest).
 >
-> **Decisión tomada (2026-12-23):** se ejecutó la opción 1 (Bloques 1 y 2). Los Bloques 3 y 4 quedan pendientes.
+> **Decisión tomada (2026-12-23):** Bloques 1 a 4 completados (plan inicial cerrado; verificación integral final del Bloque 4 a cargo de `verificador`).
 
 > [!NOTE]
 > **Reglas de balance parametrizables (`src/content/balance.json`):**
@@ -156,20 +161,21 @@ app-focus-rpg/
 
 ---
 
-### Bloque 3 — Funcionalidades Objetivas Básicas del Sistema ⏳ (Pendiente)
+### Bloque 3 — Funcionalidades Objetivas Básicas del Sistema ✅ (Completado)
 
-Cada funcionalidad implementa los requisitos trazables de `docs/Analisis_Proyecto_Focus_RPG.md` íntegramente en español y sin depender de gráficos ni diálogos finales:
+Cada funcionalidad implementa los requisitos trazables de `docs/Analisis_Proyecto_Focus_RPG.md` íntegramente en español y sin depender de gráficos ni diálogos finales. Modelo relacional y DBML documentados en [docs/Esquema_BD_Dbdiagram.md](../docs/Esquema_BD_Dbdiagram.md).
 
-#### 1. Persistencia Local y Carga Inicial (`src/db/baseDatos.ts`, `src/db/respaldo.ts`) — `RNF-01`
-- Tablas IndexedDB en Dexie:
+#### 1. Persistencia Local y Carga Inicial (`src/db/baseDatos.ts`, `src/db/operaciones.ts`, `src/db/respaldo.ts`) — `RNF-01`
+- Tablas IndexedDB en Dexie (`BaseDatosFocus` v2):
   - `misiones`: `id, fecha, titulo, prioridad, dificultad, estado ('pendiente'|'completada'|'pospuesta'), creadaEn, completadaEn`
-  - `expediciones`: `id, actividad, misionId?, personajesIds, duracionPlanificadaMs, iniciadaEn, finalizadaEn?, duracionRealMs, estado ('activa'|'completada'|'interrumpida'), xpGanada, monedasGanadas`
+  - `expediciones`: `id, actividad, misionId?, personajesIds, duracionPlanificadaMs, iniciadaEn, finalizadaEn?, duracionRealMs, estado ('activa'|'completada'|'interrumpida'), xpGanada, monedasGanadas, materialesGanados?, puntosVinculoGanados?`
   - `personajes`: `id, nombre, rol, nivel, xp, puntosVinculo, nivelVinculo`
-  - `libros`: `id, titulo, autor?, paginasTotales?, paginaActual, capituloActual?, estado ('leyendo'|'completado'), iniciadoEn, completadoEn?, notaFinal?`
-  - `registrosLectura`: `id, libroId, fecha, minutos, paginasLeidas, capitulo?, reflexion?`
+  - `libros`: `id, titulo, autor?, portada?, paginasTotales?, paginaActual, capituloActual?, estado ('leyendo'|'completado'), iniciadoEn, completadoEn?, notaFinal?`
+  - `registrosLectura`: `id, libroId, fecha, minutos, paginasLeidas, capitulo?, reflexion?, creadoEn?`
   - `edificios`: `id, tipo ('biblioteca'), minutosTotales, librosCompletados, estadoVisual ('danada'|'parcial'|'recuperada')`
   - `recursos`: `id, monedas, materiales`
-- Botón utilitario de **Exportar / Importar respaldo JSON** para no perder progreso durante las pruebas locales.
+  - `estadoJugador` (v2): `id, ultimaBienvenidaFecha?, eventosVistosIds` (`OPEN-07`)
+- Botón utilitario de **Exportar / Importar respaldo JSON** (`version: 1` con `estadoJugador?` retrocompatible) para no perder progreso durante las pruebas locales.
 
 #### 2. Planificación Diaria y Tablero de Misiones (`src/features/misiones/`) — `RF-01`, `RN-02`, `RN-03`
 - Flujo de alta rápida de objetivos del día seleccionando: título, **prioridad** (normal / prioridad del día) y **dificultad** (baja / media / alta).
@@ -200,7 +206,9 @@ Cada funcionalidad implementa los requisitos trazables de `docs/Analisis_Proyect
 
 ---
 
-### Bloque 4 — Cuestiones Gráficas Independientes del Arte (UI Estructural en Español) ⏳ (Pendiente)
+### Bloque 4 — Cuestiones Gráficas Independientes del Arte (UI Estructural en Español) ✅ (Completado)
+
+> *Especificación detallada:* [agents/Plan_Bloque4_UI_Estructural.md](./Plan_Bloque4_UI_Estructural.md). Todos los componentes y contenedores desacoplados del arte quedaron implementados e integrados en las 6 vistas (`Pueblo`, `Misiones`, `Expedición`, `Aventureros`, `Biblioteca`, `Historial`).
 
 Definición deliberada de todo lo visual que **NO depende de escenarios, diálogos ni personajes definitivos**, para que la app sea cómoda, limpia y testeable en PC desde el primer día:
 
