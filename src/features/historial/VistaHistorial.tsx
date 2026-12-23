@@ -4,20 +4,30 @@ import {
   CheckSquare,
   ChevronDown,
   Clock,
+  Database,
+  Download,
   Flame,
   Lock,
   Search,
   Sparkles,
 } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
+import { type ChangeEvent, useId, useMemo, useState } from 'react';
 import balance from '../../content/balance.json';
-import { db } from '../../db/baseDatos';
+import { db, inicializarBaseDatos } from '../../db/baseDatos';
+import {
+  descargarRespaldo,
+  importarRespaldo,
+  leerArchivoRespaldo,
+} from '../../db/respaldo';
 import { obtenerFechaLocalISO } from '../../domain/fechas';
 import { calcularRachaFlexible } from '../../domain/rachas';
+import type { Respaldo } from '../../domain/tipos';
+import { DialogoModal } from '../../ui/componentes/DialogoModal';
 import { EncabezadoVista } from '../../ui/componentes/EncabezadoVista';
 import { IndicadorRecurso } from '../../ui/componentes/IndicadorRecurso';
 import { Insignia } from '../../ui/componentes/Insignia';
 import { Tarjeta } from '../../ui/componentes/Tarjeta';
+import { useAvisos } from '../../ui/componentes/sistemaAvisos';
 import {
   type TipoFiltroHistorial,
   construirEventosHistorial,
@@ -41,6 +51,8 @@ const FILTROS_TIPO: readonly {
 export function VistaHistorial() {
   const idGrupoFiltro = useId();
   const idBusqueda = useId();
+  const idArchivoRespaldo = useId();
+  const { mostrarAviso } = useAvisos();
 
   const datos = useLiveQuery(async () => {
     const [misiones, expediciones, registrosLectura, libros] =
@@ -55,6 +67,110 @@ export function VistaHistorial() {
 
   const [filtroTipo, setFiltroTipo] = useState<TipoFiltroHistorial>('todas');
   const [busqueda, setBusqueda] = useState('');
+  const [exportandoRespaldo, setExportandoRespaldo] = useState(false);
+  const [leyendoRespaldo, setLeyendoRespaldo] = useState(false);
+  const [importandoRespaldo, setImportandoRespaldo] = useState(false);
+  const [estadoRespaldo, setEstadoRespaldo] = useState<string | null>(null);
+  const [errorRespaldo, setErrorRespaldo] = useState<string | null>(null);
+  const [respaldoPendiente, setRespaldoPendiente] = useState<{
+    nombreArchivo: string;
+    respaldo: Respaldo;
+  } | null>(null);
+
+  async function manejarExportarRespaldo() {
+    setErrorRespaldo(null);
+    setEstadoRespaldo(null);
+    setExportandoRespaldo(true);
+    try {
+      await descargarRespaldo();
+      const mensaje = 'Respaldo JSON generado y descargado correctamente.';
+      setEstadoRespaldo(mensaje);
+      mostrarAviso({
+        titulo: 'Respaldo exportado',
+        detalle: mensaje,
+        tono: 'exito',
+      });
+    } catch (err) {
+      const mensaje =
+        err instanceof Error
+          ? err.message
+          : 'No se pudo exportar el respaldo local.';
+      setErrorRespaldo(mensaje);
+      mostrarAviso({
+        titulo: 'Error al exportar',
+        detalle: mensaje,
+        tono: 'alerta',
+      });
+    } finally {
+      setExportandoRespaldo(false);
+    }
+  }
+
+  async function manejarSeleccionArchivoRespaldo(
+    evento: ChangeEvent<HTMLInputElement>,
+  ) {
+    const archivo = evento.target.files?.[0];
+    evento.target.value = '';
+    if (!archivo) {
+      return;
+    }
+
+    setErrorRespaldo(null);
+    setEstadoRespaldo(null);
+    setLeyendoRespaldo(true);
+    try {
+      const respaldo = await leerArchivoRespaldo(archivo);
+      setRespaldoPendiente({ nombreArchivo: archivo.name, respaldo });
+    } catch (err) {
+      const mensaje =
+        err instanceof Error
+          ? err.message
+          : 'No se pudo leer el archivo de respaldo.';
+      setErrorRespaldo(mensaje);
+    } finally {
+      setLeyendoRespaldo(false);
+    }
+  }
+
+  async function manejarConfirmarImportacion() {
+    if (!respaldoPendiente) {
+      return;
+    }
+    const { nombreArchivo, respaldo } = respaldoPendiente;
+    setErrorRespaldo(null);
+    setEstadoRespaldo(null);
+    setImportandoRespaldo(true);
+    try {
+      await importarRespaldo(respaldo);
+      await inicializarBaseDatos();
+      setRespaldoPendiente(null);
+      const mensaje = `Se restauraron los datos desde «${nombreArchivo}».`;
+      setEstadoRespaldo(mensaje);
+      window.setTimeout(() => {
+        mostrarAviso({
+          titulo: 'Respaldo restaurado',
+          detalle: mensaje,
+          tono: 'exito',
+        });
+      }, 0);
+    } catch (err) {
+      const mensaje =
+        err instanceof Error
+          ? err.message
+          : 'No se pudo restaurar el respaldo seleccionado.';
+      setRespaldoPendiente(null);
+      setErrorRespaldo(mensaje);
+      window.setTimeout(() => {
+        mostrarAviso({
+          titulo: 'Error al importar',
+          detalle: mensaje,
+          tono: 'alerta',
+        });
+      }, 0);
+    } finally {
+      setImportandoRespaldo(false);
+    }
+  }
 
   const analisis = useMemo(() => {
     if (!datos) {
@@ -435,6 +551,140 @@ export function VistaHistorial() {
           )}
         </>
       )}
+      <details className="group rounded-xl border border-borde bg-superficie">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-texto select-none hover:bg-superficie-alt">
+          <span className="inline-flex items-center gap-2">
+            <Database
+              className="h-4 w-4 shrink-0 text-acento"
+              aria-hidden="true"
+            />
+            Respaldo y restauración de datos (JSON)
+          </span>
+          <ChevronDown
+            className="h-4 w-4 shrink-0 text-texto-secundario transition-transform group-open:rotate-180"
+            aria-hidden="true"
+          />
+        </summary>
+
+        <div className="space-y-4 border-t border-borde p-4">
+          <p className="text-sm text-texto-secundario">
+            Todos tus datos se guardan únicamente en este dispositivo. Exportá
+            una copia JSON periódica o restaurá un respaldo previo cuando lo
+            necesites.
+          </p>
+
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+            <button
+              type="button"
+              onClick={manejarExportarRespaldo}
+              disabled={exportandoRespaldo || importandoRespaldo}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-acento px-4 py-2 text-sm font-semibold text-acento-texto hover:opacity-95 disabled:opacity-60"
+            >
+              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {exportandoRespaldo
+                  ? 'Exportando…'
+                  : 'Exportar respaldo JSON'}
+              </span>
+            </button>
+
+            <div className="flex-1 space-y-1.5">
+              <label
+                htmlFor={idArchivoRespaldo}
+                className="block text-sm font-medium text-texto"
+              >
+                Importar respaldo JSON
+              </label>
+              <input
+                id={idArchivoRespaldo}
+                type="file"
+                accept="application/json,.json"
+                disabled={leyendoRespaldo || importandoRespaldo}
+                onChange={manejarSeleccionArchivoRespaldo}
+                className="block min-h-11 w-full rounded-lg border border-borde bg-superficie px-3 py-2 text-base text-texto file:mr-3 file:rounded-md file:border-0 file:bg-superficie-alt file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-texto disabled:opacity-60"
+              />
+            </div>
+          </div>
+
+          {leyendoRespaldo ? (
+            <p className="text-sm text-texto-secundario" role="status">
+              Validando archivo de respaldo…
+            </p>
+          ) : null}
+
+          {estadoRespaldo ? (
+            <p
+              role="status"
+              className="rounded-lg border border-restauracion/40 bg-superficie-alt px-3 py-2 text-sm text-texto"
+            >
+              {estadoRespaldo}
+            </p>
+          ) : null}
+
+          {errorRespaldo ? (
+            <p
+              role="alert"
+              className="rounded-lg border border-red-700/40 bg-superficie-alt px-3 py-2 text-sm font-medium text-red-700 dark:border-red-400/40 dark:text-red-400"
+            >
+              {errorRespaldo}
+            </p>
+          ) : null}
+        </div>
+      </details>
+
+      {respaldoPendiente ? (
+        <DialogoModal
+          key={respaldoPendiente.nombreArchivo}
+          abierto={Boolean(respaldoPendiente)}
+          titulo="Confirmar restauración de datos"
+          descripcion="Esta acción reemplazará todos los datos guardados actualmente en este dispositivo."
+          onCerrar={() => {
+            if (!importandoRespaldo) {
+              setRespaldoPendiente(null);
+            }
+          }}
+        >
+          <div className="space-y-4">
+            <p className="text-sm text-texto-secundario">
+              Se importará el respaldo{' '}
+              <strong className="text-texto">
+                «{respaldoPendiente.nombreArchivo}»
+              </strong>{' '}
+              (
+              <span className="tabular-nums">
+                {respaldoPendiente.respaldo.datos.misiones.length} misiones,{' '}
+                {respaldoPendiente.respaldo.datos.expediciones.length}{' '}
+                expediciones, {respaldoPendiente.respaldo.datos.libros.length}{' '}
+                libros
+              </span>
+              ). Si querés conservar el estado actual, cancelá y exportá un
+              respaldo primero.
+            </p>
+
+            <div className="flex flex-wrap justify-end gap-2 border-t border-borde pt-4">
+              <button
+                type="button"
+                autoFocus
+                disabled={importandoRespaldo}
+                onClick={() => setRespaldoPendiente(null)}
+                className="min-h-11 rounded-lg border border-borde bg-superficie-alt px-4 py-2 text-sm font-semibold text-texto hover:border-acento disabled:opacity-60"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={importandoRespaldo}
+                onClick={manejarConfirmarImportacion}
+                className="min-h-11 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-60"
+              >
+                {importandoRespaldo
+                  ? 'Restaurando…'
+                  : 'Reemplazar datos'}
+              </button>
+            </div>
+          </div>
+        </DialogoModal>
+      ) : null}
     </section>
   );
 }
