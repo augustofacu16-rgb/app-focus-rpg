@@ -1,8 +1,36 @@
 # Plan de Implementación — App Focus RPG (Estructura Base y Funcionalidades Objetivas del MVP)
 
+## Estado de Avance
+
+*Última actualización: 2026-12-23*
+
+| Bloque | Estado | Fecha |
+| :--- | :--- | :--- |
+| Bloque 1 — Actualización de Documentación | ✅ Completado | 2026-12-23 |
+| Bloque 2 — Estructura Objetiva del Proyecto | ✅ Completado | 2026-12-23 |
+| Bloque 3 — Funcionalidades Objetivas Básicas | ⏳ Pendiente | — |
+| Bloque 4 — Cuestiones Gráficas Independientes del Arte | ⏳ Pendiente | — |
+
+**Verificación de Bloques 1 y 2:**
+- `npm run typecheck`: OK (exit 0)
+- `npm test`: 6/6 tests pasando (`baseDatos.test.ts`, `respaldo.test.ts`)
+- `npm run build`: OK (exit 0)
+- `npm run dev` → `http://localhost:5173` responde HTTP 200
+
+**Ajustes respecto del plan original:**
+- Framer Motion se instaló como paquete `motion` (`motion/react`).
+- Se agregó `src/features/pueblo/` para la vista Pueblo/Resumen.
+- Se agregó `src/content/dialogos.json`.
+- `src/domain/` contiene por ahora solo `tipos.ts` (`recompensas.ts`, `progresion.ts`, `biblioteca.ts` y `rachas.ts` quedan para el Bloque 3).
+- Tests de persistencia ubicados en `src/db/*.test.ts` usando `fake-indexeddb`.
+- Documentación solo en Markdown: no se generan versiones `.docx` de los `.md` (se eliminaron `analisis_proyecto_focus_rpg.docx` y `scripts/md_a_docx.py`).
+- Convención de nombres de documentación: `Palabras_Capitalizadas_Con_Guion_Bajo.md` (igual que este plan).
+- Navegación por hash (`#/vista`) sin router externo.
+- Permanecen `public/favicon.svg` y `public/icons.svg` del template de Vite.
+
 ## Descripción del Objetivo
 
-Actualizar la documentación del proyecto con las decisiones confirmadas, inicializar la estructura técnica objetiva sobre el stack **React + Vite + TypeScript + Tailwind CSS + Framer Motion + IndexedDB (`Dexie.js`)** (ejecutable localmente en computadora y preparada para empaquetado futuro con Capacitor/Tauri), y establecer un plan modular para implementar las **funcionalidades principales del sistema** (`RF-01` a `RF-05` de [docs/analisis_proyecto_focus_rpg.md](../docs/analisis_proyecto_focus_rpg.md)) desacopladas del arte, escenarios y diálogos que proveerá el cliente.
+Actualizar la documentación del proyecto con las decisiones confirmadas, inicializar la estructura técnica objetiva sobre el stack **React + Vite + TypeScript + Tailwind CSS + Framer Motion + IndexedDB (`Dexie.js`)** (ejecutable localmente en computadora y preparada para empaquetado futuro con Capacitor/Tauri), y establecer un plan modular para implementar las **funcionalidades principales del sistema** (`RF-01` a `RF-05` de [docs/Analisis_Proyecto_Focus_RPG.md](../docs/Analisis_Proyecto_Focus_RPG.md)) desacopladas del arte, escenarios y diálogos que proveerá el cliente.
 
 **Idioma obligatorio:** Toda la aplicación (interfaz, botones, mensajes, estados visibles, placeholders, documentación y comentarios de código) estará **íntegramente en español**.
 
@@ -21,6 +49,8 @@ Quedan explícitamente **postergados como "a definir"** en esta fase:
 > Este plan divide el trabajo en **4 bloques progresivos**. Confirmá si al aprobarlo querés que ejecutemos:
 > 1. **Bloques 1 y 2 únicamente** (actualizar `docs/` + `README.md` + inicializar el proyecto Vite con la estructura completa, modelo de datos Dexie, JSONs dirigidos por datos y UI estructural vacía/navegable), **o**
 > 2. **Bloques 1 a 4 completos** (lo anterior + las 5 funcionalidades principales operativas en español con wireframes limpios y suite de pruebas unitarias en Vitest).
+>
+> **Decisión tomada (2026-12-23):** se ejecutó la opción 1 (Bloques 1 y 2). Los Bloques 3 y 4 quedan pendientes.
 
 > [!NOTE]
 > **Reglas de balance parametrizables (`src/content/balance.json`):**
@@ -58,25 +88,25 @@ flowchart LR
 
 ## Cambios Propuestos
 
-### Bloque 1 — Actualización de Documentación
+### Bloque 1 — Actualización de Documentación ✅ (Completado)
 
 Sincronizar los documentos del repositorio con las decisiones tomadas (stack elegido, idioma español, descarte temporal de IA, separación creativa cliente/desarrollo, pruebas locales en PC y exclusión temporal de inicio de sesión/nube).
 
-#### [MODIFICAR] [docs/analisis_proyecto_focus_rpg.md](../docs/analisis_proyecto_focus_rpg.md)
+#### [MODIFICAR] [docs/Analisis_Proyecto_Focus_RPG.md](../docs/Analisis_Proyecto_Focus_RPG.md)
 - Agregar sección inicial **"Registro de Decisiones Confirmadas (v0.2)"** documentando:
   - Stack seleccionado: **React + Vite + TypeScript + Tailwind CSS + Framer Motion + IndexedDB (`Dexie.js`)** (pruebas locales en PC; futuro empaquetado opcional con Capacitor/Tauri).
   - Idioma: **100% español**.
   - IA conversacional: **descartada hasta completar la app base**.
   - Arte, escenarios, personajes y diálogos: **100% a cargo del cliente** → arquitectura dirigida por datos.
   - Inicio de sesión y sincronización en nube: **postergados / a definir**.
-- Regenerar [docs/analisis_proyecto_focus_rpg.docx](../docs/analisis_proyecto_focus_rpg.docx) automáticamente a partir del `.md` actualizado para mantener ambos sincronizados.
+- ~~Regenerar la versión `.docx`~~ — **Descartado (2026-12-23):** la documentación se mantiene solo en Markdown.
 
 #### [MODIFICAR] [README.md](../README.md)
 - Mantener actualizada la sección de estructura real del repositorio y agregar los comandos de ejecución local (`npm install`, `npm run dev`, `npm test`, `npm run build`) una vez inicializado Vite.
 
 ---
 
-### Bloque 2 — Estructura Objetiva del Proyecto (Base Vite + Capas)
+### Bloque 2 — Estructura Objetiva del Proyecto (Base Vite + Capas) ✅ (Completado)
 
 Inicializar el proyecto en la raíz (`app-focus-rpg`, respetando `docs/`, `agents/` y `README.md`) con **Vite + React + TypeScript**, **Tailwind CSS**, **Framer Motion**, **Dexie.js**, **Lucide React** (iconografía neutra) y **Vitest** (pruebas unitarias).
 
@@ -126,9 +156,9 @@ app-focus-rpg/
 
 ---
 
-### Bloque 3 — Funcionalidades Objetivas Básicas del Sistema
+### Bloque 3 — Funcionalidades Objetivas Básicas del Sistema ⏳ (Pendiente)
 
-Cada funcionalidad implementa los requisitos trazables de `docs/analisis_proyecto_focus_rpg.md` íntegramente en español y sin depender de gráficos ni diálogos finales:
+Cada funcionalidad implementa los requisitos trazables de `docs/Analisis_Proyecto_Focus_RPG.md` íntegramente en español y sin depender de gráficos ni diálogos finales:
 
 #### 1. Persistencia Local y Carga Inicial (`src/db/baseDatos.ts`, `src/db/respaldo.ts`) — `RNF-01`
 - Tablas IndexedDB en Dexie:
@@ -170,7 +200,7 @@ Cada funcionalidad implementa los requisitos trazables de `docs/analisis_proyect
 
 ---
 
-### Bloque 4 — Cuestiones Gráficas Independientes del Arte (UI Estructural en Español)
+### Bloque 4 — Cuestiones Gráficas Independientes del Arte (UI Estructural en Español) ⏳ (Pendiente)
 
 Definición deliberada de todo lo visual que **NO depende de escenarios, diálogos ni personajes definitivos**, para que la app sea cómoda, limpia y testeable en PC desde el primer día:
 

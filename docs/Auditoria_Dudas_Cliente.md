@@ -1,0 +1,111 @@
+# Auditoría de Dudas para el Cliente
+
+Registro vivo de dudas, preguntas abiertas y definiciones pendientes con el cliente a medida que avanza el proyecto.
+
+**Convención de uso:**
+- `- [ ]` **Pendiente**: duda abierta (a preguntar ahora o postergada para una etapa posterior).
+- `- [x]` **Resuelta / Descartada**: tachar la pregunta (`~~...~~`), indicar fecha y documentar la **Respuesta / Decisión** debajo.
+- Nuevas dudas que surjan durante el desarrollo se agregan con ID correlativo (`OPEN-19`, `OPEN-20`, ...).
+- **Fuente base:** [Analisis_Proyecto_Focus_RPG.md](./Analisis_Proyecto_Focus_RPG.md) (secciones 0 y 5).
+
+---
+
+## 1. Pendientes activas (para enviar / confirmar con el cliente)
+
+- [ ] **OPEN-02 — Uso final (celular, app o web) y multi-dispositivo:** ¿Siempre la vas a usar en celular, app o web? *(Contexto nuestro: en primera instancia se construye web para probar en PC a medida que avanza).*
+  - *Impacto:* define prioridad de adaptación móvil y si a futuro hace falta sincronización entre dispositivos.
+  - *Respuesta:* *(pendiente)*
+
+- [ ] **OPEN-03 — Modo offline y alcance del segundo plano:** Debería funcionar 100% offline. ¿También debe funcionar en segundo plano y **qué tan en segundo plano**? Es decir: si se cierra la aplicación por completo, ¿tiene que actualizarse igual lo correspondiente una vez que termina el cronómetro?
+  - *Impacto:* define arquitectura del temporizador (`hora_inicio` + `duracion` al reabrir) y cuándo empaquetar con Capacitor para Android/iOS.
+  - *Respuesta:* *(pendiente)*
+
+- [ ] **OPEN-04 — Confirmación de producción de arte y narrativa:** ¿Confirmás que todos los sprites, diseño de personajes, escenarios y diálogos los hacés vos?
+  - *Supuesto actual (`DEC-05`):* 100% a cargo del cliente (arquitectura dirigida por datos en `src/content/*.json` y `public/assets/`). Se deja abierta para reconfirmación explícita del cliente.
+  - *Respuesta:* *(pendiente)*
+
+- [ ] **OPEN-06 — Nivel de animaciones:** ¿Para los personajes y escenas alcanza con transiciones suaves de sprites/expresiones (estilo novela visual clásica), o se busca algo más animado (Live2D, Rive, cuadro por cuadro)?
+  - *Impacto:* complejidad técnica de renderizado y carga de producción de assets. *(Complemento sugerido fuera de tu borrador).*
+  - *Respuesta:* *(pendiente)*
+
+- [ ] **OPEN-07 — Modo rápido y primera sesión única del día:** ¿Te parece sumar un "modo rápido" para días con poco tiempo? Y respecto al chat/bienvenida con la guía: ¿debería ser único en la **primera sesión del día**, evitando que en la 2da entrada se repitan diálogos, visuales, interfaz y procesamiento de novedades previas (ej.: si un personaje subió de nivel de un día a otro o se desbloqueó algo nuevo)?
+  - *Impacto:* flujo de entrada diario, persistencia de fecha de última visita / eventos ya vistos y usabilidad sin fricción (`RNF-02`).
+  - *Respuesta:* *(pendiente)*
+
+- [ ] **OPEN-11 — Carga de libros en Biblioteca (manual vs ISBN):** ¿Cómo deberían cargarse los libros? ¿Solo carga manual (título, autor, fecha de publicación, imagen/portada, además de capítulos leídos, minutos invertidos, etc.) o también cargar el código ISBN para completar los datos automáticamente? *(Nota técnica interna: verificar viabilidad/API de ISBN antes de prometerlo).*
+  - *Impacto:* modelo de datos de libros e integración externa opcional.
+  - *Respuesta:* *(pendiente)*
+
+- [ ] **OPEN-14 — Confirmación de exclusión del chat con IA:** Se propone **no hacer** el chat con IA (implica pagar tarifa por consumo de tokens del agente y mantenimiento innecesario). ¿Confirmás dejarlo afuera?
+  - *Supuesto actual (`DEC-04`):* descartado hasta completar la app base (ahora planteado como exclusión firme por costos).
+  - *Respuesta:* *(pendiente)*
+
+- [ ] **OPEN-19 — Alcance de las notificaciones:** ¿Para qué cosas particulares debería haber notificaciones? *(Propuesta inicial: solo para el cronometraje de actividades que se dejan en segundo plano).*
+  - *Impacto:* permisos del sistema operativo (`DEP-02`) y estrategia de notificaciones locales.
+  - *Fecha:* 2026-12-23
+  - *Respuesta:* *(pendiente)*
+
+---
+
+## 2. Postergadas (para cuando el proyecto avance)
+
+> Dudas de balance fino y otras consultas no esenciales para la etapa temprana.
+
+- [ ] **OPEN-08 — Ritmo de progreso de la Biblioteca** `[Postergada]`**:** ¿Cuántas horas de lectura (o libros completados) deberían hacer falta para restaurar la biblioteca del estado 1 al 2 y al 3?
+  - *Nota:* mientras tanto se pueden usar valores provisorios configurables en `src/content/balance.json`.
+  - *Respuesta:* *(pendiente)*
+
+- [ ] **OPEN-09 — Reglas de expediciones** `[Postergada]`**:** ¿Cuántos aventureros se pueden enviar juntos como máximo? Si se interrumpe una sesión antes de tiempo, ¿hay un tiempo mínimo (ej. 5 min) para recibir recompensa parcial?
+  - *Nota:* mientras tanto se pueden usar valores provisorios configurables en `src/content/balance.json`.
+  - *Respuesta:* *(pendiente)*
+
+- [ ] **OPEN-10 — "Racha flexible" y tope anti-exceso** `[Postergada]`**:** ¿Cómo deberían funcionar? (ej.: días de descanso que no rompen racha, tope diario de XP, rendimientos decrecientes tras X horas).
+  - *Respuesta:* *(pendiente)*
+
+---
+
+## 3. Resueltas y descartadas
+
+- [x] ~~**OPEN-01 — Plataforma objetivo inicial:** ¿En qué plataforma probar primero el prototipo (Android, iOS, Web o Desktop)?~~
+  - *Estado:* Resuelta (`DEC-01` / `DEC-02`, 2026-12-23).
+  - *Respuesta:* Navegador en PC (vista escritorio y móvil). Empaquetado futuro opcional con Capacitor (móvil) / Tauri (escritorio).
+
+- [x] ~~**OPEN-05 — Imágenes del documento conceptual:** ¿Son referencias de estilo o prototipos de UI a replicar?~~
+  - *Estado:* Descartada (2026-12-23).
+  - *Respuesta:* Son solo conceptuales y no impactan en el desarrollo.
+
+- [x] ~~**OPEN-12 — Persistencia local vs nube:** ¿Local-first o cuentas/servidor desde el día 1?~~
+  - *Estado:* Resuelta (`DEC-06`, 2026-12-23).
+  - *Respuesta:* Persistencia *local-first* en IndexedDB (`Dexie.js`), sin login ni servidor para el MVP.
+
+- [x] ~~**OPEN-13 — Exportación / respaldo del diario e historial:** ¿Permitir exportar datos?~~
+  - *Estado:* Resuelta (`DEC-06`, 2026-12-23).
+  - *Respuesta:* Sí, respaldo mediante exportación/importación en formato JSON.
+
+- [x] ~~**OPEN-15 — Objetivo del prototipo:** ¿Uso personal, grupo cerrado de testers o demo para financiamiento?~~
+  - *Estado:* Descartada / Fuera de alcance (2026-12-23).
+  - *Respuesta:* Proyecto totalmente unipersonal.
+
+- [x] ~~**OPEN-16 — Fecha objetivo o plazo de entrega:** ¿Qué ventana de tiempo hay para el prototipo?~~
+  - *Estado:* Descartada / Fuera de alcance (2026-12-23).
+  - *Respuesta:* Sin plazos estimados de entrega.
+
+- [x] ~~**OPEN-17 — Presupuesto / esquema de trabajo:** ¿Cómo se maneja el presupuesto/colaboración?~~
+  - *Estado:* Descartada / Fuera de alcance (2026-12-23).
+  - *Respuesta:* No aplica por ser un proyecto unipersonal sin plazos ni presupuesto comercial definido.
+
+- [x] ~~**OPEN-18 — Modelo de negocio futuro:** ¿Pago único, suscripción sin gacha o freemium?~~
+  - *Estado:* Descartada / Fuera de alcance (2026-12-23).
+  - *Respuesta:* Fuera de alcance por ahora (proyecto unipersonal).
+
+---
+
+## 4. Registro de nuevas dudas (durante el desarrollo)
+
+<!--
+Plantilla para agregar nuevas dudas:
+- [ ] **OPEN-XX — [Tema corto]:** [Pregunta concreta]
+  - *Contexto / módulo:* [ej. Biblioteca, Expediciones, UI]
+  - *Fecha:* YYYY-MM-DD
+  - *Respuesta:* *(pendiente)*
+-->

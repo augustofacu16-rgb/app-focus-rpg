@@ -2,7 +2,7 @@
 
 Aplicación de productividad personal ambientada en un mundo de fantasía con estética anime 2D, que conecta hábitos reales (estudiar, leer, escribir, trabajar en proyectos) con mecánicas de progresión inspiradas en los JRPG y las novelas visuales.
 
-> **Estado del proyecto:** En fase de diseño y definición de prototipo (MVP v0.1).
+> **Estado del proyecto:** MVP v0.2 — Bloques 1 y 2 completados (estructura base navegable).
 
 ---
 
@@ -38,10 +38,40 @@ Orientado a pruebas locales rápidas en computadora, estética 2D fluida, persis
 | Capa | Tecnología | Motivo |
 | :--- | :--- | :--- |
 | **Frontend** | **React + Vite + TypeScript** | Iteración rápida en navegador (PC y vista móvil) y excelente soporte para UI de productividad. |
-| **Estilos y Game Feel 2D** | **Tailwind CSS + Framer Motion** (+ audio Web/Howler) | Capas ilustradas, hotspots interactivos, diálogos *typewriter* y transiciones anime livianas. |
+| **Estilos y Game Feel 2D** | **Tailwind CSS + Framer Motion (paquete `motion`)** (+ audio Web/Howler) | Capas ilustradas, hotspots interactivos, diálogos *typewriter* y transiciones anime livianas. |
 | **Persistencia (Local-First)** | **IndexedDB (`Dexie.js`)** | 100% offline, privacidad total para el diario de lectura y \$0 de servidor. |
 | **Despliegue Web / PWA** | **Cloudflare Pages / Vercel** | Hosting gratuito para compartir y probar el prototipo vía enlace. |
 | **Empaquetado futuro (Opcional)** | **Capacitor** (Android/iOS) / **Tauri** (Desktop) | Reutiliza la misma base de código para notificaciones locales nativas con pantalla bloqueada o app de escritorio. |
+
+---
+
+## Ejecución local
+
+### Requisitos
+- **Node.js** ≥ 20.19 (probado con **Node 24.14.0**)
+- **npm**
+
+### Comandos
+
+```bash
+# Instalar dependencias
+npm install
+
+# Iniciar servidor de desarrollo (http://localhost:5173)
+npm run dev
+
+# Ejecutar pruebas unitarias (Vitest)
+npm test
+
+# Verificar tipos de TypeScript
+npm run typecheck
+
+# Compilar paquete de producción
+npm run build
+
+# Previsualizar el paquete compilado localmente
+npm run preview
+```
 
 ---
 
@@ -49,31 +79,79 @@ Orientado a pruebas locales rápidas en computadora, estética 2D fluida, persis
 
 ```text
 app-focus-rpg/
-├── agents/
-│   └── Plan_Inicializacion_Proyecto.md    # Plan técnico y funcional del MVP (íntegramente en español)
-├── docs/
+├── agents/                        # Planes y documentación para agentes
+│   └── Plan_Inicializacion_Proyecto.md
+├── docs/                          # Análisis técnico, decisiones v0.2, dudas y documento conceptual
+│   ├── Analisis_Proyecto_Focus_RPG.md
 │   ├── Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1 (1).docx
-│   ├── analisis_proyecto_focus_rpg.md     # Diagnóstico, prefactibilidad, proceso, requisitos y stacks
-│   └── analisis_proyecto_focus_rpg.docx   # Versión Word del análisis técnico
+│   └── Auditoria_Dudas_Cliente.md
+├── public/                        # Recursos estáticos y contenedor para arte futuro del cliente
+│   ├── assets/
+│   │   ├── audio/                 # Efectos de sonido y música futuros
+│   │   ├── fondos/                # Escenarios (pueblo y estados de la biblioteca)
+│   │   └── personajes/            # Sprites y expresiones
+│   ├── favicon.svg
+│   └── icons.svg
+├── src/                           # Código fuente de la aplicación (en español)
+│   ├── content/                   # Datos configurables dirigidos por datos (JSON)
+│   │   ├── balance.json
+│   │   ├── dialogos.json
+│   │   ├── edificios.json
+│   │   └── personajes.json
+│   ├── db/                        # Persistencia local-first (IndexedDB con Dexie.js) y respaldo JSON
+│   │   ├── baseDatos.ts
+│   │   ├── baseDatos.test.ts
+│   │   ├── respaldo.ts
+│   │   └── respaldo.test.ts
+│   ├── domain/                    # Tipos y reglas puras de negocio
+│   │   └── tipos.ts
+│   ├── features/                  # Vistas funcionales por módulo
+│   │   ├── biblioteca/
+│   │   │   └── VistaBiblioteca.tsx
+│   │   ├── expediciones/
+│   │   │   └── VistaExpedicion.tsx
+│   │   ├── historial/
+│   │   │   └── VistaHistorial.tsx
+│   │   ├── misiones/
+│   │   │   └── VistaMisiones.tsx
+│   │   ├── personajes/
+│   │   │   └── VistaAventureros.tsx
+│   │   └── pueblo/
+│   │       └── VistaPueblo.tsx
+│   ├── ui/                        # Sistema visual neutro, layout adaptable y contenedores
+│   │   ├── componentes/           # BarraProgreso, EncabezadoVista, Insignia, Tarjeta
+│   │   ├── contenedores/          # CajaDialogo, ContenedorEscena, ContenedorPersonaje
+│   │   ├── layout/                # MarcoPrincipal y configuración de navegación
+│   │   └── tema.css               # Tokens visuales claro/oscuro
+│   ├── App.tsx
+│   ├── main.tsx
+│   └── vite-env.d.ts
+├── .gitignore
+├── .oxlintrc.json
+├── index.html
+├── package.json
+├── package-lock.json
+├── tsconfig.app.json
+├── tsconfig.json
+├── tsconfig.node.json
+├── vite.config.ts
 └── README.md
 ```
-
-*(Las carpetas `src/` y `public/assets/` se incorporarán al ejecutar el plan de inicialización de Vite).*
 
 ---
 
 ## Documentación del proyecto
 
 - **Documento conceptual original:** [docs/Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1 (1).docx](./docs/Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1%20(1).docx)
-- **Análisis de factibilidad, proceso, requisitos y stacks:** [docs/analisis_proyecto_focus_rpg.md](./docs/analisis_proyecto_focus_rpg.md) ([versión .docx](./docs/analisis_proyecto_focus_rpg.docx))
+- **Análisis de factibilidad, proceso, requisitos y stacks:** [docs/Analisis_Proyecto_Focus_RPG.md](./docs/Analisis_Proyecto_Focus_RPG.md)
+- **Auditoría de dudas para el cliente:** [docs/Auditoria_Dudas_Cliente.md](./docs/Auditoria_Dudas_Cliente.md)
 - **Plan de inicialización y funcionalidades base del MVP:** [agents/Plan_Inicializacion_Proyecto.md](./agents/Plan_Inicializacion_Proyecto.md)
 
 ---
 
 ## Próximos pasos
 
-Seguir las fases definidas en [agents/Plan_Inicializacion_Proyecto.md](./agents/Plan_Inicializacion_Proyecto.md):
+Continuar con los **Bloques 3 y 4** de [agents/Plan_Inicializacion_Proyecto.md](./agents/Plan_Inicializacion_Proyecto.md):
 
-1. Actualizar `docs/` con el registro de decisiones confirmadas (v0.2).
-2. Inicializar la estructura base (`Vite + React + TypeScript + Tailwind + Framer Motion + Dexie + Vitest`) en español.
-3. Implementar los módulos funcionales básicos (`Misiones`, `Expediciones`, `Personajes`, `Biblioteca`, `Historial`) con UI estructural desacoplada del arte final.
+1. **Bloque 3 — Funcionalidades objetivas básicas:** implementar la lógica pura en `src/domain/` (`recompensas.ts`, `progresion.ts`, `biblioteca.ts`, `rachas.ts`) con sus pruebas unitarias en Vitest, y completar las operaciones de `Misiones`, `Expediciones` (temporizador por reloj real e interrupciones), `Personajes`, `Biblioteca` y `Historial` junto con exportar/importar respaldo JSON.
+2. **Bloque 4 — UI estructural en español:** completar los componentes interactivos de productividad (`TarjetaMision`, `AnilloTemporizador`, `IndicadorRecurso`, `AvisoFlotante`) y la integración visual con `ContenedorEscena`, `ContenedorPersonaje` y `CajaDialogo` listos para recibir el arte definitivo del cliente.

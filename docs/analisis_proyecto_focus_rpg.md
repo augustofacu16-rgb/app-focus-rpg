@@ -1,9 +1,22 @@
 # Análisis de Propuesta: Aplicación de Productividad RPG
 
 > [!NOTE]
-> **Fuente analizada (`SRC-01`):** [Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1 (1).docx](file:///C:/Users/Usuario/Desktop/app-focus-rpg/Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1%20(1).docx) — *Documento conceptual de diseño — Versión 0.1* (Diciembre 2026; 84 párrafos, 13 imágenes de referencia embebidas).
+> **Fuente analizada (`SRC-01`):** [Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1 (1).docx](./Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1%20(1).docx) — *Documento conceptual de diseño — Versión 0.1* (Diciembre 2026; 84 párrafos, 13 imágenes de referencia embebidas).
 >
-> **Aclaración metodológica:** Toda clasificación, proceso y requisito de las secciones 1 a 4 se apoya estrictamente en `SRC-01` (con localizadores `[P#]`). La sección 6 (*Stacks tecnológicos*) contiene **alternativas técnicas propuestas por el analista** para discutir con el cliente y **no** constituye decisiones ni requisitos aprobados.
+> **Aclaración metodológica:** Toda clasificación, proceso y requisito de las secciones 1 a 4 se apoya estrictamente en `SRC-01` (con localizadores `[P#]`). Las decisiones confirmadas del proyecto (v0.2) están registradas en la **sección 0**. La sección 6 (*Stacks tecnológicos*) sigue siendo **exploratoria** y conserva las alternativas técnicas originales evaluadas con el cliente.
+
+## 0. Registro de Decisiones Confirmadas (v0.2)
+
+**Fecha de registro:** 2026-12-23
+
+| ID | Decisión | Detalle | Resuelve / Afecta |
+| :--- | :--- | :--- | :--- |
+| `DEC-01` | **Stack tecnológico** | React + Vite + TypeScript + Tailwind CSS + Framer Motion (paquete `motion`) + IndexedDB (`Dexie.js`). | `OPEN-01` (parcial), `OPEN-12` (motor local), Sección 6.1–6.3 |
+| `DEC-02` | **Plataforma de prueba** | Navegador en PC (vista escritorio y móvil); empaquetado futuro opcional con Capacitor (móvil) / Tauri (escritorio). | `OPEN-01` (parcialmente resuelto), `RNF-05`, `OPEN-02` (pendiente) |
+| `DEC-03` | **Idioma** | 100% español (interfaz, mensajes, documentación y comentarios de código). | Transversal (todo el repositorio; sin `OPEN-xx` específico) |
+| `DEC-04` | **IA conversacional** | Descartada hasta completar la aplicación base. | `RES-03`, `OPEN-14` (postergado), `RNF-06` (postergado) |
+| `DEC-05` | **Arte y contenido narrativo** | Arte, escenarios, personajes y diálogos 100% a cargo del cliente → arquitectura dirigida por datos (`src/content/*.json`, `public/assets/`). | `OPEN-04` (resuelto), `DEP-01`, `RNF-04` (`OPEN-05`/`OPEN-06` siguen abiertos para detalle visual) |
+| `DEC-06` | **Cuentas y nube** | Inicio de sesión y sincronización en la nube postergados / a definir; persistencia *local-first* en IndexedDB con respaldo JSON. | `OPEN-12` (resuelto para MVP), `OPEN-13` (resuelto con respaldo JSON), `OPEN-03` (local/offline) |
 
 ---
 
@@ -278,3 +291,5 @@ Organizadas en 5 bloques para priorizar decisiones en las primeras 1–2 reunion
 1. **Si el foco del prototipo es el celular (bloquear pantalla + notificación, `[P74]`):** arrancar con **Opción A (Expo / React Native + SQLite local)** o **Opción B (Flutter + Drift SQLite local)**, ambos sin servidor en Fase 1 y con **escenas 2D ilustradas + transiciones de sprites (estilo Novela Visual)**.
 2. **Si el cliente quiere probarlo primero desde la computadora y compartir un enlace rápido:** arrancar con **Opción C (React + Vite + Dexie/Supabase)** sabiendo que para el salto a móvil real con notificaciones offline se empaquetará con **Capacitor**.
 3. **Evitar Unity/Godot en Fase 1** a menos que el cliente confirme que quiere priorizar minijuegos, exploración libre o efectos visuales avanzados por encima de la agilidad como app de productividad diaria.
+
+**Estado (v0.2):** adoptada parcialmente → ver `DEC-01` / `DEC-02`.
