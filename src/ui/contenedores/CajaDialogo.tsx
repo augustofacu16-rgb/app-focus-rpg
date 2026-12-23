@@ -51,7 +51,7 @@ export function CajaDialogo({
     return (
       <section
         aria-label={tituloResumen ?? 'Diálogo de personajes'}
-        className="space-y-3 rounded-xl border border-borde bg-superficie p-4"
+        className="min-w-0 max-w-full space-y-3 rounded-xl border border-borde bg-superficie p-4 break-words"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
@@ -63,7 +63,7 @@ export function CajaDialogo({
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <p className="text-sm font-semibold text-texto">
+                <p className="min-w-0 text-sm font-semibold text-texto break-words">
                   {lineaActual.hablante}
                 </p>
                 {lineaActual.rol ? (
@@ -81,7 +81,7 @@ export function CajaDialogo({
           </span>
         </div>
 
-        <p className="min-h-[3.25rem] text-sm leading-relaxed text-texto">
+        <p className="min-h-[3.25rem] min-w-0 text-sm leading-relaxed text-texto break-words">
           {lineaActual.texto}
         </p>
 
@@ -134,17 +134,21 @@ export function CajaDialogo({
   return (
     <details
       open={abiertoPorDefecto}
-      className="rounded-xl border border-borde bg-superficie"
+      className="min-w-0 max-w-full rounded-xl border border-borde bg-superficie"
     >
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-texto select-none hover:bg-superficie-alt">
+      <summary className="flex min-h-11 min-w-0 cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-texto break-words select-none hover:bg-superficie-alt">
         <MessageSquare
           className="h-4 w-4 shrink-0 text-acento"
           aria-hidden="true"
         />
-        <span>{tituloResumen ?? `Diálogo — ${hablante ?? 'Personaje'}`}</span>
+        <span className="min-w-0 break-words">
+          {tituloResumen ?? `Diálogo — ${hablante ?? 'Personaje'}`}
+        </span>
       </summary>
-      <div className="border-t border-borde px-4 py-3">
-        <p className="text-sm leading-relaxed text-texto">{texto ?? ''}</p>
+      <div className="min-w-0 border-t border-borde px-4 py-3">
+        <p className="min-w-0 text-sm leading-relaxed text-texto break-words">
+          {texto ?? ''}
+        </p>
       </div>
     </details>
   );

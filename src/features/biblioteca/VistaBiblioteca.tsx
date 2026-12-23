@@ -15,6 +15,7 @@ import {
   registrarSesionLectura,
 } from '../../db/operaciones';
 import { calcularEstadoBiblioteca } from '../../domain/biblioteca';
+import { formatearFechaDDMMAAAA } from '../../domain/fechas';
 import { obtenerProgresoVinculo } from '../../domain/progresion';
 import type { Libro, RegistroLectura } from '../../domain/tipos';
 import { BarraProgreso } from '../../ui/componentes/BarraProgreso';
@@ -633,7 +634,7 @@ export function VistaBiblioteca() {
           key={`eliminar-sesion-${sesionEliminarCtx.sesion.id}`}
           abierto={Boolean(sesionEliminarCtx)}
           titulo="Eliminar sesión de lectura"
-          mensaje={`¿Seguro que querés eliminar la sesión del ${sesionEliminarCtx.sesion.fecha} (${sesionEliminarCtx.sesion.minutos} min) en «${sesionEliminarCtx.libro.titulo}»?`}
+          mensaje={`¿Seguro que querés eliminar la sesión del ${formatearFechaDDMMAAAA(sesionEliminarCtx.sesion.fecha) || sesionEliminarCtx.sesion.fecha} (${sesionEliminarCtx.sesion.minutos} min) en «${sesionEliminarCtx.libro.titulo}»?`}
           etiquetaConfirmar="Eliminar sesión"
           onCerrar={() => setSesionEliminarCtx(null)}
           onConfirmar={manejarEliminarSesion}

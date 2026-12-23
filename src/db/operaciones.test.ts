@@ -336,3 +336,204 @@ describe('operaciones de biblioteca y estado diario', () => {
     });
   });
 });
+
+describe('validación y blindaje de operaciones', () => {
+  it('rechaza fechas ISO inválidas en misiones, lecturas y bienvenida diaria', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+
+    await expect(
+      crearMision(
+        {
+          titulo: 'Misión válida',
+          prioridad: 'normal',
+          dificultad: 'baja',
+          fecha: '2026-02-29',
+        },
+        base,
+      ),
+    ).rejects.toThrow(/AAAA-MM-DD/i);
+
+    const misionId = await crearMision(
+      {
+        titulo: 'Misión válida',
+        prioridad: 'normal',
+        dificultad: 'baja',
+        fecha: '2026-12-23',
+      },
+      base,
+    );
+
+    await expect(
+      editarMision(misionId, { fecha: '23/12/2026' }, base),
+    ).rejects.toThrow(/AAAA-MM-DD/i);
+
+    await expect(
+      reactivarMisionHoy(misionId, 'fecha-invalida', base),
+    ).rejects.toThrow(/AAAA-MM-DD/i);
+
+    const libroId = await crearLibro({ titulo: 'Libro prueba' }, base);
+
+    await expect(
+      registrarSesionLectura(
+        { libroId, minutos: 10, paginasLeidas: 5, fecha: '2026-13-01' },
+        base,
+      ),
+    ).rejects.toThrow(/AAAA-MM-DD/i);
+
+    const sesion = await registrarSesionLectura(
+      { libroId, minutos: 10, paginasLeidas: 5, fecha: '2026-12-23' },
+      base,
+    );
+
+    await expect(
+      editarSesionLectura(sesion.registroId, { fecha: '2026-04-31' }, base),
+    ).rejects.toThrow(/AAAA-MM-DD/i);
+
+    await expect(
+      registrarBienvenidaDiaria('2026-02-30', base),
+    ).rejects.toThrow(/AAAA-MM-DD/i);
+  });
+
+  it('rechaza textos que superan LIMITES_TEXTO o contienen caracteres de control', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+
+    await expect(
+      crearMision(
+        {
+          titulo: 'a'.repeat(121),
+          prioridad: 'normal',
+          dificultad: 'baja',
+        },
+        base,
+      ),
+    ).rejects.toThrow(/120 caracteres/i);
+
+    await expect(
+      crearMision(
+        {
+          titulo: 'Título\x00malo',
+          prioridad: 'normal',
+          dificultad: 'baja',
+        },
+        base,
+      ),
+    ).rejects.toThrow(/caracteres de control/i);
+
+    await expect(
+      iniciarExpedicion(
+        {
+          actividad: 'b'.repeat(121),
+          personajesIds: ['aventurera'],
+          duracionPlanificadaMin: 25,
+        },
+        base,
+      ),
+    ).rejects.toThrow(/120 caracteres/i);
+
+    await expect(
+      crearLibro({ titulo: 'Libro', autor: 'c'.repeat(81) }, base),
+    ).rejects.toThrow(/80 caracteres/i);
+
+    const libroId = await crearLibro({ titulo: 'Libro válido' }, base);
+
+    await expect(
+      registrarSesionLectura(
+        {
+          libroId,
+          minutos: 15,
+          paginasLeidas: 5,
+          reflexion: 'r'.repeat(601),
+        },
+        base,
+      ),
+    ).rejects.toThrow(/600 caracteres/i);
+
+    await expect(
+      completarLibro(libroId, 'n'.repeat(501), base),
+    ).rejects.toThrow(/500 caracteres/i);
+  });
+
+  it('rechaza negativos, no finitos, decimales y paginaActual > paginasTotales sin clamp silencioso', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+
+    await expect(
+      iniciarExpedicion(
+        {
+          actividad: 'Expedición',
+          personajesIds: ['aventurera'],
+          duracionPlanificadaMin: -10,
+        },
+        base,
+      ),
+    ).rejects.toThrow(/negativos/i);
+
+    await expect(
+      iniciarExpedicion(
+        {
+          actividad: 'Expedición',
+          personajesIds: ['aventurera'],
+          duracionPlanificadaMin: 721,
+        },
+        base,
+      ),
+    ).rejects.toThrow(/720/);
+
+    await expect(
+      iniciarExpedicion(
+        {
+          actividad: 'Expedición',
+          personajesIds: ['aventurera'],
+          duracionPlanificadaMin: 25.5,
+        },
+        base,
+      ),
+    ).rejects.toThrow(/entero/i);
+
+    await expect(
+      crearLibro({ titulo: 'Libro', paginasTotales: -50 }, base),
+    ).rejects.toThrow(/negativos/i);
+
+    const libroId = await crearLibro(
+      { titulo: 'Libro', paginasTotales: 100 },
+      base,
+    );
+
+    await expect(
+      editarLibro(libroId, { paginaActual: -1 }, base),
+    ).rejects.toThrow(/negativos/i);
+
+    await expect(
+      editarLibro(libroId, { paginaActual: 101 }, base),
+    ).rejects.toThrow(/no puede superar el total de páginas/i);
+
+    await expect(
+      registrarSesionLectura(
+        { libroId, minutos: -5, paginasLeidas: 10 },
+        base,
+      ),
+    ).rejects.toThrow(/negativos/i);
+
+    await expect(
+      registrarSesionLectura(
+        { libroId, minutos: 10, paginasLeidas: -2 },
+        base,
+      ),
+    ).rejects.toThrow(/negativos/i);
+
+    const sesion = await registrarSesionLectura(
+      { libroId, minutos: 10, paginasLeidas: 5 },
+      base,
+    );
+
+    await expect(
+      editarSesionLectura(sesion.registroId, { minutos: Number.NaN }, base),
+    ).rejects.toThrow(/número válido/i);
+
+    await expect(
+      editarSesionLectura(sesion.registroId, { paginasLeidas: -3 }, base),
+    ).rejects.toThrow(/negativos/i);
+  });
+});

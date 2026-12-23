@@ -1,4 +1,7 @@
-import { obtenerFechaLocalISO } from '../../domain/fechas';
+import {
+  formatearFechaDDMMAAAA,
+  obtenerFechaLocalISO,
+} from '../../domain/fechas';
 import { calcularRecompensaMision } from '../../domain/recompensas';
 import type {
   Expedicion,
@@ -225,17 +228,7 @@ export function formatearDuracionMinutos(minutosTotales: number): string {
   return `${horas} h ${resto} min`;
 }
 
-/** Formatea una fecha local `AAAA-MM-DD` sin deriva horaria UTC. */
+/** Formatea una fecha local `AAAA-MM-DD` en `DD/MM/AAAA` sin deriva horaria UTC. */
 export function formatearFechaHistorial(fechaISO: string): string {
-  const partes = fechaISO.split('-').map(Number);
-  if (partes.length !== 3 || partes.some((n) => !Number.isFinite(n))) {
-    return fechaISO;
-  }
-  const [anio, mes, dia] = partes;
-  const fechaLocal = new Date(anio, mes - 1, dia);
-  return new Intl.DateTimeFormat('es-AR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(fechaLocal);
+  return formatearFechaDDMMAAAA(fechaISO) || fechaISO;
 }

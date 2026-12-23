@@ -1,6 +1,15 @@
 import balance from '../content/balance.json';
 import { calcularEstadoBiblioteca } from '../domain/biblioteca';
-import { obtenerFechaLocalISO, sumarDiasFechaISO } from '../domain/fechas';
+import {
+  esFechaISOValida,
+  obtenerFechaLocalISO,
+  sumarDiasFechaISO,
+} from '../domain/fechas';
+import {
+  LIMITES_TEXTO,
+  validarNumeroCampo,
+  validarTextoCampo,
+} from '../domain/validacion';
 import { aplicarExperiencia, aplicarVinculo } from '../domain/progresion';
 import { calcularRachaFlexible } from '../domain/rachas';
 import {
@@ -191,6 +200,37 @@ async function recalcularYGuardarBiblioteca(
   };
 }
 
+function exigirFechaISOValida(fecha: string, contexto: string): string {
+  if (!esFechaISOValida(fecha)) {
+    throw new Error(
+      `La fecha de ${contexto} no tiene un formato AAAA-MM-DD válido.`,
+    );
+  }
+  return fecha;
+}
+
+function exigirTextoValido(
+  valor: string,
+  opciones: { max: number; etiqueta: string; requerido?: boolean },
+): string {
+  const res = validarTextoCampo(valor, opciones);
+  if (!res.ok) {
+    throw new Error(res.error);
+  }
+  return res.valorLimpio;
+}
+
+function exigirNumeroValido(
+  valor: number,
+  opciones: { min: number; max?: number; entero?: boolean; etiqueta: string },
+): number {
+  const res = validarNumeroCampo(valor, opciones);
+  if (!res.ok || res.numero === undefined) {
+    throw new Error(res.error);
+  }
+  return res.numero;
+}
+
 /** Crea una nueva misión diaria en estado pendiente. */
 export async function crearMision(
   datos: {
@@ -201,16 +241,21 @@ export async function crearMision(
   },
   base: BaseDatosFocus = db,
 ): Promise<number> {
-  const titulo = datos.titulo.trim();
-  if (!titulo) {
-    throw new Error('El título de la misión es obligatorio.');
-  }
+  const titulo = exigirTextoValido(datos.titulo, {
+    max: LIMITES_TEXTO.tituloMision,
+    etiqueta: 'título de la misión',
+    requerido: true,
+  });
+  const fecha = exigirFechaISOValida(
+    datos.fecha ?? obtenerFechaLocalISO(),
+    'la misión',
+  );
 
   const id = await base.misiones.add({
     titulo,
     prioridad: datos.prioridad,
     dificultad: datos.dificultad,
-    fecha: datos.fecha ?? obtenerFechaLocalISO(),
+    fecha,
     estado: 'pendiente',
     creadaEn: Date.now(),
   });
@@ -233,11 +278,11 @@ export async function editarMision(
 
   const actualizacion: Partial<Mision> = {};
   if (cambios.titulo !== undefined) {
-    const titulo = cambios.titulo.trim();
-    if (!titulo) {
-      throw new Error('El título de la misión no puede quedar vacío.');
-    }
-    actualizacion.titulo = titulo;
+    actualizacion.titulo = exigirTextoValido(cambios.titulo, {
+      max: LIMITES_TEXTO.tituloMision,
+      etiqueta: 'título de la misión',
+      requerido: true,
+    });
   }
   if (cambios.prioridad !== undefined) {
     actualizacion.prioridad = cambios.prioridad;
@@ -246,7 +291,7 @@ export async function editarMision(
     actualizacion.dificultad = cambios.dificultad;
   }
   if (cambios.fecha !== undefined) {
-    actualizacion.fecha = cambios.fecha;
+    actualizacion.fecha = exigirFechaISOValida(cambios.fecha, 'la misión');
   }
 
   await base.misiones.update(id, actualizacion);
@@ -278,6 +323,8 @@ export async function reactivarMisionHoy(
   fechaHoyISO = obtenerFechaLocalISO(),
   base: BaseDatosFocus = db,
 ): Promise<void> {
+  const fechaValida = exigirFechaISOValida(fechaHoyISO, 'reactivación');
+
   const existente = await base.misiones.get(id);
   if (!existente) {
     throw new Error('No se encontró la misión solicitada.');
@@ -287,7 +334,7 @@ export async function reactivarMisionHoy(
   }
 
   await base.misiones.update(id, {
-    fecha: fechaHoyISO,
+    fecha: fechaValida,
     estado: 'pendiente',
   });
 }
@@ -412,17 +459,21 @@ export async function iniciarExpedicion(
   },
   base: BaseDatosFocus = db,
 ): Promise<number> {
-  const actividad = datos.actividad.trim();
-  if (!actividad) {
-    throw new Error('Indicá la actividad de la expedición.');
-  }
+  const actividad = exigirTextoValido(datos.actividad, {
+    max: LIMITES_TEXTO.actividadExpedicion,
+    etiqueta: 'actividad de la expedición',
+    requerido: true,
+  });
 
-  if (
-    !Number.isFinite(datos.duracionPlanificadaMin) ||
-    datos.duracionPlanificadaMin < 1
-  ) {
-    throw new Error('La duración planificada debe ser de al menos 1 minuto.');
-  }
+  const duracionPlanificadaMin = exigirNumeroValido(
+    datos.duracionPlanificadaMin,
+    {
+      min: 1,
+      max: 720,
+      entero: true,
+      etiqueta: 'duración planificada',
+    },
+  );
 
   const participantes = Array.from(new Set(datos.personajesIds));
   const maxParticipantes = balance.expedicion.maxAventurerosPorExpedicion;
@@ -466,7 +517,7 @@ export async function iniciarExpedicion(
         actividad,
         misionId: datos.misionId,
         personajesIds: participantes,
-        duracionPlanificadaMs: Math.round(datos.duracionPlanificadaMin * 60_000),
+        duracionPlanificadaMs: duracionPlanificadaMin * 60_000,
         iniciadaEn: datos.ahoraMs ?? Date.now(),
         duracionRealMs: 0,
         estado: 'activa',
@@ -653,28 +704,52 @@ export async function crearLibro(
   },
   base: BaseDatosFocus = db,
 ): Promise<number> {
-  const titulo = datos.titulo.trim();
-  if (!titulo) {
-    throw new Error('El título del libro es obligatorio.');
-  }
+  const titulo = exigirTextoValido(datos.titulo, {
+    max: LIMITES_TEXTO.tituloLibro,
+    etiqueta: 'título del libro',
+    requerido: true,
+  });
 
-  if (
-    datos.paginasTotales !== undefined &&
-    (!Number.isFinite(datos.paginasTotales) || datos.paginasTotales < 1)
-  ) {
-    throw new Error('La cantidad total de páginas debe ser mayor que 0.');
-  }
+  const autor =
+    datos.autor !== undefined
+      ? exigirTextoValido(datos.autor, {
+          max: LIMITES_TEXTO.autorLibro,
+          etiqueta: 'autor',
+        }) || undefined
+      : undefined;
+
+  const paginasTotales =
+    datos.paginasTotales !== undefined
+      ? exigirNumeroValido(datos.paginasTotales, {
+          min: 1,
+          entero: true,
+          etiqueta: 'páginas totales',
+        })
+      : undefined;
+
+  const capituloActual =
+    datos.capituloActual !== undefined
+      ? exigirTextoValido(datos.capituloActual, {
+          max: LIMITES_TEXTO.capitulo,
+          etiqueta: 'capítulo actual',
+        }) || undefined
+      : undefined;
+
+  const portada =
+    datos.portada !== undefined
+      ? exigirTextoValido(datos.portada, {
+          max: LIMITES_TEXTO.urlPortada,
+          etiqueta: 'portada',
+        }) || undefined
+      : undefined;
 
   const id = await base.libros.add({
     titulo,
-    autor: datos.autor?.trim() || undefined,
-    paginasTotales:
-      datos.paginasTotales !== undefined
-        ? Math.round(datos.paginasTotales)
-        : undefined,
+    autor,
+    paginasTotales,
     paginaActual: 0,
-    capituloActual: datos.capituloActual?.trim() || undefined,
-    portada: datos.portada?.trim() || undefined,
+    capituloActual,
+    portada,
     estado: 'leyendo',
     iniciadoEn: Date.now(),
   });
@@ -707,32 +782,40 @@ export async function editarLibro(
   const actualizacion: Partial<Libro> = {};
 
   if ('titulo' in cambios && cambios.titulo !== undefined) {
-    const titulo = cambios.titulo.trim();
-    if (!titulo) {
-      throw new Error('El título del libro no puede quedar vacío.');
-    }
-    actualizacion.titulo = titulo;
+    actualizacion.titulo = exigirTextoValido(cambios.titulo, {
+      max: LIMITES_TEXTO.tituloLibro,
+      etiqueta: 'título del libro',
+      requerido: true,
+    });
   }
 
   if ('autor' in cambios) {
-    actualizacion.autor = cambios.autor?.trim() || undefined;
+    actualizacion.autor =
+      cambios.autor !== undefined
+        ? exigirTextoValido(cambios.autor, {
+            max: LIMITES_TEXTO.autorLibro,
+            etiqueta: 'autor',
+          }) || undefined
+        : undefined;
   }
 
   if ('paginasTotales' in cambios) {
-    if (
-      cambios.paginasTotales !== undefined &&
-      (!Number.isFinite(cambios.paginasTotales) || cambios.paginasTotales < 1)
-    ) {
-      throw new Error('La cantidad total de páginas debe ser mayor que 0.');
-    }
     actualizacion.paginasTotales =
       cambios.paginasTotales !== undefined
-        ? Math.round(cambios.paginasTotales)
+        ? exigirNumeroValido(cambios.paginasTotales, {
+            min: 1,
+            entero: true,
+            etiqueta: 'páginas totales',
+          })
         : undefined;
   }
 
   if ('paginaActual' in cambios && cambios.paginaActual !== undefined) {
-    actualizacion.paginaActual = Math.max(0, Math.round(cambios.paginaActual));
+    actualizacion.paginaActual = exigirNumeroValido(cambios.paginaActual, {
+      min: 0,
+      entero: true,
+      etiqueta: 'página actual',
+    });
   }
 
   const topePaginas =
@@ -743,20 +826,40 @@ export async function editarLibro(
     const paginaResultante =
       actualizacion.paginaActual ?? existente.paginaActual;
     if (paginaResultante > topePaginas) {
-      actualizacion.paginaActual = topePaginas;
+      throw new Error(
+        'La página actual no puede superar el total de páginas del libro.',
+      );
     }
   }
 
   if ('capituloActual' in cambios) {
-    actualizacion.capituloActual = cambios.capituloActual?.trim() || undefined;
+    actualizacion.capituloActual =
+      cambios.capituloActual !== undefined
+        ? exigirTextoValido(cambios.capituloActual, {
+            max: LIMITES_TEXTO.capitulo,
+            etiqueta: 'capítulo actual',
+          }) || undefined
+        : undefined;
   }
 
   if ('portada' in cambios) {
-    actualizacion.portada = cambios.portada?.trim() || undefined;
+    actualizacion.portada =
+      cambios.portada !== undefined
+        ? exigirTextoValido(cambios.portada, {
+            max: LIMITES_TEXTO.urlPortada,
+            etiqueta: 'portada',
+          }) || undefined
+        : undefined;
   }
 
   if ('notaFinal' in cambios) {
-    actualizacion.notaFinal = cambios.notaFinal?.trim() || undefined;
+    actualizacion.notaFinal =
+      cambios.notaFinal !== undefined
+        ? exigirTextoValido(cambios.notaFinal, {
+            max: LIMITES_TEXTO.notaFinal,
+            etiqueta: 'nota final',
+          }) || undefined
+        : undefined;
   }
 
   await base.libros.update(id, actualizacion);
@@ -790,15 +893,34 @@ export async function registrarSesionLectura(
   },
   base: BaseDatosFocus = db,
 ): Promise<ResultadoRegistrarLectura> {
-  if (!Number.isFinite(datos.minutos) || datos.minutos < 1) {
-    throw new Error('La sesión debe registrar al menos 1 minuto de lectura.');
-  }
-  if (!Number.isFinite(datos.paginasLeidas) || datos.paginasLeidas < 0) {
-    throw new Error('Las páginas leídas no pueden ser negativas.');
-  }
-
-  const minutos = Math.round(datos.minutos);
-  const paginasLeidas = Math.round(datos.paginasLeidas);
+  const minutos = exigirNumeroValido(datos.minutos, {
+    min: 1,
+    entero: true,
+    etiqueta: 'minutos de lectura',
+  });
+  const paginasLeidas = exigirNumeroValido(datos.paginasLeidas, {
+    min: 0,
+    entero: true,
+    etiqueta: 'páginas leídas',
+  });
+  const fecha = exigirFechaISOValida(
+    datos.fecha ?? obtenerFechaLocalISO(),
+    'la sesión de lectura',
+  );
+  const capitulo =
+    datos.capitulo !== undefined
+      ? exigirTextoValido(datos.capitulo, {
+          max: LIMITES_TEXTO.capitulo,
+          etiqueta: 'capítulo',
+        }) || undefined
+      : undefined;
+  const reflexion =
+    datos.reflexion !== undefined
+      ? exigirTextoValido(datos.reflexion, {
+          max: LIMITES_TEXTO.reflexionSesion,
+          etiqueta: 'reflexión',
+        }) || undefined
+      : undefined;
   const puntosVinculoGanados = Math.max(1, Math.round(minutos / 5));
 
   return base.transaction(
@@ -812,11 +934,11 @@ export async function registrarSesionLectura(
 
       const registroId = await base.registrosLectura.add({
         libroId: datos.libroId,
-        fecha: datos.fecha ?? obtenerFechaLocalISO(),
+        fecha,
         minutos,
         paginasLeidas,
-        capitulo: datos.capitulo?.trim() || undefined,
-        reflexion: datos.reflexion?.trim() || undefined,
+        capitulo,
+        reflexion,
         creadoEn: Date.now(),
       });
 
@@ -828,9 +950,7 @@ export async function registrarSesionLectura(
 
       await base.libros.update(datos.libroId, {
         paginaActual,
-        ...(datos.capitulo !== undefined
-          ? { capituloActual: datos.capitulo.trim() || undefined }
-          : {}),
+        ...(datos.capitulo !== undefined ? { capituloActual: capitulo } : {}),
       });
 
       const { estadoBiblioteca, cambioEstado } =
@@ -868,33 +988,47 @@ export async function editarSesionLectura(
 
       const actualizacion: Partial<RegistroLectura> = {};
       if (cambios.fecha !== undefined) {
-        actualizacion.fecha = cambios.fecha;
+        actualizacion.fecha = exigirFechaISOValida(
+          cambios.fecha,
+          'la sesión de lectura',
+        );
       }
       if (cambios.minutos !== undefined) {
-        if (!Number.isFinite(cambios.minutos) || cambios.minutos < 1) {
-          throw new Error('Los minutos de lectura deben ser al menos 1.');
-        }
-        actualizacion.minutos = Math.round(cambios.minutos);
+        actualizacion.minutos = exigirNumeroValido(cambios.minutos, {
+          min: 1,
+          entero: true,
+          etiqueta: 'minutos de lectura',
+        });
       }
 
       let deltaPaginas = 0;
       if (cambios.paginasLeidas !== undefined) {
-        if (
-          !Number.isFinite(cambios.paginasLeidas) ||
-          cambios.paginasLeidas < 0
-        ) {
-          throw new Error('Las páginas leídas no pueden ser negativas.');
-        }
-        const nuevasPaginas = Math.round(cambios.paginasLeidas);
+        const nuevasPaginas = exigirNumeroValido(cambios.paginasLeidas, {
+          min: 0,
+          entero: true,
+          etiqueta: 'páginas leídas',
+        });
         deltaPaginas = nuevasPaginas - anterior.paginasLeidas;
         actualizacion.paginasLeidas = nuevasPaginas;
       }
 
       if ('capitulo' in cambios) {
-        actualizacion.capitulo = cambios.capitulo?.trim() || undefined;
+        actualizacion.capitulo =
+          cambios.capitulo !== undefined
+            ? exigirTextoValido(cambios.capitulo, {
+                max: LIMITES_TEXTO.capitulo,
+                etiqueta: 'capítulo',
+              }) || undefined
+            : undefined;
       }
       if ('reflexion' in cambios) {
-        actualizacion.reflexion = cambios.reflexion?.trim() || undefined;
+        actualizacion.reflexion =
+          cambios.reflexion !== undefined
+            ? exigirTextoValido(cambios.reflexion, {
+                max: LIMITES_TEXTO.reflexionSesion,
+                etiqueta: 'reflexión',
+              }) || undefined
+            : undefined;
       }
 
       await base.registrosLectura.update(registroId, actualizacion);
@@ -937,6 +1071,14 @@ export async function completarLibro(
   notaFinal?: string,
   base: BaseDatosFocus = db,
 ): Promise<ResultadoCompletarLibro> {
+  const notaFinalLimpia =
+    notaFinal !== undefined
+      ? exigirTextoValido(notaFinal, {
+          max: LIMITES_TEXTO.notaFinal,
+          etiqueta: 'nota final',
+        }) || undefined
+      : undefined;
+
   return base.transaction(
     'rw',
     [base.libros, base.registrosLectura, base.edificios, base.personajes],
@@ -959,9 +1101,7 @@ export async function completarLibro(
       await base.libros.update(libroId, {
         estado: 'completado',
         completadoEn: Date.now(),
-        ...(notaFinal !== undefined
-          ? { notaFinal: notaFinal.trim() || undefined }
-          : {}),
+        ...(notaFinal !== undefined ? { notaFinal: notaFinalLimpia } : {}),
       });
 
       const bonificacionVinculo =
@@ -986,19 +1126,21 @@ export async function registrarBienvenidaDiaria(
   fechaISO = obtenerFechaLocalISO(),
   base: BaseDatosFocus = db,
 ): Promise<void> {
+  const fechaValida = exigirFechaISOValida(fechaISO, 'la bienvenida diaria');
+
   await base.transaction('rw', [base.estadoJugador], async () => {
     const actual = await base.estadoJugador.get('principal');
     if (!actual) {
       await base.estadoJugador.add({
         id: 'principal',
-        ultimaBienvenidaFecha: fechaISO,
+        ultimaBienvenidaFecha: fechaValida,
         eventosVistosIds: [],
       });
       return;
     }
 
     await base.estadoJugador.update('principal', {
-      ultimaBienvenidaFecha: fechaISO,
+      ultimaBienvenidaFecha: fechaValida,
     });
   });
 }

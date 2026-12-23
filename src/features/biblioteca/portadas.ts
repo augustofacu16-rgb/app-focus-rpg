@@ -1,4 +1,5 @@
 import edificiosContenido from '../../content/edificios.json';
+import { formatearFechaDDMMAAAA } from '../../domain/fechas';
 import type { EstadoVisualEdificio, RegistroLectura } from '../../domain/tipos';
 
 /** Portada SVG predefinida disponible en el alta y edición de libros. */
@@ -179,17 +180,7 @@ export function ordenarSesionesPorReciente(
   });
 }
 
-/** Convierte una fecha local `AAAA-MM-DD` a formato legible en español sin deriva UTC. */
+/** Convierte una fecha local `AAAA-MM-DD` a formato `DD/MM/AAAA`. */
 export function formatearFechaLocalCorta(fechaISO: string): string {
-  const partes = fechaISO.split('-').map(Number);
-  if (partes.length !== 3 || partes.some((n) => !Number.isFinite(n))) {
-    return fechaISO;
-  }
-  const [anio, mes, dia] = partes;
-  const fechaLocal = new Date(anio, mes - 1, dia);
-  return new Intl.DateTimeFormat('es-AR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(fechaLocal);
+  return formatearFechaDDMMAAAA(fechaISO) || fechaISO;
 }

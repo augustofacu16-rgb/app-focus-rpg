@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { obtenerFechaLocalISO } from '../../domain/fechas';
+import {
+  formatearFechaHoraDDMMAAAA,
+  obtenerFechaLocalISO,
+} from '../../domain/fechas';
 import type { Expedicion, Mision, RegistroLectura } from '../../domain/tipos';
 
 /** Estado legible del permiso de notificaciones del navegador (OPEN-19). */
@@ -195,13 +198,9 @@ export function notificarExpedicionLista(
   }
 }
 
-/** Formatea una marca Unix en fecha local `DD/MM/AAAA` y hora `HH:MM`. */
+/** Formatea una marca Unix en fecha local `DD/MM/AAAA HH:mm`. */
 export function formatearFechaHoraLocal(timestampMs: number): string {
-  const fecha = new Date(timestampMs);
-  const [anio, mes, dia] = obtenerFechaLocalISO(fecha).split('-');
-  const hora = dosDigitos(fecha.getHours());
-  const minuto = dosDigitos(fecha.getMinutes());
-  return `${dia}/${mes}/${anio} · ${hora}:${minuto}`;
+  return formatearFechaHoraDDMMAAAA(timestampMs);
 }
 
 /**

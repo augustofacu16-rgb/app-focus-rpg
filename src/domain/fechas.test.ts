@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   diferenciaDiasCalendario,
+  esFechaDDMMAAAAValida,
   esFechaISOValida,
+  formatearFechaDDMMAAAA,
+  formatearFechaHoraDDMMAAAA,
+  formatearTimestampDDMMAAAA,
   obtenerFechaLocalISO,
+  parsearFechaDDMMAAAAaISO,
   sumarDiasFechaISO,
 } from './fechas';
 
@@ -43,5 +48,32 @@ describe('fechas locales', () => {
     expect(() => diferenciaDiasCalendario('2026-12-01', '2026-99-01')).toThrow(
       /Fecha de fin inválida/i,
     );
+  });
+
+  it('formatea fechas ISO y timestamps a DD/MM/AAAA y DD/MM/AAAA HH:mm', () => {
+    expect(formatearFechaDDMMAAAA('2026-12-23')).toBe('23/12/2026');
+    expect(formatearFechaDDMMAAAA('2026-02-29')).toBe('');
+    expect(formatearFechaDDMMAAAA('invalida')).toBe('');
+
+    const ts = new Date(2026, 0, 5, 9, 7, 0).getTime();
+    expect(formatearTimestampDDMMAAAA(ts)).toBe('05/01/2026');
+    expect(formatearFechaHoraDDMMAAAA(ts)).toBe('05/01/2026 09:07');
+    expect(formatearTimestampDDMMAAAA(Number.NaN)).toBe('');
+    expect(formatearFechaHoraDDMMAAAA(Number.POSITIVE_INFINITY)).toBe('');
+  });
+
+  it('parsea y valida estrictamente fechas DD/MM/AAAA incluyendo bisiestos', () => {
+    expect(parsearFechaDDMMAAAAaISO('23/12/2026')).toBe('2026-12-23');
+    expect(parsearFechaDDMMAAAAaISO('29/02/2024')).toBe('2024-02-29');
+    expect(parsearFechaDDMMAAAAaISO(' 05/01/2026 ')).toBe('2026-01-05');
+
+    expect(parsearFechaDDMMAAAAaISO('29/02/2026')).toBeNull();
+    expect(parsearFechaDDMMAAAAaISO('31/04/2026')).toBeNull();
+    expect(parsearFechaDDMMAAAAaISO('2026-12-23')).toBeNull();
+    expect(parsearFechaDDMMAAAAaISO('5/1/2026')).toBeNull();
+    expect(parsearFechaDDMMAAAAaISO('00/12/2026')).toBeNull();
+
+    expect(esFechaDDMMAAAAValida('29/02/2024')).toBe(true);
+    expect(esFechaDDMMAAAAValida('29/02/2026')).toBe(false);
   });
 });

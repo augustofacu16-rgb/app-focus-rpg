@@ -380,8 +380,8 @@ export function VistaHistorial() {
                       </time>
                     </div>
 
-                    <div className="space-y-1">
-                      <h3 className="text-base font-semibold text-texto">
+                    <div className="min-w-0 space-y-1">
+                      <h3 className="min-w-0 break-words text-base font-semibold text-texto">
                         {evento.titulo}
                       </h3>
                       <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-texto-secundario tabular-nums">
@@ -423,7 +423,7 @@ export function VistaHistorial() {
                             aria-hidden="true"
                           />
                         </summary>
-                        <p className="border-t border-borde px-3 py-2.5 text-sm text-texto">
+                        <p className="min-w-0 break-words border-t border-borde px-3 py-2.5 text-sm text-texto">
                           {evento.reflexion}
                         </p>
                       </details>

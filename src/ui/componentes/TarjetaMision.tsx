@@ -49,14 +49,23 @@ const ETIQUETA_ESTADO: Record<EstadoMision, string> = {
   pospuesta: 'Pospuesta',
 };
 
+function formatearFechaDDMMAAAA(fechaISO: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fechaISO);
+  if (!match) {
+    return fechaISO;
+  }
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
 function formatearFechaMision(fechaISO: string, hoyISO: string): string {
+  const fechaVisible = formatearFechaDDMMAAAA(fechaISO);
   if (fechaISO === hoyISO) {
-    return `Hoy (${fechaISO})`;
+    return `Hoy (${fechaVisible})`;
   }
   if (fechaISO === sumarDiasFechaISO(hoyISO, 1)) {
-    return `Mañana (${fechaISO})`;
+    return `Mañana (${fechaVisible})`;
   }
-  return fechaISO;
+  return fechaVisible;
 }
 
 /** Tarjeta accesible de misión con insignias, vista previa de recompensa y acciones rápidas. */
@@ -89,7 +98,7 @@ export function TarjetaMision({
         <div className="min-w-0 flex-1 space-y-1.5">
           <h3
             className={[
-              'text-base font-semibold leading-snug text-texto',
+              'min-w-0 text-base font-semibold leading-snug text-texto break-words',
               esCompletada ? 'line-through decoration-texto-secundario' : '',
             ]
               .filter(Boolean)

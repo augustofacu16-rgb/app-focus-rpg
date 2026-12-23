@@ -1,4 +1,5 @@
 const PATRON_FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+const PATRON_FECHA_DDMMAAAA = /^\d{2}\/\d{2}\/\d{4}$/;
 const MILISEGUNDOS_POR_DIA = 86_400_000;
 
 function pad2(valor: number): string {
@@ -63,4 +64,68 @@ export function diferenciaDiasCalendario(inicioISO: string, finISO: string): num
   const utcInicio = Date.UTC(a1, m1 - 1, d1);
   const utcFin = Date.UTC(a2, m2 - 1, d2);
   return Math.round((utcFin - utcInicio) / MILISEGUNDOS_POR_DIA);
+}
+
+/** Formatea una fecha AAAA-MM-DD a DD/MM/AAAA; devuelve "" si es inválida. */
+export function formatearFechaDDMMAAAA(fechaISO: string): string {
+  if (!esFechaISOValida(fechaISO)) {
+    return '';
+  }
+  const [anio, mes, dia] = fechaISO.split('-');
+  return `${dia}/${mes}/${anio}`;
+}
+
+/** Formatea una marca de tiempo Unix (ms) a DD/MM/AAAA en hora local. */
+export function formatearTimestampDDMMAAAA(timestampMs: number): string {
+  if (!Number.isFinite(timestampMs)) {
+    return '';
+  }
+  const fecha = new Date(timestampMs);
+  if (Number.isNaN(fecha.getTime())) {
+    return '';
+  }
+  return `${pad2(fecha.getDate())}/${pad2(fecha.getMonth() + 1)}/${pad4(fecha.getFullYear())}`;
+}
+
+/** Formatea una marca de tiempo Unix (ms) a DD/MM/AAAA HH:mm en hora local. */
+export function formatearFechaHoraDDMMAAAA(timestampMs: number): string {
+  if (!Number.isFinite(timestampMs)) {
+    return '';
+  }
+  const fecha = new Date(timestampMs);
+  if (Number.isNaN(fecha.getTime())) {
+    return '';
+  }
+  return `${pad2(fecha.getDate())}/${pad2(fecha.getMonth() + 1)}/${pad4(fecha.getFullYear())} ${pad2(fecha.getHours())}:${pad2(fecha.getMinutes())}`;
+}
+
+/**
+ * Parsea y valida estrictamente una fecha DD/MM/AAAA (incluyendo días por mes
+ * y años bisiestos). Retorna AAAA-MM-DD o `null` si es inválida.
+ */
+export function parsearFechaDDMMAAAAaISO(texto: string): string | null {
+  if (typeof texto !== 'string') {
+    return null;
+  }
+  const limpio = texto.trim();
+  if (!PATRON_FECHA_DDMMAAAA.test(limpio)) {
+    return null;
+  }
+
+  const [diaTexto, mesTexto, anioTexto] = limpio.split('/');
+  const anio = Number(anioTexto);
+  const mes = Number(mesTexto);
+  const dia = Number(diaTexto);
+  if (anio < 100) {
+    // Evita el mapeo especial 0..99 -> 1900..1999 de Date.UTC.
+    return null;
+  }
+
+  const fechaISO = `${pad4(anio)}-${pad2(mes)}-${pad2(dia)}`;
+  return esFechaISOValida(fechaISO) ? fechaISO : null;
+}
+
+/** Verifica si una cadena representa una fecha válida en formato DD/MM/AAAA. */
+export function esFechaDDMMAAAAValida(texto: string): boolean {
+  return parsearFechaDDMMAAAAaISO(texto) !== null;
 }

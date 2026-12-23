@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
+import { formatearFechaDDMMAAAA } from '../../domain/fechas';
 import type { Libro, RegistroLectura } from '../../domain/tipos';
 import { BarraProgreso } from '../../ui/componentes/BarraProgreso';
 import { Insignia } from '../../ui/componentes/Insignia';
@@ -67,11 +68,13 @@ export function TarjetaLibro({
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="text-base font-semibold leading-snug text-texto sm:text-lg">
+              <h3 className="min-w-0 break-words text-base font-semibold leading-snug text-texto sm:text-lg">
                 {libro.titulo}
               </h3>
               {libro.autor ? (
-                <p className="text-sm text-texto-secundario">{libro.autor}</p>
+                <p className="min-w-0 break-words text-sm text-texto-secundario">
+                  {libro.autor}
+                </p>
               ) : null}
             </div>
             <Insignia
@@ -83,7 +86,9 @@ export function TarjetaLibro({
 
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-texto-secundario tabular-nums">
             {libro.capituloActual ? (
-              <span>Capítulo: {libro.capituloActual}</span>
+              <span className="min-w-0 break-words">
+                Capítulo: {libro.capituloActual}
+              </span>
             ) : null}
             {libro.paginasTotales === undefined && libro.paginaActual > 0 ? (
               <span>Página actual: {libro.paginaActual}</span>
@@ -105,7 +110,7 @@ export function TarjetaLibro({
           ) : null}
 
           {libro.estado === 'completado' && libro.notaFinal ? (
-            <div className="rounded-lg border border-borde bg-superficie-alt/70 px-3 py-2 text-sm text-texto">
+            <div className="min-w-0 break-words rounded-lg border border-borde bg-superficie-alt/70 px-3 py-2 text-sm text-texto">
               <span className="font-medium text-texto-secundario">
                 Nota final:{' '}
               </span>
@@ -189,7 +194,7 @@ export function TarjetaLibro({
                         {sesion.paginasLeidas === 1 ? 'página' : 'páginas'}
                       </p>
                       {sesion.capitulo ? (
-                        <p className="text-xs text-texto-secundario">
+                        <p className="min-w-0 break-words text-xs text-texto-secundario">
                           Capítulo: {sesion.capitulo}
                         </p>
                       ) : null}
@@ -198,7 +203,7 @@ export function TarjetaLibro({
                       <button
                         type="button"
                         onClick={() => onEditarSesion(libro, sesion)}
-                        aria-label={`Editar sesión del ${sesion.fecha}`}
+                        aria-label={`Editar sesión del ${formatearFechaDDMMAAAA(sesion.fecha) || sesion.fecha}`}
                         className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-borde bg-superficie-alt px-3 py-1.5 text-xs font-medium text-texto hover:border-acento"
                       >
                         <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -207,7 +212,7 @@ export function TarjetaLibro({
                       <button
                         type="button"
                         onClick={() => onEliminarSesion(libro, sesion)}
-                        aria-label={`Eliminar sesión del ${sesion.fecha}`}
+                        aria-label={`Eliminar sesión del ${formatearFechaDDMMAAAA(sesion.fecha) || sesion.fecha}`}
                         className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-borde bg-superficie-alt px-3 py-1.5 text-xs font-medium text-red-700 hover:border-red-700 dark:text-red-400 dark:hover:border-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -216,12 +221,14 @@ export function TarjetaLibro({
                     </div>
                   </div>
                   {sesion.reflexion ? (
-                    <p className="flex items-start gap-1.5 rounded-md bg-superficie-alt/70 px-2.5 py-2 text-sm text-texto-secundario">
+                    <p className="flex min-w-0 items-start gap-1.5 rounded-md bg-superficie-alt/70 px-2.5 py-2 text-sm text-texto-secundario">
                       <Lock
                         className="mt-0.5 h-3.5 w-3.5 shrink-0"
                         aria-hidden="true"
                       />
-                      <span>{sesion.reflexion}</span>
+                      <span className="min-w-0 flex-1 break-words">
+                        {sesion.reflexion}
+                      </span>
                     </p>
                   ) : null}
                 </li>

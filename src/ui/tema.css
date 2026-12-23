@@ -98,9 +98,23 @@
     block-size: auto;
   }
 
-  :where(a, button, summary, [tabindex]):focus-visible {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--acento-principal);
     outline-offset: 2px;
+  }
+
+  :where(input, select, textarea):user-invalid {
+    border-color: #dc2626;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :where(input, select, textarea):user-invalid {
+      border-color: #f87171;
+    }
+  }
+
+  body:has(dialog[open]) {
+    overflow: hidden;
   }
 
   dialog:modal {

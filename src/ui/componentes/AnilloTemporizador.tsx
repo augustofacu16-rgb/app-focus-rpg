@@ -34,11 +34,14 @@ export function AnilloTemporizador({
 }: PropiedadesAnilloTemporizador) {
   const idProgreso = useId();
   const reducirMovimiento = useReducedMotion();
-  const maxSeguro = maximo > 0 ? maximo : 1;
-  const valorSeguro = Math.min(Math.max(valor, 0), maxSeguro);
+  const maxSeguro = Number.isFinite(maximo) && maximo > 0 ? maximo : 1;
+  const valorFinito = Number.isFinite(valor) ? valor : 0;
+  const valorSeguro = Math.min(Math.max(0, valorFinito), maxSeguro);
+  const tamanoSeguro = Math.max(0, Number.isFinite(tamano) ? tamano : 220);
+  const grosorSeguro = Math.max(0, Number.isFinite(grosor) ? grosor : 14);
   const { radio, circunferencia, desplazamientoTrazo } =
-    calcularGeometriaAnillo(valorSeguro, maxSeguro, tamano, grosor);
-  const centro = tamano / 2;
+    calcularGeometriaAnillo(valorSeguro, maxSeguro, tamanoSeguro, grosorSeguro);
+  const centro = tamanoSeguro / 2;
 
   return (
     <div
@@ -48,7 +51,7 @@ export function AnilloTemporizador({
       ]
         .filter(Boolean)
         .join(' ')}
-      style={{ maxWidth: `${tamano}px` }}
+      style={{ maxWidth: `${tamanoSeguro}px` }}
     >
       <label htmlFor={idProgreso} className="sr-only">
         {etiquetaAccesible}
@@ -61,7 +64,7 @@ export function AnilloTemporizador({
       />
 
       <svg
-        viewBox={`0 0 ${tamano} ${tamano}`}
+        viewBox={`0 0 ${tamanoSeguro} ${tamanoSeguro}`}
         className="h-auto w-full -rotate-90"
         aria-hidden="true"
       >
@@ -71,7 +74,7 @@ export function AnilloTemporizador({
           r={radio}
           fill="none"
           stroke="var(--barra-pista)"
-          strokeWidth={grosor}
+          strokeWidth={grosorSeguro}
         />
         <motion.circle
           cx={centro}
@@ -79,7 +82,7 @@ export function AnilloTemporizador({
           r={radio}
           fill="none"
           stroke={finalizada ? 'var(--barra-restauracion)' : 'var(--barra-xp)'}
-          strokeWidth={grosor}
+          strokeWidth={grosorSeguro}
           strokeLinecap="round"
           strokeDasharray={circunferencia}
           initial={false}

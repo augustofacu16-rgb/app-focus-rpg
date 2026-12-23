@@ -51,7 +51,7 @@ export function ContenedorEscena({
   const hayZonas = Boolean(zonasInteractivas && zonasInteractivas.length > 0);
 
   return (
-    <figure className="overflow-hidden rounded-xl border border-borde bg-superficie">
+    <figure className="min-w-0 max-w-full overflow-hidden rounded-xl border border-borde bg-superficie">
       <div className="relative aspect-video w-full bg-superficie-alt">
         <motion.div
           key={claveTransicion}
@@ -72,14 +72,18 @@ export function ContenedorEscena({
               onError={() => setImagenFallida(rutaFondo)}
             />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center">
+            <div className="flex h-full w-full min-w-0 flex-col items-center justify-center gap-2 p-6 text-center">
               <ImageOff
-                className="h-8 w-8 text-texto-secundario"
+                className="h-8 w-8 shrink-0 text-texto-secundario"
                 aria-hidden="true"
               />
-              <p className="text-base font-semibold text-texto">{titulo}</p>
-              <p className="text-sm text-texto-secundario">{estadoVisible}</p>
-              <p className="mt-1 rounded-md border border-dashed border-borde px-2.5 py-1 text-xs text-texto-secundario">
+              <p className="min-w-0 max-w-full text-base font-semibold text-texto break-words">
+                {titulo}
+              </p>
+              <p className="min-w-0 max-w-full text-sm text-texto-secundario break-words">
+                {estadoVisible}
+              </p>
+              <p className="mt-1 min-w-0 max-w-full rounded-md border border-dashed border-borde px-2.5 py-1 text-xs text-texto-secundario break-words">
                 Contenedor 16:9 listo para arte
                 {fondo ? ` (${fondo})` : ''}
               </p>
@@ -123,9 +127,13 @@ export function ContenedorEscena({
         </div>
       ) : null}
 
-      <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-borde px-4 py-2.5 text-sm">
-        <span className="font-medium text-texto">{titulo}</span>
-        <span className="text-texto-secundario">{estadoVisible}</span>
+      <figcaption className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-borde px-4 py-2.5 text-sm">
+        <span className="min-w-0 font-medium text-texto break-words">
+          {titulo}
+        </span>
+        <span className="min-w-0 text-texto-secundario break-words">
+          {estadoVisible}
+        </span>
       </figcaption>
     </figure>
   );

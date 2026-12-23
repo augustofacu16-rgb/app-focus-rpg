@@ -178,4 +178,54 @@ describe('respaldo JSON', () => {
       /no contiene un JSON válido/i,
     );
   });
+
+  it('rechaza archivos de respaldo mayores a 5 MB', async () => {
+    const archivoGrande = {
+      size: 5 * 1024 * 1024 + 1,
+      text: async () => '{}',
+    } as unknown as File;
+
+    await expect(leerArchivoRespaldo(archivoGrande)).rejects.toThrow(/5 MB/i);
+  });
+
+  it('rechaza respaldos con números negativos/no-finitos o fechas corruptas', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+
+    const respaldoBase = await exportarRespaldo(base);
+
+    const conMonedasNegativas = structuredClone(respaldoBase);
+    conMonedasNegativas.datos.recursos[0].monedas = -10;
+    await expect(importarRespaldo(conMonedasNegativas, base)).rejects.toThrow(
+      /monedas/i,
+    );
+
+    const conXpInfinita = structuredClone(respaldoBase);
+    conXpInfinita.datos.personajes[0].xp = Number.POSITIVE_INFINITY;
+    await expect(importarRespaldo(conXpInfinita, base)).rejects.toThrow(/xp/i);
+
+    const conFechaCorrupta = structuredClone(respaldoBase);
+    conFechaCorrupta.datos.misiones.push({
+      fecha: '2026-02-29',
+      titulo: 'Inválida',
+      prioridad: 'normal',
+      dificultad: 'baja',
+      estado: 'pendiente',
+      creadaEn: 1700000000000,
+    });
+    await expect(importarRespaldo(conFechaCorrupta, base)).rejects.toThrow(
+      /AAAA-MM-DD/i,
+    );
+
+    const conLecturaNegativa = structuredClone(respaldoBase);
+    conLecturaNegativa.datos.registrosLectura.push({
+      libroId: 1,
+      fecha: '2026-12-23',
+      minutos: -5,
+      paginasLeidas: 10,
+    });
+    await expect(importarRespaldo(conLecturaNegativa, base)).rejects.toThrow(
+      /minutos/i,
+    );
+  });
 });

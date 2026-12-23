@@ -23,11 +23,17 @@ import { obtenerFechaLocalISO } from '../../domain/fechas';
 import { calcularRachaFlexible } from '../../domain/rachas';
 import { calcularRecompensaExpedicion } from '../../domain/recompensas';
 import type { Expedicion } from '../../domain/tipos';
+import {
+  LIMITES_TEXTO,
+  validarNumeroCampo,
+  validarTextoCampo,
+} from '../../domain/validacion';
 import { AnilloTemporizador } from '../../ui/componentes/AnilloTemporizador.tsx';
 import { DialogoModal } from '../../ui/componentes/DialogoModal';
 import { EncabezadoVista } from '../../ui/componentes/EncabezadoVista';
 import { IndicadorRecurso } from '../../ui/componentes/IndicadorRecurso';
 import { Insignia } from '../../ui/componentes/Insignia';
+import { MensajeErrorCampo } from '../../ui/componentes/MensajeErrorCampo';
 import { useAvisos } from '../../ui/componentes/sistemaAvisos';
 import { Tarjeta } from '../../ui/componentes/Tarjeta';
 import {
@@ -73,7 +79,10 @@ export function VistaExpedicion() {
   const { mostrarAviso } = useAvisos();
   const idCampoMision = useId();
   const idCampoActividad = useId();
+  const idErrorActividad = useId();
   const idCampoDuracion = useId();
+  const idErrorDuracion = useId();
+  const idErrorParticipantes = useId();
 
   const expediciones = useLiveQuery(() => db.expediciones.toArray());
   const personajes = useLiveQuery(() => db.personajes.toArray());
@@ -99,6 +108,11 @@ export function VistaExpedicion() {
   );
 
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
+  const [errorActividad, setErrorActividad] = useState<string | null>(null);
+  const [errorDuracion, setErrorDuracion] = useState<string | null>(null);
+  const [errorParticipantes, setErrorParticipantes] = useState<string | null>(
+    null,
+  );
   const [avisoEstado, setAvisoEstado] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [dialogoInterrumpirAbierto, setDialogoInterrumpirAbierto] = useState(false);
@@ -384,42 +398,85 @@ export function VistaExpedicion() {
     const mision = mapaMisiones.get(id);
     if (mision) {
       setActividadManual(mision.titulo);
+      setErrorActividad(null);
     }
   }
 
   function manejarSeleccionRapidaDuracion(minutos: number) {
     setDuracionMin(minutos);
     setDuracionTexto(String(minutos));
+    setErrorDuracion(null);
     setErrorFormulario(null);
   }
 
   function manejarCambioDuracionTexto(valor: string) {
-    setDuracionTexto(valor);
-    if (valor.trim() === '') {
+    setErrorFormulario(null);
+    if (valor === '') {
+      setDuracionTexto('');
       setDuracionMin(0);
+      const resVacio = validarNumeroCampo('', {
+        min: 1,
+        max: 720,
+        entero: true,
+        etiqueta: 'duración en minutos',
+      });
+      setErrorDuracion(resVacio.error ?? null);
       return;
     }
-    const numero = Number(valor);
-    if (Number.isFinite(numero)) {
-      setDuracionMin(Math.floor(numero));
+
+    const validacion = validarNumeroCampo(valor, {
+      min: 1,
+      max: 720,
+      entero: true,
+      etiqueta: 'duración en minutos',
+    });
+
+    if (!/^\d+$/.test(valor)) {
+      setErrorDuracion(
+        validacion.error ??
+          'No se permiten números negativos ni decimales en duración en minutos.',
+      );
+      return;
     }
+
+    if (!validacion.ok) {
+      if (Number(valor) > 720) {
+        setErrorDuracion(
+          validacion.error ??
+            'El valor de duración en minutos no puede superar 720.',
+        );
+        return;
+      }
+      setDuracionTexto(valor);
+      setDuracionMin(0);
+      setErrorDuracion(validacion.error ?? null);
+      return;
+    }
+
+    setDuracionTexto(valor);
+    setDuracionMin(validacion.numero ?? 0);
+    setErrorDuracion(null);
   }
 
   function manejarToggleParticipante(idPersonaje: string) {
     setErrorFormulario(null);
-    setParticipantesManual((previosManual) => {
-      const base = previosManual ?? participantesIds;
-      if (base.includes(idPersonaje)) {
-        return base.filter((id) => id !== idPersonaje);
-      }
-      if (base.length >= MAX_PARTICIPANTES) {
-        setErrorFormulario(
-          `Podés elegir hasta ${MAX_PARTICIPANTES} personajes por expedición.`,
-        );
-        return base;
-      }
-      return [...base, idPersonaje];
-    });
+    setErrorParticipantes(null);
+    const base = participantesManual ?? participantesIds;
+    if (base.includes(idPersonaje)) {
+      setParticipantesManual(base.filter((id) => id !== idPersonaje));
+      return;
+    }
+    if (base.length >= MAX_PARTICIPANTES) {
+      const mensaje = `Podés elegir hasta ${MAX_PARTICIPANTES} personajes por expedición.`;
+      setErrorParticipantes(mensaje);
+      mostrarAviso({
+        titulo: 'Límite de participantes',
+        detalle: mensaje,
+        tono: 'alerta',
+      });
+      return;
+    }
+    setParticipantesManual([...base, idPersonaje]);
   }
 
   async function manejarSolicitarNotificaciones() {
@@ -454,26 +511,54 @@ export function VistaExpedicion() {
   async function manejarIniciar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     setErrorFormulario(null);
+    setErrorActividad(null);
+    setErrorDuracion(null);
+    setErrorParticipantes(null);
     setAvisoEstado(null);
 
-    const actividadLimpia = actividad.trim();
-    if (!actividadLimpia) {
-      setErrorFormulario('Indicá qué actividad vas a enfocar en esta expedición.');
-      return;
-    }
-    if (!Number.isFinite(duracionMin) || duracionMin < 1) {
-      setErrorFormulario('La duración debe ser de al menos 1 minuto.');
-      return;
-    }
-    if (
+    const validacionActividad = validarTextoCampo(actividad, {
+      max: LIMITES_TEXTO.actividadExpedicion,
+      etiqueta: 'actividad',
+      requerido: true,
+    });
+    const validacionDuracion = validarNumeroCampo(duracionTexto, {
+      min: 1,
+      max: 720,
+      entero: true,
+      etiqueta: 'duración en minutos',
+    });
+    const participantesInvalidos =
       participantesIds.length < 1 ||
-      participantesIds.length > MAX_PARTICIPANTES
-    ) {
-      setErrorFormulario(
+      participantesIds.length > MAX_PARTICIPANTES;
+
+    if (!validacionActividad.ok) {
+      setErrorActividad(
+        validacionActividad.error ??
+          'Indicá qué actividad vas a enfocar en esta expedición.',
+      );
+    }
+    if (!validacionDuracion.ok) {
+      setErrorDuracion(
+        validacionDuracion.error ??
+          'La duración debe ser un entero entre 1 y 720 minutos.',
+      );
+    }
+    if (participantesInvalidos) {
+      setErrorParticipantes(
         `Seleccioná entre 1 y ${MAX_PARTICIPANTES} personajes para la expedición.`,
       );
+    }
+    if (
+      !validacionActividad.ok ||
+      !validacionDuracion.ok ||
+      validacionDuracion.numero === undefined ||
+      participantesInvalidos
+    ) {
       return;
     }
+
+    const actividadLimpia = validacionActividad.valorLimpio;
+    const duracionValidada = validacionDuracion.numero;
 
     setEnviando(true);
     try {
@@ -481,16 +566,18 @@ export function VistaExpedicion() {
         actividad: actividadLimpia,
         misionId: misionIdSeleccionada === '' ? undefined : misionIdSeleccionada,
         personajesIds: participantesIds,
-        duracionPlanificadaMin: duracionMin,
+        duracionPlanificadaMin: duracionValidada,
       });
       setResumenCierre(null);
       setResultadoMision(null);
       setMisionIdManual('');
       setActividadManual('');
-      setAvisoEstado(`Expedición iniciada: "${actividadLimpia}" (${duracionMin} min).`);
+      setAvisoEstado(
+        `Expedición iniciada: "${actividadLimpia}" (${duracionValidada} min).`,
+      );
       mostrarAviso({
         titulo: 'Expedición iniciada',
-        detalle: `"${actividadLimpia}" (${duracionMin} min).`,
+        detalle: `"${actividadLimpia}" (${duracionValidada} min).`,
         tono: 'info',
       });
     } catch (error) {
@@ -643,7 +730,7 @@ export function VistaExpedicion() {
       {resumenCierre ? (
         <Tarjeta className="space-y-4 border-restauracion/50">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <CheckCircle2
                   className="h-5 w-5 shrink-0 text-restauracion"
@@ -664,7 +751,7 @@ export function VistaExpedicion() {
                     : 'Interrumpida proporcional'}
                 </Insignia>
               </div>
-              <p className="text-sm text-texto-secundario">
+              <p className="min-w-0 break-words text-sm text-texto-secundario">
                 {resumenCierre.actividad} · Tiempo real:{' '}
                 <span className="font-medium tabular-nums text-texto">
                   {formatearDuracion(
@@ -805,17 +892,17 @@ export function VistaExpedicion() {
       ) : expedicionActiva && tiemposActiva ? (
         <Tarjeta className="space-y-5 border-acento/60">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <Insignia tono="acento">Expedición en curso</Insignia>
                 {expedicionActiva.misionId !== undefined &&
                 mapaMisiones.get(expedicionActiva.misionId) ? (
-                  <Insignia tono="neutro">
+                  <Insignia tono="neutro" className="break-words">
                     Misión: {mapaMisiones.get(expedicionActiva.misionId)?.titulo}
                   </Insignia>
                 ) : null}
               </div>
-              <h2 className="text-xl font-bold text-texto">
+              <h2 className="min-w-0 break-words text-xl font-bold text-texto">
                 {expedicionActiva.actividad}
               </h2>
               <p className="flex flex-wrap items-center gap-1.5 text-sm text-texto-secundario">
@@ -905,23 +992,38 @@ export function VistaExpedicion() {
               </div>
 
               <div className="space-y-1.5">
-                <label
-                  htmlFor={idCampoActividad}
-                  className="block text-sm font-medium text-texto"
-                >
-                  Actividad
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor={idCampoActividad}
+                    className="block text-sm font-medium text-texto"
+                  >
+                    Actividad
+                  </label>
+                  <span className="text-xs tabular-nums text-texto-secundario">
+                    {actividad.length} / {LIMITES_TEXTO.actividadExpedicion}
+                  </span>
+                </div>
                 <input
                   id={idCampoActividad}
                   type="text"
                   required
+                  maxLength={LIMITES_TEXTO.actividadExpedicion}
                   value={actividad}
                   onChange={(e) => {
                     setActividadManual(e.target.value);
+                    setErrorActividad(null);
                     setErrorFormulario(null);
                   }}
+                  aria-invalid={errorActividad ? true : undefined}
+                  aria-describedby={
+                    errorActividad ? idErrorActividad : undefined
+                  }
                   placeholder="Ej.: Repasar capítulo 3 de algoritmos"
                   className="min-h-11 w-full rounded-lg border border-borde bg-superficie px-3 py-2 text-base text-texto placeholder:text-texto-secundario focus:border-acento focus:outline-none"
+                />
+                <MensajeErrorCampo
+                  id={idErrorActividad}
+                  mensaje={errorActividad}
                 />
               </div>
             </div>
@@ -969,14 +1071,17 @@ export function VistaExpedicion() {
                 </label>
                 <input
                   id={idCampoDuracion}
-                  type="number"
-                  min={1}
-                  max={720}
-                  step={1}
+                  type="text"
                   inputMode="numeric"
                   value={duracionTexto}
                   onChange={(e) => manejarCambioDuracionTexto(e.target.value)}
+                  aria-invalid={errorDuracion ? true : undefined}
+                  aria-describedby={errorDuracion ? idErrorDuracion : undefined}
                   className="min-h-11 w-full rounded-lg border border-borde bg-superficie px-3 py-2 text-base tabular-nums text-texto focus:border-acento focus:outline-none"
+                />
+                <MensajeErrorCampo
+                  id={idErrorDuracion}
+                  mensaje={errorDuracion}
                 />
               </div>
             </fieldset>
@@ -985,6 +1090,10 @@ export function VistaExpedicion() {
               <legend className="text-sm font-medium text-texto">
                 Participantes (entre 1 y {MAX_PARTICIPANTES})
               </legend>
+              <p className="text-xs text-texto-secundario">
+                Máximo {MAX_PARTICIPANTES} participantes por expedición. Para
+                cambiar uno, desmarcá primero a otro integrante.
+              </p>
               <div className="grid gap-2 sm:grid-cols-3">
                 {personajes.map((pj) => {
                   const marcado = participantesIds.includes(pj.id);
@@ -1000,7 +1109,7 @@ export function VistaExpedicion() {
                         marcado
                           ? 'border-acento bg-superficie-alt'
                           : 'border-borde bg-superficie hover:bg-superficie-alt',
-                        bloqueado ? 'cursor-not-allowed opacity-60' : '',
+                        bloqueado ? 'opacity-70' : '',
                       ]
                         .filter(Boolean)
                         .join(' ')}
@@ -1009,7 +1118,7 @@ export function VistaExpedicion() {
                         id={idCheck}
                         type="checkbox"
                         checked={marcado}
-                        disabled={bloqueado}
+                        aria-disabled={bloqueado}
                         onChange={() => manejarToggleParticipante(pj.id)}
                         className="mt-0.5 h-5 w-5 shrink-0 accent-acento"
                       />
@@ -1026,6 +1135,10 @@ export function VistaExpedicion() {
                   );
                 })}
               </div>
+              <MensajeErrorCampo
+                id={idErrorParticipantes}
+                mensaje={errorParticipantes}
+              />
             </fieldset>
 
             <div className="space-y-3 rounded-xl border border-borde bg-superficie-alt p-4">
@@ -1143,7 +1256,9 @@ export function VistaExpedicion() {
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-medium text-texto">{exp.actividad}</p>
+                    <p className="min-w-0 break-words font-medium text-texto">
+                      {exp.actividad}
+                    </p>
                     <Insignia
                       tono={
                         exp.estado === 'completada' ? 'restauracion' : 'neutro'

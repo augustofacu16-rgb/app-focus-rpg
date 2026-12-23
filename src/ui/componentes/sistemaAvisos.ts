@@ -7,7 +7,8 @@ export type TonoAviso =
   | 'xp'
   | 'vinculo'
   | 'restauracion'
-  | 'alerta';
+  | 'alerta'
+  | 'error';
 
 /** Representación interna de un aviso flotante activo en pantalla. */
 export interface AvisoFlotanteItem {

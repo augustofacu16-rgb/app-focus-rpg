@@ -275,35 +275,68 @@ export function VistaPueblo() {
   }, [estadoJugador?.eventosVistosIds, estadoActual, personajesOrdenados]);
 
   async function manejarPlanificarMisiones() {
-    await registrarBienvenidaDiaria(hoyISO);
-    mostrarAviso({
-      titulo: 'Bienvenida registrada',
-      detalle: '¡Éxitos planificando tus misiones de hoy!',
-      tono: 'info',
-    });
-    window.location.hash = '#/misiones';
+    try {
+      await registrarBienvenidaDiaria(hoyISO);
+      mostrarAviso({
+        titulo: 'Bienvenida registrada',
+        detalle: '¡Éxitos planificando tus misiones de hoy!',
+        tono: 'info',
+      });
+      window.location.hash = '#/misiones';
+    } catch (error) {
+      mostrarAviso({
+        titulo: 'Error al registrar bienvenida',
+        detalle:
+          error instanceof Error
+            ? error.message
+            : 'No se pudo guardar la bienvenida diaria.',
+        tono: 'error',
+      });
+    }
   }
 
   async function manejarContinuarEnPueblo() {
-    await registrarBienvenidaDiaria(hoyISO);
-    const mensaje = 'Bienvenida diaria registrada. ¡Buen enfoque hoy!';
-    setMensajeEstado(mensaje);
-    mostrarAviso({
-      titulo: '¡Buen comienzo!',
-      detalle: mensaje,
-      tono: 'info',
-    });
+    try {
+      await registrarBienvenidaDiaria(hoyISO);
+      const mensaje = 'Bienvenida diaria registrada. ¡Buen enfoque hoy!';
+      setMensajeEstado(mensaje);
+      mostrarAviso({
+        titulo: '¡Buen comienzo!',
+        detalle: mensaje,
+        tono: 'info',
+      });
+    } catch (error) {
+      mostrarAviso({
+        titulo: 'Error al registrar bienvenida',
+        detalle:
+          error instanceof Error
+            ? error.message
+            : 'No se pudo guardar la bienvenida diaria.',
+        tono: 'error',
+      });
+    }
   }
 
   async function manejarDescartarAvisos() {
-    await marcarEventosVistos(avisosPendientes.map((aviso) => aviso.id));
-    const mensaje = 'Avisos marcados como leídos.';
-    setMensajeEstado(mensaje);
-    mostrarAviso({
-      titulo: 'Progreso actualizado',
-      detalle: mensaje,
-      tono: 'info',
-    });
+    try {
+      await marcarEventosVistos(avisosPendientes.map((aviso) => aviso.id));
+      const mensaje = 'Avisos marcados como leídos.';
+      setMensajeEstado(mensaje);
+      mostrarAviso({
+        titulo: 'Progreso actualizado',
+        detalle: mensaje,
+        tono: 'info',
+      });
+    } catch (error) {
+      mostrarAviso({
+        titulo: 'Error al actualizar avisos',
+        detalle:
+          error instanceof Error
+            ? error.message
+            : 'No se pudieron marcar los avisos como vistos.',
+        tono: 'error',
+      });
+    }
   }
 
   async function manejarExportarRespaldo() {

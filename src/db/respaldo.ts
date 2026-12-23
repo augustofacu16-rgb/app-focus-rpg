@@ -1,6 +1,8 @@
-import { obtenerFechaLocalISO } from '../domain/fechas';
+import { esFechaISOValida, obtenerFechaLocalISO } from '../domain/fechas';
 import type { Respaldo } from '../domain/tipos';
 import { type BaseDatosFocus, db } from './baseDatos';
+
+const TAMANO_MAXIMO_RESPALDO_BYTES = 5 * 1024 * 1024;
 
 const TABLAS_RESPALDO = [
   'misiones',
@@ -52,7 +54,46 @@ export async function exportarRespaldo(
   };
 }
 
-/** Valida la estructura básica y la versión de un respaldo antes de importarlo. */
+function exigirRegistroObjeto(
+  registro: unknown,
+  tabla: string,
+  indice: number,
+): Record<string, unknown> {
+  if (typeof registro !== 'object' || registro === null || Array.isArray(registro)) {
+    throw new Error(
+      `El respaldo es inválido: el registro #${indice + 1} de "${tabla}" no es un objeto.`,
+    );
+  }
+  return registro as Record<string, unknown>;
+}
+
+function exigirNumeroNoNegativo(
+  valor: unknown,
+  campo: string,
+  tabla: string,
+  indice: number,
+): void {
+  if (typeof valor !== 'number' || !Number.isFinite(valor) || valor < 0) {
+    throw new Error(
+      `El respaldo es inválido: "${campo}" en "${tabla}" (#${indice + 1}) debe ser un número finito mayor o igual a 0.`,
+    );
+  }
+}
+
+function exigirFechaISORegistro(
+  valor: unknown,
+  campo: string,
+  tabla: string,
+  indice: number,
+): void {
+  if (typeof valor !== 'string' || !esFechaISOValida(valor)) {
+    throw new Error(
+      `El respaldo es inválido: "${campo}" en "${tabla}" (#${indice + 1}) no es una fecha AAAA-MM-DD válida.`,
+    );
+  }
+}
+
+/** Valida la estructura básica, versión, números y fechas de un respaldo antes de importarlo. */
 function validarRespaldo(respaldo: unknown): asserts respaldo is Respaldo {
   if (typeof respaldo !== 'object' || respaldo === null) {
     throw new Error('El respaldo no tiene un formato de objeto válido.');
@@ -85,6 +126,108 @@ function validarRespaldo(respaldo: unknown): asserts respaldo is Respaldo {
     throw new Error(
       'El respaldo es inválido: la tabla "estadoJugador" no es una lista.',
     );
+  }
+
+  (datos.misiones as unknown[]).forEach((item, i) => {
+    const reg = exigirRegistroObjeto(item, 'misiones', i);
+    exigirFechaISORegistro(reg.fecha, 'fecha', 'misiones', i);
+  });
+
+  (datos.expediciones as unknown[]).forEach((item, i) => {
+    const reg = exigirRegistroObjeto(item, 'expediciones', i);
+    exigirNumeroNoNegativo(
+      reg.duracionPlanificadaMs,
+      'duracionPlanificadaMs',
+      'expediciones',
+      i,
+    );
+    if (reg.duracionRealMs !== undefined) {
+      exigirNumeroNoNegativo(reg.duracionRealMs, 'duracionRealMs', 'expediciones', i);
+    }
+    if (reg.xpGanada !== undefined) {
+      exigirNumeroNoNegativo(reg.xpGanada, 'xpGanada', 'expediciones', i);
+    }
+    if (reg.monedasGanadas !== undefined) {
+      exigirNumeroNoNegativo(reg.monedasGanadas, 'monedasGanadas', 'expediciones', i);
+    }
+    if (reg.materialesGanados !== undefined) {
+      exigirNumeroNoNegativo(
+        reg.materialesGanados,
+        'materialesGanados',
+        'expediciones',
+        i,
+      );
+    }
+    if (reg.puntosVinculoGanados !== undefined) {
+      exigirNumeroNoNegativo(
+        reg.puntosVinculoGanados,
+        'puntosVinculoGanados',
+        'expediciones',
+        i,
+      );
+    }
+  });
+
+  (datos.personajes as unknown[]).forEach((item, i) => {
+    const reg = exigirRegistroObjeto(item, 'personajes', i);
+    exigirNumeroNoNegativo(reg.nivel, 'nivel', 'personajes', i);
+    exigirNumeroNoNegativo(reg.xp, 'xp', 'personajes', i);
+    if (reg.puntosVinculo !== undefined) {
+      exigirNumeroNoNegativo(reg.puntosVinculo, 'puntosVinculo', 'personajes', i);
+    }
+    if (reg.nivelVinculo !== undefined) {
+      exigirNumeroNoNegativo(reg.nivelVinculo, 'nivelVinculo', 'personajes', i);
+    }
+  });
+
+  (datos.libros as unknown[]).forEach((item, i) => {
+    const reg = exigirRegistroObjeto(item, 'libros', i);
+    if (reg.paginasTotales !== undefined) {
+      exigirNumeroNoNegativo(reg.paginasTotales, 'paginasTotales', 'libros', i);
+    }
+    exigirNumeroNoNegativo(reg.paginaActual, 'paginaActual', 'libros', i);
+  });
+
+  (datos.registrosLectura as unknown[]).forEach((item, i) => {
+    const reg = exigirRegistroObjeto(item, 'registrosLectura', i);
+    exigirFechaISORegistro(reg.fecha, 'fecha', 'registrosLectura', i);
+    exigirNumeroNoNegativo(reg.minutos, 'minutos', 'registrosLectura', i);
+    exigirNumeroNoNegativo(reg.paginasLeidas, 'paginasLeidas', 'registrosLectura', i);
+  });
+
+  (datos.edificios as unknown[]).forEach((item, i) => {
+    const reg = exigirRegistroObjeto(item, 'edificios', i);
+    if (reg.minutosTotales !== undefined) {
+      exigirNumeroNoNegativo(reg.minutosTotales, 'minutosTotales', 'edificios', i);
+    }
+    if (reg.librosCompletados !== undefined) {
+      exigirNumeroNoNegativo(
+        reg.librosCompletados,
+        'librosCompletados',
+        'edificios',
+        i,
+      );
+    }
+  });
+
+  (datos.recursos as unknown[]).forEach((item, i) => {
+    const reg = exigirRegistroObjeto(item, 'recursos', i);
+    exigirNumeroNoNegativo(reg.monedas, 'monedas', 'recursos', i);
+    exigirNumeroNoNegativo(reg.materiales, 'materiales', 'recursos', i);
+  });
+
+  if (Array.isArray(datos.estadoJugador)) {
+    (datos.estadoJugador as unknown[]).forEach((item, i) => {
+      const reg = exigirRegistroObjeto(item, 'estadoJugador', i);
+      if (reg.ultimaBienvenidaFecha !== undefined) {
+        exigirFechaISORegistro(
+          reg.ultimaBienvenidaFecha,
+          'ultimaBienvenidaFecha',
+          'estadoJugador',
+          i,
+        );
+      }
+    });
   }
 }
 
@@ -138,6 +281,12 @@ export async function importarRespaldo(
 
 /** Lee y valida un archivo JSON de respaldo seleccionado por el usuario. */
 export async function leerArchivoRespaldo(archivo: File): Promise<Respaldo> {
+  if (archivo.size > TAMANO_MAXIMO_RESPALDO_BYTES) {
+    throw new Error(
+      'El archivo de respaldo supera el tamaño máximo permitido de 5 MB.',
+    );
+  }
+
   let texto: string;
   try {
     texto = await archivo.text();

@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  AlertTriangle,
   BookOpen,
   CheckCircle2,
   Heart,
@@ -65,6 +66,11 @@ const CONFIG_TONO: Record<TonoAviso, ConfiguracionTonoAviso> = {
     Icono: AlertCircle,
     claseIcono: 'text-racha',
     claseBorde: 'border-s-racha',
+  },
+  error: {
+    Icono: AlertTriangle,
+    claseIcono: 'text-red-700 dark:text-red-400',
+    claseBorde: 'border-s-red-600 dark:border-s-red-400',
   },
 };
 
@@ -138,11 +144,11 @@ export function AvisoFlotante({ aviso, onCerrar }: PropiedadesAvisoFlotante) {
     >
       <Icono className={`mt-0.5 h-5 w-5 shrink-0 ${claseIcono}`} aria-hidden={true} />
       <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="text-sm font-semibold leading-snug text-texto">
+        <p className="text-sm font-semibold leading-snug text-texto break-words">
           {aviso.titulo}
         </p>
         {aviso.detalle ? (
-          <p className="text-xs leading-relaxed text-texto-secundario">
+          <p className="text-xs leading-relaxed text-texto-secundario break-words">
             {aviso.detalle}
           </p>
         ) : null}
@@ -170,6 +176,7 @@ interface PropiedadesProveedorAvisos {
 export function ProveedorAvisos({ children }: PropiedadesProveedorAvisos) {
   const [avisos, despachar] = useReducer(reducirAvisos, []);
   const contadorRef = useRef(0);
+  const contenedorRef = useRef<HTMLElement | null>(null);
 
   const cerrarAviso = useCallback((id: string) => {
     despachar({ tipo: 'cerrar', id });
@@ -182,18 +189,52 @@ export function ProveedorAvisos({ children }: PropiedadesProveedorAvisos) {
   const mostrarAviso = useCallback((nuevo: NuevoAviso): string => {
     contadorRef.current += 1;
     const id = `aviso-${contadorRef.current}`;
+    const tono = nuevo.tono ?? 'info';
+    const duracionPorDefecto = tono === 'error' ? 0 : DURACION_DEFECTO_MS;
     despachar({
       tipo: 'agregar',
       aviso: {
         id,
         titulo: nuevo.titulo,
         detalle: nuevo.detalle,
-        tono: nuevo.tono ?? 'info',
-        duracionMs: nuevo.duracionMs ?? DURACION_DEFECTO_MS,
+        tono,
+        duracionMs: nuevo.duracionMs ?? duracionPorDefecto,
       },
     });
     return id;
   }, []);
+
+  useEffect(() => {
+    const el = contenedorRef.current;
+    if (!el) return;
+
+    if (avisos.length === 0) {
+      if (typeof el.hidePopover === 'function') {
+        try {
+          if (el.matches?.(':popover-open')) {
+            el.hidePopover();
+          }
+        } catch {
+          // Ignorar en entornos sin soporte completo de Popover API
+        }
+      }
+      return;
+    }
+
+    if (typeof el.showPopover === 'function') {
+      try {
+        if (
+          el.matches?.(':popover-open') &&
+          typeof el.hidePopover === 'function'
+        ) {
+          el.hidePopover();
+        }
+        el.showPopover();
+      } catch {
+        // Ignorar en entornos sin soporte completo de Popover API
+      }
+    }
+  }, [avisos]);
 
   const valorContexto = useMemo(
     () => ({
@@ -205,27 +246,46 @@ export function ProveedorAvisos({ children }: PropiedadesProveedorAvisos) {
     [avisos, mostrarAviso, cerrarAviso, limpiarAvisos],
   );
 
-  const ultimoAviso = avisos[avisos.length - 1];
-  const textoAnuncio = ultimoAviso
-    ? ultimoAviso.detalle
-      ? `${ultimoAviso.titulo}. ${ultimoAviso.detalle}`
-      : ultimoAviso.titulo
-    : '';
+  const esTonoAsertivo = (tono: TonoAviso) =>
+    tono === 'error' || tono === 'alerta';
+  const ultimoAvisoAsertivo = [...avisos]
+    .reverse()
+    .find((aviso) => esTonoAsertivo(aviso.tono));
+  const ultimoAvisoCortes = [...avisos]
+    .reverse()
+    .find((aviso) => !esTonoAsertivo(aviso.tono));
+
+  const formatearAnuncio = (aviso?: AvisoFlotanteItem) =>
+    aviso
+      ? aviso.detalle
+        ? `${aviso.titulo}. ${aviso.detalle}`
+        : aviso.titulo
+      : '';
 
   return (
     <ContextoAvisos.Provider value={valorContexto}>
       {children}
       <section
+        ref={contenedorRef}
+        popover="manual"
         aria-label="Notificaciones de progreso"
-        className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--barra-movil-alto)+env(safe-area-inset-bottom,0px)+0.75rem)] z-40 flex flex-col items-stretch gap-2 sm:inset-x-auto sm:right-4 sm:w-[min(92vw,24rem)] md:right-6 md:bottom-6"
+        className="pointer-events-none fixed inset-x-4 top-auto bottom-[calc(var(--barra-movil-alto)+env(safe-area-inset-bottom,0px)+0.75rem)] z-40 m-0 flex flex-col items-stretch gap-2 border-0 bg-transparent p-0 sm:inset-x-auto sm:right-4 sm:w-[min(92vw,24rem)] md:right-6 md:bottom-6"
       >
+        <div
+          role="alert"
+          aria-live="assertive"
+          aria-atomic="true"
+          className="sr-only"
+        >
+          {formatearAnuncio(ultimoAvisoAsertivo)}
+        </div>
         <div
           role="status"
           aria-live="polite"
           aria-atomic="true"
           className="sr-only"
         >
-          {textoAnuncio}
+          {formatearAnuncio(ultimoAvisoCortes)}
         </div>
         <AnimatePresence initial={false}>
           {avisos.map((aviso) => (

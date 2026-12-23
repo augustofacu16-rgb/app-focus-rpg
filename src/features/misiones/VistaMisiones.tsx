@@ -10,7 +10,11 @@ import {
   posponerMisionParaManana,
   reactivarMisionHoy,
 } from '../../db/operaciones';
-import { obtenerFechaLocalISO } from '../../domain/fechas';
+import {
+  formatearFechaDDMMAAAA,
+  obtenerFechaLocalISO,
+  parsearFechaDDMMAAAAaISO,
+} from '../../domain/fechas';
 import { calcularRecompensaMision } from '../../domain/recompensas';
 import type {
   Dificultad,
@@ -18,10 +22,12 @@ import type {
   Mision,
   Prioridad,
 } from '../../domain/tipos';
+import { LIMITES_TEXTO, validarTextoCampo } from '../../domain/validacion';
 import { DialogoModal } from '../../ui/componentes/DialogoModal';
 import { EncabezadoVista } from '../../ui/componentes/EncabezadoVista';
 import { IndicadorRecurso } from '../../ui/componentes/IndicadorRecurso';
 import { Insignia } from '../../ui/componentes/Insignia';
+import { MensajeErrorCampo } from '../../ui/componentes/MensajeErrorCampo';
 import { useAvisos } from '../../ui/componentes/sistemaAvisos';
 import { Tarjeta } from '../../ui/componentes/Tarjeta';
 import { TarjetaMision } from '../../ui/componentes/TarjetaMision';
@@ -109,8 +115,13 @@ export function VistaMisiones() {
   const [prioridadEdicion, setPrioridadEdicion] = useState<Prioridad>('normal');
   const [dificultadEdicion, setDificultadEdicion] =
     useState<Dificultad>('media');
-  const [fechaEdicion, setFechaEdicion] = useState(hoyISO);
+  const [fechaEdicion, setFechaEdicion] = useState(() =>
+    formatearFechaDDMMAAAA(hoyISO),
+  );
   const [errorEdicion, setErrorEdicion] = useState<string | null>(null);
+  const [errorFechaEdicion, setErrorFechaEdicion] = useState<string | null>(
+    null,
+  );
 
   const [misionAEliminar, setMisionAEliminar] = useState<Mision | null>(null);
 
@@ -171,11 +182,18 @@ export function VistaMisiones() {
 
   async function manejarCrearMision(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
-    const limpio = tituloNuevo.trim();
-    if (!limpio) {
-      setErrorAlta('Escribí un título para la misión antes de agregarla.');
+    const validacion = validarTextoCampo(tituloNuevo, {
+      max: LIMITES_TEXTO.tituloMision,
+      etiqueta: 'título de la misión',
+      requerido: true,
+    });
+    if (!validacion.ok) {
+      setErrorAlta(
+        validacion.error ?? 'Escribí un título válido para la misión.',
+      );
       return;
     }
+    const limpio = validacion.valorLimpio;
 
     setErrorAlta(null);
     setGuardandoAlta(true);
@@ -311,13 +329,15 @@ export function VistaMisiones() {
     setTituloEdicion(mision.titulo);
     setPrioridadEdicion(mision.prioridad);
     setDificultadEdicion(mision.dificultad);
-    setFechaEdicion(mision.fecha);
+    setFechaEdicion(formatearFechaDDMMAAAA(mision.fecha));
     setErrorEdicion(null);
+    setErrorFechaEdicion(null);
   }
 
   function cerrarEdicion() {
     setMisionEnEdicion(null);
     setErrorEdicion(null);
+    setErrorFechaEdicion(null);
   }
 
   async function manejarGuardarEdicion(evento: FormEvent<HTMLFormElement>) {
@@ -325,18 +345,34 @@ export function VistaMisiones() {
     if (!misionEnEdicion || misionEnEdicion.id === undefined) {
       return;
     }
-    const limpio = tituloEdicion.trim();
-    if (!limpio) {
-      setErrorEdicion('El título no puede quedar vacío.');
+
+    const validacionTitulo = validarTextoCampo(tituloEdicion, {
+      max: LIMITES_TEXTO.tituloMision,
+      etiqueta: 'título',
+      requerido: true,
+    });
+    const fechaISO = parsearFechaDDMMAAAAaISO(fechaEdicion);
+
+    if (!validacionTitulo.ok) {
+      setErrorEdicion(
+        validacionTitulo.error ?? 'El título no puede quedar vacío.',
+      );
+    }
+    if (!fechaISO) {
+      setErrorFechaEdicion('Ingresá una fecha válida en formato DD/MM/AAAA.');
+    }
+    if (!validacionTitulo.ok || !fechaISO) {
       return;
     }
+
+    const limpio = validacionTitulo.valorLimpio;
 
     try {
       await editarMision(misionEnEdicion.id, {
         titulo: limpio,
         prioridad: prioridadEdicion,
         dificultad: dificultadEdicion,
-        fecha: fechaEdicion || hoyISO,
+        fecha: fechaISO,
       });
       cerrarEdicion();
       const mensaje = `Cambios guardados en "${limpio}".`;
@@ -400,17 +436,24 @@ export function VistaMisiones() {
       <Tarjeta className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-texto">Alta rápida</h2>
-          <Insignia tono="neutro">Fecha: {hoyISO}</Insignia>
+          <Insignia tono="neutro">
+            Fecha: {formatearFechaDDMMAAAA(hoyISO)}
+          </Insignia>
         </div>
 
         <form onSubmit={(e) => void manejarCrearMision(e)} noValidate className="space-y-4">
           <div className="space-y-1.5">
-            <label
-              htmlFor="titulo-mision-nueva"
-              className="block text-sm font-medium text-texto"
-            >
-              Título de la misión
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="titulo-mision-nueva"
+                className="block text-sm font-medium text-texto"
+              >
+                Título de la misión
+              </label>
+              <span className="text-xs tabular-nums text-texto-secundario">
+                {tituloNuevo.length} / {LIMITES_TEXTO.tituloMision}
+              </span>
+            </div>
             <input
               id="titulo-mision-nueva"
               type="text"
@@ -422,16 +465,18 @@ export function VistaMisiones() {
                 }
               }}
               placeholder="Ej. Repasar apuntes de análisis"
-              maxLength={120}
+              maxLength={LIMITES_TEXTO.tituloMision}
               required
               aria-invalid={errorAlta ? true : undefined}
+              aria-describedby={
+                errorAlta ? 'error-titulo-mision-nueva' : undefined
+              }
               className="min-h-11 w-full rounded-lg border border-borde bg-superficie-alt px-3 py-2 text-base text-texto placeholder:text-texto-secundario"
             />
-            {errorAlta ? (
-              <p role="alert" className="text-sm font-medium text-vinculo">
-                {errorAlta}
-              </p>
-            ) : null}
+            <MensajeErrorCampo
+              id="error-titulo-mision-nueva"
+              mensaje={errorAlta}
+            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -605,12 +650,17 @@ export function VistaMisiones() {
           className="space-y-4"
         >
           <div className="space-y-1.5">
-            <label
-              htmlFor="titulo-mision-edicion"
-              className="block text-sm font-medium text-texto"
-            >
-              Título
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="titulo-mision-edicion"
+                className="block text-sm font-medium text-texto"
+              >
+                Título
+              </label>
+              <span className="text-xs tabular-nums text-texto-secundario">
+                {tituloEdicion.length} / {LIMITES_TEXTO.tituloMision}
+              </span>
+            </div>
             <input
               id="titulo-mision-edicion"
               type="text"
@@ -621,15 +671,18 @@ export function VistaMisiones() {
                   setErrorEdicion(null);
                 }
               }}
-              maxLength={120}
+              maxLength={LIMITES_TEXTO.tituloMision}
               required
+              aria-invalid={errorEdicion ? true : undefined}
+              aria-describedby={
+                errorEdicion ? 'error-titulo-mision-edicion' : undefined
+              }
               className="min-h-11 w-full rounded-lg border border-borde bg-superficie-alt px-3 py-2 text-base text-texto"
             />
-            {errorEdicion ? (
-              <p role="alert" className="text-sm font-medium text-vinculo">
-                {errorEdicion}
-              </p>
-            ) : null}
+            <MensajeErrorCampo
+              id="error-titulo-mision-edicion"
+              mensaje={errorEdicion}
+            />
           </div>
 
           <div className="space-y-1.5">
@@ -637,14 +690,30 @@ export function VistaMisiones() {
               htmlFor="fecha-mision-edicion"
               className="block text-sm font-medium text-texto"
             >
-              Fecha asignada
+              Fecha asignada (DD/MM/AAAA)
             </label>
             <input
               id="fecha-mision-edicion"
-              type="date"
+              type="text"
+              inputMode="numeric"
+              placeholder="DD/MM/AAAA"
+              maxLength={10}
               value={fechaEdicion}
-              onChange={(evento) => setFechaEdicion(evento.target.value)}
+              onChange={(evento) => {
+                setFechaEdicion(evento.target.value);
+                if (errorFechaEdicion) {
+                  setErrorFechaEdicion(null);
+                }
+              }}
+              aria-invalid={errorFechaEdicion ? true : undefined}
+              aria-describedby={
+                errorFechaEdicion ? 'error-fecha-mision-edicion' : undefined
+              }
               className="min-h-11 w-full rounded-lg border border-borde bg-superficie-alt px-3 py-2 text-base text-texto"
+            />
+            <MensajeErrorCampo
+              id="error-fecha-mision-edicion"
+              mensaje={errorFechaEdicion}
             />
           </div>
 

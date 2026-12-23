@@ -86,22 +86,26 @@ export function IndicadorRecurso({
   const { Icono, claseIcono, claseBorde } = CONFIG_POR_TIPO[tipo];
   const reducirMovimiento = useReducedMotion();
   const [alcanceValor, animar] = useAnimate();
+  const valorNormalizado =
+    typeof valor === 'number'
+      ? Math.max(0, Number.isFinite(valor) ? valor : 0)
+      : valor;
   const valorPrevioRef = useRef<number | null>(
-    typeof valor === 'number' ? valor : null,
+    typeof valorNormalizado === 'number' ? valorNormalizado : null,
   );
 
   useEffect(() => {
-    if (typeof valor !== 'number') {
+    if (typeof valorNormalizado !== 'number') {
       valorPrevioRef.current = null;
       return;
     }
 
     const previo = valorPrevioRef.current;
-    valorPrevioRef.current = valor;
+    valorPrevioRef.current = valorNormalizado;
 
     if (
       previo !== null &&
-      valor > previo &&
+      valorNormalizado > previo &&
       !reducirMovimiento &&
       alcanceValor.current
     ) {
@@ -111,9 +115,9 @@ export function IndicadorRecurso({
         { duration: 0.28, ease: 'easeOut' },
       );
     }
-  }, [valor, reducirMovimiento, animar, alcanceValor]);
+  }, [valorNormalizado, reducirMovimiento, animar, alcanceValor]);
 
-  const textoValor = `${prefijo}${valor}${sufijo}`;
+  const textoValor = `${prefijo}${valorNormalizado}${sufijo}`;
 
   if (compacto) {
     return (

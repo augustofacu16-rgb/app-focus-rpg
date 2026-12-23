@@ -31,8 +31,9 @@ export function BarraProgreso({
 }: PropiedadesBarraProgreso) {
   const id = useId();
   const reducirMovimiento = useReducedMotion();
-  const maxSeguro = maximo > 0 ? maximo : 1;
-  const valorSeguro = Math.min(Math.max(valor, 0), maxSeguro);
+  const maxSeguro = Number.isFinite(maximo) && maximo > 0 ? maximo : 1;
+  const valorFinito = Number.isFinite(valor) ? valor : 0;
+  const valorSeguro = Math.min(Math.max(0, valorFinito), maxSeguro);
   const porcentaje = (valorSeguro / maxSeguro) * 100;
 
   return (

@@ -37,9 +37,9 @@ export function VistaNoEncontrada({ rutaInvalida }: PropiedadesVistaNoEncontrada
               aventura.
             </p>
             {rutaInvalida ? (
-              <p className="text-sm text-texto-secundario">
+              <p className="min-w-0 break-words text-sm text-texto-secundario">
                 Ruta buscada:{' '}
-                <code className="rounded bg-superficie-alt px-1.5 py-0.5 font-mono text-xs text-texto">
+                <code className="break-all rounded bg-superficie-alt px-1.5 py-0.5 font-mono text-xs text-texto">
                   #/{rutaInvalida}
                 </code>
               </p>

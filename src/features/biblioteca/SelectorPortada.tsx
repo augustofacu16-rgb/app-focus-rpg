@@ -1,5 +1,7 @@
 import { BookOpen, ImagePlus, Link2, Palette } from 'lucide-react';
 import { type ChangeEvent, useId, useState } from 'react';
+import { LIMITES_TEXTO, validarTextoCampo } from '../../domain/validacion';
+import { MensajeErrorCampo } from '../../ui/componentes/MensajeErrorCampo';
 import {
   PORTADAS_BASE,
   esUrlExternaPortada,
@@ -41,6 +43,7 @@ export function SelectorPortada({
   const idGrupo = useId();
   const idArchivo = useId();
   const idUrl = useId();
+  const idErrorLocal = useId();
 
   const [modo, setModo] = useState<ModoPortada>(() => detectarModoInicial(valor));
   const [urlTexto, setUrlTexto] = useState<string>(() =>
@@ -91,7 +94,18 @@ export function SelectorPortada({
     setUrlTexto(texto);
     setVistaFallida(null);
 
-    const limpio = texto.trim();
+    const validacionTexto = validarTextoCampo(texto, {
+      max: LIMITES_TEXTO.urlPortada,
+      etiqueta: 'URL de portada',
+      requerido: false,
+    });
+    if (!validacionTexto.ok) {
+      setErrorLocal(validacionTexto.error ?? 'URL de portada inválida.');
+      onCambiar('');
+      return;
+    }
+
+    const limpio = validacionTexto.valorLimpio;
     if (!limpio) {
       setErrorLocal(null);
       onCambiar('');
@@ -216,18 +230,26 @@ export function SelectorPortada({
 
           {modo === 'url' ? (
             <div className="space-y-2">
-              <label
-                htmlFor={idUrl}
-                className="block text-sm font-medium text-texto"
-              >
-                Dirección de la portada (https://)
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor={idUrl}
+                  className="block text-sm font-medium text-texto"
+                >
+                  Dirección de la portada (https://)
+                </label>
+                <span className="text-xs tabular-nums text-texto-secundario">
+                  {urlTexto.length} / {LIMITES_TEXTO.urlPortada}
+                </span>
+              </div>
               <input
                 id={idUrl}
                 type="url"
                 inputMode="url"
+                maxLength={LIMITES_TEXTO.urlPortada}
                 value={urlTexto}
                 onChange={manejarCambioUrl}
+                aria-invalid={Boolean(errorLocal)}
+                aria-describedby={errorLocal ? idErrorLocal : undefined}
                 placeholder="https://ejemplo.com/portada.webp"
                 className="min-h-11 w-full rounded-lg border border-borde bg-superficie px-3 py-2 text-base text-texto placeholder:text-texto-secundario/70"
               />
@@ -237,11 +259,7 @@ export function SelectorPortada({
             </div>
           ) : null}
 
-          {errorLocal ? (
-            <p className="text-xs font-medium text-red-700 dark:text-red-400" role="alert">
-              {errorLocal}
-            </p>
-          ) : null}
+          <MensajeErrorCampo id={idErrorLocal} mensaje={errorLocal} />
         </div>
 
         <div className="flex shrink-0 flex-col items-center gap-1">
@@ -264,9 +282,10 @@ export function SelectorPortada({
             )}
           </div>
           {vistaFallida ? (
-            <span className="max-w-28 text-center text-[11px] text-red-700 dark:text-red-400">
-              No se pudo cargar la imagen.
-            </span>
+            <MensajeErrorCampo
+              mensaje="No se pudo cargar la imagen."
+              claseExtra="max-w-36 text-xs"
+            />
           ) : null}
         </div>
       </div>

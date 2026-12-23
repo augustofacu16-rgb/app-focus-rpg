@@ -47,4 +47,20 @@ describe('reducirAvisos', () => {
     expect(actualizado).toHaveLength(2);
     expect(actualizado[1].titulo).toBe('Aviso actualizado');
   });
+
+  it('admite avisos de tono error persistentes con duracionMs 0', () => {
+    const estado = reducirAvisos([], {
+      tipo: 'agregar',
+      aviso: {
+        id: 'err-1',
+        titulo: 'Error al guardar',
+        tono: 'error',
+        duracionMs: 0,
+      },
+    });
+
+    expect(estado).toHaveLength(1);
+    expect(estado[0].tono).toBe('error');
+    expect(estado[0].duracionMs).toBe(0);
+  });
 });
