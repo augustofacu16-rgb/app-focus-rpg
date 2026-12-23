@@ -54,6 +54,10 @@ export interface Expedicion {
   xpGanada: number;
   /** Monedas acreditadas al cerrar la expedición. */
   monedasGanadas: number;
+  /** Materiales acreditados al cerrar la expedición. */
+  materialesGanados?: number;
+  /** Puntos de vínculo acreditados a cada personaje participante. */
+  puntosVinculoGanados?: number;
 }
 
 /** Rol narrativo y funcional de un personaje dentro del pueblo. */
@@ -94,6 +98,8 @@ export interface Libro {
   paginaActual: number;
   /** Capítulo actual opcional. */
   capituloActual?: string;
+  /** Portada del libro (DataURL local, clave base o URL externa). */
+  portada?: string;
   /** Estado actual del libro. */
   estado: EstadoLibro;
   /** Marca de tiempo Unix (ms) en que se inició la lectura. */
@@ -120,6 +126,8 @@ export interface RegistroLectura {
   capitulo?: string;
   /** Reflexión privada guardada localmente, opcional. */
   reflexion?: string;
+  /** Marca de tiempo Unix (ms) de creación del registro. */
+  creadoEn?: number;
 }
 
 /** Estado visual de restauración de un edificio del pueblo. */
@@ -149,6 +157,16 @@ export interface Recursos {
   materiales: number;
 }
 
+/** Estado diario y de avisos ya mostrados al jugador (OPEN-07). */
+export interface EstadoJugador {
+  /** Identificador del registro (p. ej. 'principal'). */
+  id: string;
+  /** Fecha local AAAA-MM-DD en que se mostró la bienvenida diaria. */
+  ultimaBienvenidaFecha?: string;
+  /** Identificadores de eventos/notificaciones ya vistos para no repetirlos. */
+  eventosVistosIds: string[];
+}
+
 /** Formato versionado para exportar e importar respaldos JSON completos. */
 export interface Respaldo {
   /** Versión del esquema de respaldo. */
@@ -164,5 +182,6 @@ export interface Respaldo {
     registrosLectura: RegistroLectura[];
     edificios: Edificio[];
     recursos: Recursos[];
+    estadoJugador?: EstadoJugador[];
   };
 }

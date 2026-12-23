@@ -1,38 +1,752 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { Plus } from 'lucide-react';
+import { type FormEvent, useMemo, useState } from 'react';
 import { db } from '../../db/baseDatos';
+import {
+  completarMisionSinTemporizador,
+  crearMision,
+  editarMision,
+  eliminarMision,
+  posponerMisionParaManana,
+  reactivarMisionHoy,
+} from '../../db/operaciones';
+import { obtenerFechaLocalISO } from '../../domain/fechas';
+import { calcularRecompensaMision } from '../../domain/recompensas';
+import type {
+  Dificultad,
+  EstadoMision,
+  Mision,
+  Prioridad,
+} from '../../domain/tipos';
+import { DialogoModal } from '../../ui/componentes/DialogoModal';
 import { EncabezadoVista } from '../../ui/componentes/EncabezadoVista';
+import { IndicadorRecurso } from '../../ui/componentes/IndicadorRecurso';
 import { Insignia } from '../../ui/componentes/Insignia';
+import { useAvisos } from '../../ui/componentes/sistemaAvisos';
 import { Tarjeta } from '../../ui/componentes/Tarjeta';
+import { TarjetaMision } from '../../ui/componentes/TarjetaMision';
 
-/** Vista estructural del tablero diario de misiones (Bloque 3). */
+type FiltroMisiones =
+  | 'hoy'
+  | 'pendientes'
+  | 'pospuestas'
+  | 'completadas'
+  | 'todas';
+
+const OPCIONES_PRIORIDAD: readonly { valor: Prioridad; etiqueta: string }[] = [
+  { valor: 'normal', etiqueta: 'Normal' },
+  { valor: 'del_dia', etiqueta: 'Del día (×1,5)' },
+];
+
+const OPCIONES_DIFICULTAD: readonly { valor: Dificultad; etiqueta: string }[] =
+  [
+    { valor: 'baja', etiqueta: 'Baja' },
+    { valor: 'media', etiqueta: 'Media' },
+    { valor: 'alta', etiqueta: 'Alta' },
+  ];
+
+const OPCIONES_FILTRO: readonly { valor: FiltroMisiones; etiqueta: string }[] =
+  [
+    { valor: 'hoy', etiqueta: 'Hoy' },
+    { valor: 'pendientes', etiqueta: 'Pendientes' },
+    { valor: 'pospuestas', etiqueta: 'Pospuestas' },
+    { valor: 'completadas', etiqueta: 'Completadas' },
+    { valor: 'todas', etiqueta: 'Todas' },
+  ];
+
+const ORDEN_ESTADO: Record<EstadoMision, number> = {
+  pendiente: 0,
+  pospuesta: 1,
+  completada: 2,
+};
+
+function perteneceAHoy(mision: Mision, hoyISO: string): boolean {
+  if (mision.estado === 'completada') {
+    const fechaCierre = mision.completadaEn
+      ? obtenerFechaLocalISO(new Date(mision.completadaEn))
+      : mision.fecha;
+    return fechaCierre === hoyISO || mision.fecha === hoyISO;
+  }
+  return mision.estado === 'pendiente' && mision.fecha <= hoyISO;
+}
+
+function coincidirFiltro(
+  mision: Mision,
+  filtro: FiltroMisiones,
+  hoyISO: string,
+): boolean {
+  switch (filtro) {
+    case 'hoy':
+      return perteneceAHoy(mision, hoyISO);
+    case 'pendientes':
+      return mision.estado === 'pendiente';
+    case 'pospuestas':
+      return mision.estado === 'pospuesta';
+    case 'completadas':
+      return mision.estado === 'completada';
+    case 'todas':
+      return true;
+  }
+}
+
+/** Vista funcional del tablero diario de misiones sin penalización (RF-01, RN-02, RN-03). */
 export function VistaMisiones() {
-  const totalMisiones = useLiveQuery(() => db.misiones.count());
+  const misiones = useLiveQuery(() => db.misiones.toArray());
+  const { mostrarAviso } = useAvisos();
+  const hoyISO = obtenerFechaLocalISO();
+
+  const [tituloNuevo, setTituloNuevo] = useState('');
+  const [prioridadNueva, setPrioridadNueva] = useState<Prioridad>('normal');
+  const [dificultadNueva, setDificultadNueva] = useState<Dificultad>('media');
+  const [errorAlta, setErrorAlta] = useState<string | null>(null);
+  const [guardandoAlta, setGuardandoAlta] = useState(false);
+
+  const [filtro, setFiltro] = useState<FiltroMisiones>('hoy');
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  const [misionEnEdicion, setMisionEnEdicion] = useState<Mision | null>(null);
+  const [tituloEdicion, setTituloEdicion] = useState('');
+  const [prioridadEdicion, setPrioridadEdicion] = useState<Prioridad>('normal');
+  const [dificultadEdicion, setDificultadEdicion] =
+    useState<Dificultad>('media');
+  const [fechaEdicion, setFechaEdicion] = useState(hoyISO);
+  const [errorEdicion, setErrorEdicion] = useState<string | null>(null);
+
+  const [misionAEliminar, setMisionAEliminar] = useState<Mision | null>(null);
+
+  const recompensaVistaPrevia = useMemo(
+    () => calcularRecompensaMision(dificultadNueva, prioridadNueva),
+    [dificultadNueva, prioridadNueva],
+  );
+
+  const conteosFiltro = useMemo(() => {
+    const base: Record<FiltroMisiones, number> = {
+      hoy: 0,
+      pendientes: 0,
+      pospuestas: 0,
+      completadas: 0,
+      todas: 0,
+    };
+    if (!misiones) {
+      return base;
+    }
+    base.todas = misiones.length;
+    for (const mision of misiones) {
+      if (perteneceAHoy(mision, hoyISO)) {
+        base.hoy += 1;
+      }
+      if (mision.estado === 'pendiente') {
+        base.pendientes += 1;
+      } else if (mision.estado === 'pospuesta') {
+        base.pospuestas += 1;
+      } else if (mision.estado === 'completada') {
+        base.completadas += 1;
+      }
+    }
+    return base;
+  }, [misiones, hoyISO]);
+
+  const misionesFiltradas = useMemo(() => {
+    if (!misiones) {
+      return [];
+    }
+    return misiones
+      .filter((mision) => coincidirFiltro(mision, filtro, hoyISO))
+      .toSorted((a, b) => {
+        const difEstado = ORDEN_ESTADO[a.estado] - ORDEN_ESTADO[b.estado];
+        if (difEstado !== 0) {
+          return difEstado;
+        }
+        const prioA = a.prioridad === 'del_dia' ? 0 : 1;
+        const prioB = b.prioridad === 'del_dia' ? 0 : 1;
+        if (prioA !== prioB) {
+          return prioA - prioB;
+        }
+        if (a.fecha !== b.fecha) {
+          return a.fecha.localeCompare(b.fecha);
+        }
+        return b.creadaEn - a.creadaEn;
+      });
+  }, [misiones, filtro, hoyISO]);
+
+  async function manejarCrearMision(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    const limpio = tituloNuevo.trim();
+    if (!limpio) {
+      setErrorAlta('Escribí un título para la misión antes de agregarla.');
+      return;
+    }
+
+    setErrorAlta(null);
+    setGuardandoAlta(true);
+    try {
+      await crearMision({
+        titulo: limpio,
+        prioridad: prioridadNueva,
+        dificultad: dificultadNueva,
+        fecha: hoyISO,
+      });
+      setTituloNuevo('');
+      setPrioridadNueva('normal');
+      setDificultadNueva('media');
+      const mensaje = `Misión "${limpio}" agregada para hoy.`;
+      setAviso(mensaje);
+      mostrarAviso({
+        titulo: 'Misión agregada',
+        detalle: mensaje,
+        tono: 'exito',
+      });
+    } catch (error) {
+      setErrorAlta(
+        error instanceof Error
+          ? error.message
+          : 'No se pudo crear la misión.',
+      );
+    } finally {
+      setGuardandoAlta(false);
+    }
+  }
+
+  async function manejarCompletar(mision: Mision) {
+    if (mision.id === undefined) {
+      return;
+    }
+    try {
+      const resultado = await completarMisionSinTemporizador(mision.id);
+      if (resultado.yaCompletada) {
+        const mensaje = `"${mision.titulo}" ya estaba completada.`;
+        setAviso(mensaje);
+        mostrarAviso({ titulo: 'Sin cambios', detalle: mensaje, tono: 'info' });
+        return;
+      }
+
+      const partes = [
+        `+${resultado.xpGanada} XP`,
+        `+${resultado.monedasGanadas} monedas`,
+        `+${resultado.puntosVinculoGuia} vínculo con la Guía`,
+      ];
+
+      if (resultado.subidasNivel.length > 0) {
+        const nombres = resultado.subidasNivel
+          .map((cambio) => `${cambio.nombre} (nivel ${cambio.nivelNuevo})`)
+          .join(', ');
+        partes.push(`Subieron de nivel: ${nombres}`);
+      }
+
+      if (resultado.subidasVinculo.length > 0) {
+        const nombres = resultado.subidasVinculo
+          .map(
+            (cambio) =>
+              `${cambio.nombre} (vínculo ${cambio.nivelNuevo})`,
+          )
+          .join(', ');
+        partes.push(`Subió el vínculo: ${nombres}`);
+      }
+
+      const detalle = partes.join(' · ');
+      setAviso(`Completaste "${mision.titulo}": ${detalle}.`);
+      mostrarAviso({
+        titulo: `Misión completada: ${mision.titulo}`,
+        detalle,
+        tono: 'xp',
+      });
+    } catch (error) {
+      const mensaje =
+        error instanceof Error
+          ? error.message
+          : 'No se pudo completar la misión.';
+      setAviso(mensaje);
+      mostrarAviso({ titulo: 'Error', detalle: mensaje, tono: 'alerta' });
+    }
+  }
+
+  async function manejarPosponer(mision: Mision) {
+    if (mision.id === undefined) {
+      return;
+    }
+    try {
+      await posponerMisionParaManana(mision.id, hoyISO);
+      const mensaje = `"${mision.titulo}" se movió para mañana sin penalización.`;
+      setAviso(mensaje);
+      mostrarAviso({
+        titulo: 'Misión pospuesta',
+        detalle: mensaje,
+        tono: 'info',
+      });
+    } catch (error) {
+      const mensaje =
+        error instanceof Error
+          ? error.message
+          : 'No se pudo posponer la misión.';
+      setAviso(mensaje);
+      mostrarAviso({ titulo: 'Error', detalle: mensaje, tono: 'alerta' });
+    }
+  }
+
+  async function manejarReactivar(mision: Mision) {
+    if (mision.id === undefined) {
+      return;
+    }
+    try {
+      await reactivarMisionHoy(mision.id, hoyISO);
+      const mensaje = `"${mision.titulo}" volvió a tu tablero de hoy.`;
+      setAviso(mensaje);
+      mostrarAviso({
+        titulo: 'Misión reactivada',
+        detalle: mensaje,
+        tono: 'info',
+      });
+    } catch (error) {
+      const mensaje =
+        error instanceof Error
+          ? error.message
+          : 'No se pudo traer la misión a hoy.';
+      setAviso(mensaje);
+      mostrarAviso({ titulo: 'Error', detalle: mensaje, tono: 'alerta' });
+    }
+  }
+
+  function abrirEdicion(mision: Mision) {
+    setMisionEnEdicion(mision);
+    setTituloEdicion(mision.titulo);
+    setPrioridadEdicion(mision.prioridad);
+    setDificultadEdicion(mision.dificultad);
+    setFechaEdicion(mision.fecha);
+    setErrorEdicion(null);
+  }
+
+  function cerrarEdicion() {
+    setMisionEnEdicion(null);
+    setErrorEdicion(null);
+  }
+
+  async function manejarGuardarEdicion(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (!misionEnEdicion || misionEnEdicion.id === undefined) {
+      return;
+    }
+    const limpio = tituloEdicion.trim();
+    if (!limpio) {
+      setErrorEdicion('El título no puede quedar vacío.');
+      return;
+    }
+
+    try {
+      await editarMision(misionEnEdicion.id, {
+        titulo: limpio,
+        prioridad: prioridadEdicion,
+        dificultad: dificultadEdicion,
+        fecha: fechaEdicion || hoyISO,
+      });
+      cerrarEdicion();
+      const mensaje = `Cambios guardados en "${limpio}".`;
+      setAviso(mensaje);
+      mostrarAviso({
+        titulo: 'Misión actualizada',
+        detalle: mensaje,
+        tono: 'exito',
+      });
+    } catch (error) {
+      setErrorEdicion(
+        error instanceof Error
+          ? error.message
+          : 'No se pudieron guardar los cambios.',
+      );
+    }
+  }
+
+  async function confirmarEliminacion() {
+    if (!misionAEliminar || misionAEliminar.id === undefined) {
+      return;
+    }
+    const titulo = misionAEliminar.titulo;
+    try {
+      await eliminarMision(misionAEliminar.id);
+      setMisionAEliminar(null);
+      const mensaje = `Misión "${titulo}" eliminada.`;
+      setAviso(mensaje);
+      mostrarAviso({
+        titulo: 'Misión eliminada',
+        detalle: mensaje,
+        tono: 'info',
+      });
+    } catch (error) {
+      setMisionAEliminar(null);
+      const mensaje =
+        error instanceof Error
+          ? error.message
+          : 'No se pudo eliminar la misión.';
+      setAviso(mensaje);
+      mostrarAviso({ titulo: 'Error', detalle: mensaje, tono: 'alerta' });
+    }
+  }
 
   return (
     <section className="space-y-6">
       <EncabezadoVista
         titulo="Misiones"
-        descripcion="Planificación diaria de objetivos con prioridad y dificultad."
+        descripcion="Organizá tus objetivos diarios con flexibilidad y sin penalizaciones."
       />
 
-      <Tarjeta className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold text-texto">
-            Próximamente (Bloque 3)
-          </h2>
-          <Insignia tono="acento">RF-01 · RN-02 · RN-03</Insignia>
+      {aviso ? (
+        <div
+          role="status"
+          className="rounded-xl border border-restauracion/40 bg-superficie p-4 text-sm font-medium text-texto"
+        >
+          {aviso}
         </div>
-        <p className="text-sm text-texto-secundario">
-          Permitirá dar de alta objetivos del día con prioridad y dificultad,
-          ver la recompensa estimada y completar, editar, posponer o eliminar
-          misiones sin penalizaciones ni obligación de usar temporizador.
-        </p>
-        <p className="border-t border-borde pt-3 text-sm font-medium tabular-nums text-texto">
-          {totalMisiones === undefined
-            ? 'Cargando…'
-            : `${totalMisiones} ${totalMisiones === 1 ? 'misión registrada' : 'misiones registradas'}`}
-        </p>
+      ) : null}
+
+      <Tarjeta className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-texto">Alta rápida</h2>
+          <Insignia tono="neutro">Fecha: {hoyISO}</Insignia>
+        </div>
+
+        <form onSubmit={(e) => void manejarCrearMision(e)} noValidate className="space-y-4">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="titulo-mision-nueva"
+              className="block text-sm font-medium text-texto"
+            >
+              Título de la misión
+            </label>
+            <input
+              id="titulo-mision-nueva"
+              type="text"
+              value={tituloNuevo}
+              onChange={(evento) => {
+                setTituloNuevo(evento.target.value);
+                if (errorAlta) {
+                  setErrorAlta(null);
+                }
+              }}
+              placeholder="Ej. Repasar apuntes de análisis"
+              maxLength={120}
+              required
+              aria-invalid={errorAlta ? true : undefined}
+              className="min-h-11 w-full rounded-lg border border-borde bg-superficie-alt px-3 py-2 text-base text-texto placeholder:text-texto-secundario"
+            />
+            {errorAlta ? (
+              <p role="alert" className="text-sm font-medium text-vinculo">
+                {errorAlta}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium text-texto">
+                Prioridad
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {OPCIONES_PRIORIDAD.map((opcion) => (
+                  <label
+                    key={opcion.valor}
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-borde bg-superficie-alt px-3 py-2 text-sm text-texto has-[:checked]:border-acento has-[:checked]:font-semibold"
+                  >
+                    <input
+                      type="radio"
+                      name="prioridad-nueva"
+                      value={opcion.valor}
+                      checked={prioridadNueva === opcion.valor}
+                      onChange={() => setPrioridadNueva(opcion.valor)}
+                      className="h-4 w-4 accent-acento"
+                    />
+                    {opcion.etiqueta}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium text-texto">
+                Dificultad
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {OPCIONES_DIFICULTAD.map((opcion) => (
+                  <label
+                    key={opcion.valor}
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-borde bg-superficie-alt px-3 py-2 text-sm text-texto has-[:checked]:border-acento has-[:checked]:font-semibold"
+                  >
+                    <input
+                      type="radio"
+                      name="dificultad-nueva"
+                      value={opcion.valor}
+                      checked={dificultadNueva === opcion.valor}
+                      onChange={() => setDificultadNueva(opcion.valor)}
+                      className="h-4 w-4 accent-acento"
+                    />
+                    {opcion.etiqueta}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-borde pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-texto-secundario">
+                Recompensa estimada:
+              </span>
+              <IndicadorRecurso
+                tipo="xp"
+                etiqueta="XP"
+                valor={recompensaVistaPrevia.xp}
+                prefijo="+"
+                compacto
+              />
+              <IndicadorRecurso
+                tipo="monedas"
+                etiqueta="monedas"
+                valor={recompensaVistaPrevia.monedas}
+                prefijo="+"
+                compacto
+              />
+              <IndicadorRecurso
+                tipo="vinculo"
+                etiqueta="vínculo Guía"
+                valor={recompensaVistaPrevia.puntosVinculoGuia}
+                prefijo="+"
+                compacto
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={guardandoAlta}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-acento px-4 py-2 text-sm font-semibold text-acento-texto hover:opacity-90 disabled:opacity-60"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Agregar misión
+            </button>
+          </div>
+        </form>
       </Tarjeta>
+
+      <search aria-label="Filtrar misiones">
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium text-texto">
+            Filtrar tablero
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {OPCIONES_FILTRO.map((opcion) => (
+              <label
+                key={opcion.valor}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-borde bg-superficie px-3 py-2 text-sm text-texto has-[:checked]:border-acento has-[:checked]:bg-superficie-alt has-[:checked]:font-semibold"
+              >
+                <input
+                  type="radio"
+                  name="filtro-misiones"
+                  value={opcion.valor}
+                  checked={filtro === opcion.valor}
+                  onChange={() => setFiltro(opcion.valor)}
+                  className="h-4 w-4 accent-acento"
+                />
+                <span>{opcion.etiqueta}</span>
+                <span className="tabular-nums text-xs text-texto-secundario">
+                  ({conteosFiltro[opcion.valor]})
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </search>
+
+      {misiones === undefined ? (
+        <Tarjeta>
+          <p className="text-sm text-texto-secundario" role="status">
+            Cargando…
+          </p>
+        </Tarjeta>
+      ) : misionesFiltradas.length === 0 ? (
+        <Tarjeta className="space-y-1 text-center">
+          <p className="text-base font-medium text-texto">
+            No hay misiones en esta vista.
+          </p>
+          <p className="text-sm text-texto-secundario">
+            Podés crear una nueva misión arriba o cambiar el filtro. Recordá que
+            descansar o posponer no tiene penalización.
+          </p>
+        </Tarjeta>
+      ) : (
+        <ul className="space-y-3">
+          {misionesFiltradas.map((mision) => {
+            const recompensa = calcularRecompensaMision(
+              mision.dificultad,
+              mision.prioridad,
+            );
+
+            return (
+              <li key={mision.id}>
+                <TarjetaMision
+                  mision={mision}
+                  hoyISO={hoyISO}
+                  recompensa={recompensa}
+                  onCompletar={(item) => void manejarCompletar(item)}
+                  onEditar={abrirEdicion}
+                  onPosponer={(item) => void manejarPosponer(item)}
+                  onReactivar={(item) => void manejarReactivar(item)}
+                  onEliminar={setMisionAEliminar}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <DialogoModal
+        abierto={misionEnEdicion !== null}
+        titulo="Editar misión"
+        onCerrar={cerrarEdicion}
+      >
+        <form
+          onSubmit={(e) => void manejarGuardarEdicion(e)}
+          noValidate
+          className="space-y-4"
+        >
+          <div className="space-y-1.5">
+            <label
+              htmlFor="titulo-mision-edicion"
+              className="block text-sm font-medium text-texto"
+            >
+              Título
+            </label>
+            <input
+              id="titulo-mision-edicion"
+              type="text"
+              value={tituloEdicion}
+              onChange={(evento) => {
+                setTituloEdicion(evento.target.value);
+                if (errorEdicion) {
+                  setErrorEdicion(null);
+                }
+              }}
+              maxLength={120}
+              required
+              className="min-h-11 w-full rounded-lg border border-borde bg-superficie-alt px-3 py-2 text-base text-texto"
+            />
+            {errorEdicion ? (
+              <p role="alert" className="text-sm font-medium text-vinculo">
+                {errorEdicion}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="fecha-mision-edicion"
+              className="block text-sm font-medium text-texto"
+            >
+              Fecha asignada
+            </label>
+            <input
+              id="fecha-mision-edicion"
+              type="date"
+              value={fechaEdicion}
+              onChange={(evento) => setFechaEdicion(evento.target.value)}
+              className="min-h-11 w-full rounded-lg border border-borde bg-superficie-alt px-3 py-2 text-base text-texto"
+            />
+          </div>
+
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium text-texto">
+              Prioridad
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {OPCIONES_PRIORIDAD.map((opcion) => (
+                <label
+                  key={opcion.valor}
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-borde bg-superficie-alt px-3 py-2 text-sm text-texto has-[:checked]:border-acento has-[:checked]:font-semibold"
+                >
+                  <input
+                    type="radio"
+                    name="prioridad-edicion"
+                    value={opcion.valor}
+                    checked={prioridadEdicion === opcion.valor}
+                    onChange={() => setPrioridadEdicion(opcion.valor)}
+                    className="h-4 w-4 accent-acento"
+                  />
+                  {opcion.etiqueta}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium text-texto">
+              Dificultad
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {OPCIONES_DIFICULTAD.map((opcion) => (
+                <label
+                  key={opcion.valor}
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-borde bg-superficie-alt px-3 py-2 text-sm text-texto has-[:checked]:border-acento has-[:checked]:font-semibold"
+                >
+                  <input
+                    type="radio"
+                    name="dificultad-edicion"
+                    value={opcion.valor}
+                    checked={dificultadEdicion === opcion.valor}
+                    onChange={() => setDificultadEdicion(opcion.valor)}
+                    className="h-4 w-4 accent-acento"
+                  />
+                  {opcion.etiqueta}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="flex flex-wrap justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={cerrarEdicion}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-borde bg-superficie-alt px-4 py-2 text-sm font-medium text-texto hover:border-acento"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-acento px-4 py-2 text-sm font-semibold text-acento-texto hover:opacity-90"
+            >
+              Guardar cambios
+            </button>
+          </div>
+        </form>
+      </DialogoModal>
+
+      <DialogoModal
+        abierto={misionAEliminar !== null}
+        titulo="Eliminar misión"
+        descripcion="Esta acción quitará la misión de tu tablero local y no se puede deshacer."
+        onCerrar={() => setMisionAEliminar(null)}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-texto">
+            ¿Querés eliminar{' '}
+            <strong className="font-semibold">
+              {misionAEliminar?.titulo}
+            </strong>
+            ?
+          </p>
+          <div className="flex flex-wrap justify-end gap-3 pt-2">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setMisionAEliminar(null)}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-borde bg-superficie-alt px-4 py-2 text-sm font-medium text-texto hover:border-acento"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={() => void confirmarEliminacion()}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-vinculo px-4 py-2 text-sm font-semibold text-acento-texto hover:opacity-90"
+            >
+              Eliminar
+            </button>
+          </div>
+        </div>
+      </DialogoModal>
     </section>
   );
 }

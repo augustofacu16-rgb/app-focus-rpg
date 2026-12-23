@@ -2,7 +2,7 @@
 
 Aplicación de productividad personal ambientada en un mundo de fantasía con estética anime 2D, que conecta hábitos reales (estudiar, leer, escribir, trabajar en proyectos) con mecánicas de progresión inspiradas en los JRPG y las novelas visuales.
 
-> **Estado del proyecto:** MVP v0.2 — Bloques 1 y 2 completados (estructura base navegable).
+> **Estado del proyecto:** MVP v0.3 — Bloques 1 a 4 completados (funcionalidades base y UI estructural en español).
 
 ---
 
@@ -66,6 +66,9 @@ npm test
 # Verificar tipos de TypeScript
 npm run typecheck
 
+# Ejecutar linter (oxlint)
+npm run lint
+
 # Compilar paquete de producción
 npm run build
 
@@ -80,11 +83,14 @@ npm run preview
 ```text
 app-focus-rpg/
 ├── agents/                        # Planes y documentación para agentes
+│   ├── Plan_Bloque3_Dominio_Features.md
+│   ├── Plan_Bloque4_UI_Estructural.md
 │   └── Plan_Inicializacion_Proyecto.md
-├── docs/                          # Análisis técnico, decisiones v0.2, dudas y documento conceptual
+├── docs/                          # Análisis técnico, decisiones v0.2, dudas, esquema BD y conceptual
 │   ├── Analisis_Proyecto_Focus_RPG.md
 │   ├── Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1 (1).docx
-│   └── Auditoria_Dudas_Cliente.md
+│   ├── Auditoria_Dudas_Cliente.md
+│   └── Esquema_BD_Dbdiagram.md
 ├── public/                        # Recursos estáticos y contenedor para arte futuro del cliente
 │   ├── assets/
 │   │   ├── audio/                 # Efectos de sonido y música futuros
@@ -98,20 +104,40 @@ app-focus-rpg/
 │   │   ├── dialogos.json
 │   │   ├── edificios.json
 │   │   └── personajes.json
-│   ├── db/                        # Persistencia local-first (IndexedDB con Dexie.js) y respaldo JSON
+│   ├── db/                        # Persistencia local-first (IndexedDB con Dexie.js v2) y respaldo JSON
 │   │   ├── baseDatos.ts
 │   │   ├── baseDatos.test.ts
+│   │   ├── operaciones.ts
+│   │   ├── operaciones.test.ts
 │   │   ├── respaldo.ts
 │   │   └── respaldo.test.ts
-│   ├── domain/                    # Tipos y reglas puras de negocio
+│   ├── domain/                    # Tipos y reglas puras de negocio (+ pruebas unitarias)
+│   │   ├── biblioteca.ts
+│   │   ├── biblioteca.test.ts
+│   │   ├── fechas.ts
+│   │   ├── fechas.test.ts
+│   │   ├── progresion.ts
+│   │   ├── progresion.test.ts
+│   │   ├── rachas.ts
+│   │   ├── rachas.test.ts
+│   │   ├── recompensas.ts
+│   │   ├── recompensas.test.ts
 │   │   └── tipos.ts
 │   ├── features/                  # Vistas funcionales por módulo
 │   │   ├── biblioteca/
-│   │   │   └── VistaBiblioteca.tsx
+│   │   │   ├── DialogosBiblioteca.tsx
+│   │   │   ├── SelectorPortada.tsx
+│   │   │   ├── TarjetaLibro.tsx
+│   │   │   ├── VistaBiblioteca.tsx
+│   │   │   └── portadas.ts
+│   │   ├── errores/
+│   │   │   └── VistaNoEncontrada.tsx
 │   │   ├── expediciones/
-│   │   │   └── VistaExpedicion.tsx
+│   │   │   ├── VistaExpedicion.tsx
+│   │   │   └── relojExpedicion.ts
 │   │   ├── historial/
-│   │   │   └── VistaHistorial.tsx
+│   │   │   ├── VistaHistorial.tsx
+│   │   │   └── eventosHistorial.ts
 │   │   ├── misiones/
 │   │   │   └── VistaMisiones.tsx
 │   │   ├── personajes/
@@ -119,10 +145,31 @@ app-focus-rpg/
 │   │   └── pueblo/
 │   │       └── VistaPueblo.tsx
 │   ├── ui/                        # Sistema visual neutro, layout adaptable y contenedores
-│   │   ├── componentes/           # BarraProgreso, EncabezadoVista, Insignia, Tarjeta
-│   │   ├── contenedores/          # CajaDialogo, ContenedorEscena, ContenedorPersonaje
-│   │   ├── layout/                # MarcoPrincipal y configuración de navegación
-│   │   └── tema.css               # Tokens visuales claro/oscuro
+│   │   ├── componentes/
+│   │   │   ├── AnilloTemporizador.tsx
+│   │   │   ├── AvisoFlotante.tsx
+│   │   │   ├── BarraProgreso.tsx
+│   │   │   ├── DialogoModal.tsx
+│   │   │   ├── EncabezadoVista.tsx
+│   │   │   ├── IndicadorRecurso.tsx
+│   │   │   ├── Insignia.tsx
+│   │   │   ├── Tarjeta.tsx
+│   │   │   ├── TarjetaMision.tsx
+│   │   │   ├── anilloTemporizador.ts
+│   │   │   ├── anilloTemporizador.test.ts
+│   │   │   ├── sistemaAvisos.ts
+│   │   │   └── sistemaAvisos.test.ts
+│   │   ├── contenedores/
+│   │   │   ├── CajaDialogo.tsx
+│   │   │   ├── ContenedorEscena.tsx
+│   │   │   ├── ContenedorPersonaje.tsx
+│   │   │   ├── resolucionAssets.ts
+│   │   │   └── resolucionAssets.test.ts
+│   │   ├── layout/
+│   │   │   ├── MarcoPrincipal.tsx
+│   │   │   ├── navegacion.ts
+│   │   │   └── navegacion.test.ts
+│   │   └── tema.css               # Tokens visuales claro/oscuro, avisos y transiciones de dialog
 │   ├── App.tsx
 │   ├── main.tsx
 │   └── vite-env.d.ts
@@ -145,13 +192,14 @@ app-focus-rpg/
 - **Documento conceptual original:** [docs/Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1 (1).docx](./docs/Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1%20(1).docx)
 - **Análisis de factibilidad, proceso, requisitos y stacks:** [docs/Analisis_Proyecto_Focus_RPG.md](./docs/Analisis_Proyecto_Focus_RPG.md)
 - **Auditoría de dudas para el cliente:** [docs/Auditoria_Dudas_Cliente.md](./docs/Auditoria_Dudas_Cliente.md)
+- **Esquema de base de datos y DBML (`dbdiagram.io`):** [docs/Esquema_BD_Dbdiagram.md](./docs/Esquema_BD_Dbdiagram.md)
 - **Plan de inicialización y funcionalidades base del MVP:** [agents/Plan_Inicializacion_Proyecto.md](./agents/Plan_Inicializacion_Proyecto.md)
 
 ---
 
 ## Próximos pasos
 
-Continuar con los **Bloques 3 y 4** de [agents/Plan_Inicializacion_Proyecto.md](./agents/Plan_Inicializacion_Proyecto.md):
+Los **Bloques 1 a 4** de [agents/Plan_Inicializacion_Proyecto.md](./agents/Plan_Inicializacion_Proyecto.md) ya están completados. Los siguientes pasos dependen de definiciones y entregables del cliente:
 
-1. **Bloque 3 — Funcionalidades objetivas básicas:** implementar la lógica pura en `src/domain/` (`recompensas.ts`, `progresion.ts`, `biblioteca.ts`, `rachas.ts`) con sus pruebas unitarias en Vitest, y completar las operaciones de `Misiones`, `Expediciones` (temporizador por reloj real e interrupciones), `Personajes`, `Biblioteca` y `Historial` junto con exportar/importar respaldo JSON.
-2. **Bloque 4 — UI estructural en español:** completar los componentes interactivos de productividad (`TarjetaMision`, `AnilloTemporizador`, `IndicadorRecurso`, `AvisoFlotante`) y la integración visual con `ContenedorEscena`, `ContenedorPersonaje` y `CajaDialogo` listos para recibir el arte definitivo del cliente.
+1. **Definiciones pendientes con el cliente:** confirmar balance fino (`OPEN-08`..`OPEN-10`), nivel de animaciones (`OPEN-06`) y si se incorpora el **"modo rápido"** de `OPEN-07` *(la primera sesión única diaria y no repetición de novedades ya están implementadas)*.
+2. **Integración de arte y guiones (`DEC-05`):** incorporar fondos, sprites por expresión y diálogos definitivos en `public/assets/` y `src/content/*.json` sin modificar el motor funcional.

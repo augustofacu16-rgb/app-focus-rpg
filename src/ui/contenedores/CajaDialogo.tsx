@@ -1,31 +1,150 @@
-import { MessageSquare } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MessageSquare } from 'lucide-react';
+import { useState } from 'react';
+import { Insignia } from '../componentes/Insignia';
 
-interface PropiedadesCajaDialogo {
+/** Línea individual dentro de una secuencia de diálogo estilo novela visual. */
+export interface LineaDialogo {
   hablante: string;
   texto: string;
+  rol?: string;
+  expresion?: string;
+}
+
+/** Propiedades de la caja de diálogo retrocompatible y secuencial. */
+export interface PropiedadesCajaDialogo {
+  hablante?: string;
+  texto?: string;
+  lineas?: readonly LineaDialogo[];
   abiertoPorDefecto?: boolean;
+  tituloResumen?: string;
+  onFinalizar?: () => void;
+}
+
+function obtenerIniciales(nombre: string): string {
+  const partes = nombre.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return '?';
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return `${partes[0][0]}${partes[1][0]}`.toUpperCase();
 }
 
 /**
- * Contenedor estructural plegable para diálogos y guiones futuros.
- * Usa elementos nativos `<details>` y `<summary>`.
+ * Contenedor estructural para diálogos y guiones futuros.
+ * - Con `lineas`: ofrece flujo secuencial con navegación Anterior / Siguiente / Saltar (RNF-02).
+ * - Con `hablante` y `texto`: conserva el bloque plegable nativo `<details>` / `<summary>`.
  */
 export function CajaDialogo({
   hablante,
   texto,
+  lineas,
   abiertoPorDefecto = true,
+  tituloResumen,
+  onFinalizar,
 }: PropiedadesCajaDialogo) {
+  const [indice, setIndice] = useState(0);
+
+  if (lineas && lineas.length > 0) {
+    const indiceSeguro = Math.min(Math.max(indice, 0), lineas.length - 1);
+    const lineaActual = lineas[indiceSeguro];
+    const esPrimera = indiceSeguro === 0;
+    const esUltima = indiceSeguro === lineas.length - 1;
+
+    return (
+      <section
+        aria-label={tituloResumen ?? 'Diálogo de personajes'}
+        className="space-y-3 rounded-xl border border-borde bg-superficie p-4"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div
+              aria-hidden="true"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-borde bg-superficie-alt text-sm font-bold text-texto"
+            >
+              {obtenerIniciales(lineaActual.hablante)}
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <p className="text-sm font-semibold text-texto">
+                  {lineaActual.hablante}
+                </p>
+                {lineaActual.rol ? (
+                  <Insignia tono="neutro">{lineaActual.rol}</Insignia>
+                ) : null}
+                {lineaActual.expresion ? (
+                  <Insignia tono="neutro">{lineaActual.expresion}</Insignia>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          <span className="shrink-0 text-xs font-medium tabular-nums text-texto-secundario">
+            {indiceSeguro + 1} / {lineas.length}
+          </span>
+        </div>
+
+        <p className="min-h-[3.25rem] text-sm leading-relaxed text-texto">
+          {lineaActual.texto}
+        </p>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borde pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIndice((actual) => Math.max(0, actual - 1))}
+              disabled={esPrimera}
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-borde bg-superficie-alt px-3.5 text-sm font-medium text-texto hover:border-acento disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Anterior</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (esUltima) {
+                  onFinalizar?.();
+                } else {
+                  setIndice((actual) =>
+                    Math.min(lineas.length - 1, actual + 1),
+                  );
+                }
+              }}
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-acento px-3.5 text-sm font-semibold text-acento-texto hover:opacity-90"
+            >
+              <span>{esUltima ? 'Finalizar' : 'Siguiente'}</span>
+              {!esUltima ? (
+                <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+              ) : null}
+            </button>
+          </div>
+
+          {onFinalizar ? (
+            <button
+              type="button"
+              onClick={onFinalizar}
+              className="inline-flex min-h-11 items-center rounded-lg border border-borde bg-superficie px-3.5 text-sm font-medium text-texto-secundario hover:border-acento hover:text-texto"
+            >
+              Saltar
+            </button>
+          ) : null}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <details
       open={abiertoPorDefecto}
       className="rounded-xl border border-borde bg-superficie"
     >
-      <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-texto select-none hover:bg-superficie-alt">
-        <MessageSquare className="h-4 w-4 shrink-0 text-acento" aria-hidden="true" />
-        <span>Diálogo — {hablante}</span>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-texto select-none hover:bg-superficie-alt">
+        <MessageSquare
+          className="h-4 w-4 shrink-0 text-acento"
+          aria-hidden="true"
+        />
+        <span>{tituloResumen ?? `Diálogo — ${hablante ?? 'Personaje'}`}</span>
       </summary>
       <div className="border-t border-borde px-4 py-3">
-        <p className="text-sm leading-relaxed text-texto">{texto}</p>
+        <p className="text-sm leading-relaxed text-texto">{texto ?? ''}</p>
       </div>
     </details>
   );

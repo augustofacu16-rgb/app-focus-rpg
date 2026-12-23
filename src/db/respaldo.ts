@@ -1,3 +1,4 @@
+import { obtenerFechaLocalISO } from '../domain/fechas';
 import type { Respaldo } from '../domain/tipos';
 import { type BaseDatosFocus, db } from './baseDatos';
 
@@ -23,6 +24,7 @@ export async function exportarRespaldo(
     registrosLectura,
     edificios,
     recursos,
+    estadoJugador,
   ] = await Promise.all([
     base.misiones.toArray(),
     base.expediciones.toArray(),
@@ -31,6 +33,7 @@ export async function exportarRespaldo(
     base.registrosLectura.toArray(),
     base.edificios.toArray(),
     base.recursos.toArray(),
+    base.estadoJugador.toArray(),
   ]);
 
   return {
@@ -44,6 +47,7 @@ export async function exportarRespaldo(
       registrosLectura,
       edificios,
       recursos,
+      estadoJugador,
     },
   };
 }
@@ -73,6 +77,15 @@ function validarRespaldo(respaldo: unknown): asserts respaldo is Respaldo {
       );
     }
   }
+
+  if (
+    datos.estadoJugador !== undefined &&
+    !Array.isArray(datos.estadoJugador)
+  ) {
+    throw new Error(
+      'El respaldo es inválido: la tabla "estadoJugador" no es una lista.',
+    );
+  }
 }
 
 /**
@@ -95,6 +108,7 @@ export async function importarRespaldo(
       base.registrosLectura,
       base.edificios,
       base.recursos,
+      base.estadoJugador,
     ],
     async () => {
       await Promise.all([
@@ -105,6 +119,7 @@ export async function importarRespaldo(
         base.registrosLectura.clear(),
         base.edificios.clear(),
         base.recursos.clear(),
+        base.estadoJugador.clear(),
       ]);
 
       await Promise.all([
@@ -115,9 +130,30 @@ export async function importarRespaldo(
         base.registrosLectura.bulkPut(respaldo.datos.registrosLectura),
         base.edificios.bulkPut(respaldo.datos.edificios),
         base.recursos.bulkPut(respaldo.datos.recursos),
+        base.estadoJugador.bulkPut(respaldo.datos.estadoJugador ?? []),
       ]);
     },
   );
+}
+
+/** Lee y valida un archivo JSON de respaldo seleccionado por el usuario. */
+export async function leerArchivoRespaldo(archivo: File): Promise<Respaldo> {
+  let texto: string;
+  try {
+    texto = await archivo.text();
+  } catch {
+    throw new Error('No se pudo leer el archivo de respaldo seleccionado.');
+  }
+
+  let parseado: unknown;
+  try {
+    parseado = JSON.parse(texto);
+  } catch {
+    throw new Error('El archivo seleccionado no contiene un JSON válido.');
+  }
+
+  validarRespaldo(parseado);
+  return parseado;
 }
 
 /** Genera y descarga en el navegador un archivo JSON con el respaldo actual. */
@@ -125,7 +161,7 @@ export async function descargarRespaldo(
   base: BaseDatosFocus = db,
 ): Promise<void> {
   const respaldo = await exportarRespaldo(base);
-  const fecha = new Date().toISOString().slice(0, 10);
+  const fecha = obtenerFechaLocalISO();
   const nombreArchivo = `focus-rpg-respaldo-${fecha}.json`;
   const contenido = JSON.stringify(respaldo, null, 2);
   const blob = new Blob([contenido], { type: 'application/json' });

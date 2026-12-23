@@ -2,7 +2,11 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Respaldo } from '../domain/tipos';
 import { BaseDatosFocus, inicializarBaseDatos } from './baseDatos';
-import { exportarRespaldo, importarRespaldo } from './respaldo';
+import {
+  exportarRespaldo,
+  importarRespaldo,
+  leerArchivoRespaldo,
+} from './respaldo';
 
 let contador = 0;
 const basesAbiertas: BaseDatosFocus[] = [];
@@ -125,6 +129,53 @@ describe('respaldo JSON', () => {
 
     await expect(importarRespaldo(incompleto, base)).rejects.toThrow(
       /falta la tabla/i,
+    );
+  });
+
+  it('importa respaldos v1 previos sin estadoJugador de forma retrocompatible', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+
+    const respaldoSinEstado: Respaldo = {
+      version: 1,
+      exportadoEn: '2026-12-23T12:00:00.000Z',
+      datos: {
+        misiones: [],
+        expediciones: [],
+        personajes: [],
+        libros: [],
+        registrosLectura: [],
+        edificios: [],
+        recursos: [{ id: 'principal', monedas: 15, materiales: 2 }],
+      },
+    };
+
+    await importarRespaldo(respaldoSinEstado, base);
+    expect(await base.estadoJugador.toArray()).toEqual([]);
+    expect(await base.recursos.get('principal')).toEqual({
+      id: 'principal',
+      monedas: 15,
+      materiales: 2,
+    });
+  });
+
+  it('lee y valida un archivo JSON de respaldo desde File', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+    const respaldo = await exportarRespaldo(base);
+    const archivoValido = new File([JSON.stringify(respaldo)], 'respaldo.json', {
+      type: 'application/json',
+    });
+
+    const leido = await leerArchivoRespaldo(archivoValido);
+    expect(leido.version).toBe(1);
+    expect(leido.datos.personajes).toHaveLength(3);
+
+    const archivoCorrupto = new File(['{no valido'], 'corrupto.json', {
+      type: 'application/json',
+    });
+    await expect(leerArchivoRespaldo(archivoCorrupto)).rejects.toThrow(
+      /no contiene un JSON válido/i,
     );
   });
 });
