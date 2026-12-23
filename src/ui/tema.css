@@ -1,0 +1,90 @@
+/* Re-tematizar la app cambiando solo este archivo */
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+
+  --fondo-app: #f4f6f8;
+  --fondo-superficie: #ffffff;
+  --fondo-superficie-alt: #eef2f6;
+  --texto-principal: #0f172a;
+  --texto-secundario: #475569;
+  --borde: #cbd5e1;
+  --acento-principal: #1d4ed8;
+  --acento-texto: #ffffff;
+  --barra-xp: #2563eb;
+  --barra-vinculo: #be185d;
+  --barra-restauracion: #047857;
+  --barra-pista: #e2e8f0;
+  --barra-movil-alto: 4.25rem;
+
+  scrollbar-color: var(--borde) var(--fondo-app);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo-app: #0b1120;
+    --fondo-superficie: #111827;
+    --fondo-superficie-alt: #1e293b;
+    --texto-principal: #f8fafc;
+    --texto-secundario: #cbd5e1;
+    --borde: #334155;
+    --acento-principal: #60a5fa;
+    --acento-texto: #0f172a;
+    --barra-xp: #60a5fa;
+    --barra-vinculo: #f472b6;
+    --barra-restauracion: #34d399;
+    --barra-pista: #334155;
+  }
+}
+
+@theme inline {
+  --color-app: var(--fondo-app);
+  --color-superficie: var(--fondo-superficie);
+  --color-superficie-alt: var(--fondo-superficie-alt);
+  --color-texto: var(--texto-principal);
+  --color-texto-secundario: var(--texto-secundario);
+  --color-borde: var(--borde);
+  --color-acento: var(--acento-principal);
+  --color-acento-texto: var(--acento-texto);
+  --color-xp: var(--barra-xp);
+  --color-vinculo: var(--barra-vinculo);
+  --color-restauracion: var(--barra-restauracion);
+  --color-pista: var(--barra-pista);
+}
+
+@layer base {
+  html {
+    background-color: var(--fondo-app);
+    color: var(--texto-principal);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    scroll-padding-bottom: calc(var(--barra-movil-alto) + env(safe-area-inset-bottom, 0px));
+    accent-color: var(--acento-principal);
+  }
+
+  body {
+    margin: 0;
+    min-block-size: 100dvh;
+    background-color: var(--fondo-app);
+    color: var(--texto-principal);
+    overflow-wrap: break-word;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  p, li {
+    text-wrap: pretty;
+  }
+
+  img, video {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+
+  :where(a, button, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--acento-principal);
+    outline-offset: 2px;
+  }
+}
