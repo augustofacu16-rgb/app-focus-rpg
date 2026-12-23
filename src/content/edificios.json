@@ -1,0 +1,22 @@
+[
+  {
+    "id": "biblioteca",
+    "tipo": "biblioteca",
+    "nombre": "Biblioteca",
+    "estadoInicial": "danada",
+    "estados": {
+      "danada": {
+        "etiqueta": "Dañada",
+        "fondo": "biblioteca_danada.webp"
+      },
+      "parcial": {
+        "etiqueta": "Parcialmente restaurada",
+        "fondo": "biblioteca_parcial.webp"
+      },
+      "recuperada": {
+        "etiqueta": "Recuperada",
+        "fondo": "biblioteca_recuperada.webp"
+      }
+    }
+  }
+]

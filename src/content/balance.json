@@ -1,0 +1,52 @@
+{
+  "_nota": "Valores provisionales sujetos a definición con el cliente (OPEN-08, OPEN-09, OPEN-10). Ajustar aquí sin modificar la lógica de negocio.",
+  "xpPorDificultad": {
+    "baja": 10,
+    "media": 20,
+    "alta": 35
+  },
+  "monedasPorDificultad": {
+    "baja": 5,
+    "media": 10,
+    "alta": 20
+  },
+  "multiplicadorPrioridadDelDia": 1.5,
+  "expedicion": {
+    "xpPorMinuto": 2,
+    "monedasPorMinuto": 1,
+    "minutosMinimosParaRecompensa": 1,
+    "duracionesSugeridasMin": [15, 25, 45, 60],
+    "maxAventurerosPorExpedicion": 3,
+    "topeMinutosDiariosRecompensaPlena": 240,
+    "factorRendimientoDecreciente": 0.5
+  },
+  "progresion": {
+    "xpBaseNivel": 100,
+    "factorCrecimientoNivel": 1.25,
+    "puntosPorNivelVinculo": 50
+  },
+  "biblioteca": {
+    "umbrales": {
+      "parcial": {
+        "minutos": 300,
+        "libros": 1
+      },
+      "recuperada": {
+        "minutos": 1200,
+        "libros": 3
+      }
+    },
+    "bonificacionLibroCompletado": {
+      "minutosEquivalentes": 60,
+      "puntosVinculoBibliotecaria": 25
+    }
+  },
+  "racha": {
+    "diasDescansoPermitidosPorSemana": 2,
+    "bonificacionMaximaPorcentaje": 10
+  },
+  "recursosIniciales": {
+    "monedas": 0,
+    "materiales": 0
+  }
+}

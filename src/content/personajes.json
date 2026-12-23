@@ -1,0 +1,20 @@
+[
+  {
+    "id": "guia",
+    "nombre": "Guía",
+    "rol": "guia",
+    "descripcion": "Nombre y rol provisionales. El cliente definirá el nombre definitivo, la historia y el arte del personaje."
+  },
+  {
+    "id": "aventurera",
+    "nombre": "Aventurera",
+    "rol": "aventurero",
+    "descripcion": "Nombre y rol provisionales. El cliente definirá el nombre definitivo, la historia y el arte del personaje."
+  },
+  {
+    "id": "bibliotecaria",
+    "nombre": "Bibliotecaria",
+    "rol": "bibliotecaria",
+    "descripcion": "Nombre y rol provisionales. El cliente definirá el nombre definitivo, la historia y el arte del personaje."
+  }
+]
