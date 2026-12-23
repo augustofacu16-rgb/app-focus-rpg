@@ -54,7 +54,7 @@ export function MarcoPrincipal({
       </a>
 
       {/* Barra lateral fija en escritorio y barra inferior compacta en móvil */}
-      <aside className="fixed inset-x-0 bottom-0 z-40 border-t border-borde bg-superficie md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:border-e md:border-t-0">
+      <aside className="fixed inset-x-0 bottom-0 z-40 min-h-[var(--barra-movil-alto)] border-t border-borde bg-superficie md:sticky md:top-0 md:flex md:h-dvh md:min-h-0 md:w-60 md:shrink-0 md:flex-col md:border-e md:border-t-0">
         <div className="hidden border-b border-borde px-5 py-4 md:block">
           <p className="text-lg font-bold tracking-tight text-texto">Focus RPG</p>
           <p className="text-xs text-texto-secundario">Productividad y progreso</p>
@@ -108,14 +108,14 @@ export function MarcoPrincipal({
 
         <nav
           aria-label="Navegación principal"
-          className="px-1 pt-1 md:flex-1 md:overflow-y-auto md:p-3"
+          className="flex min-h-[calc(var(--barra-movil-alto)-1px)] items-center px-1 pt-1 md:block md:min-h-0 md:flex-1 md:overflow-y-auto md:p-3"
           style={{
             paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom, 0px))',
             paddingLeft: 'max(0.25rem, env(safe-area-inset-left, 0px))',
             paddingRight: 'max(0.25rem, env(safe-area-inset-right, 0px))',
           }}
         >
-          <ul className="grid grid-cols-6 gap-0.5 md:flex md:flex-col md:gap-1">
+          <ul className="grid w-full grid-cols-6 gap-0.5 md:flex md:flex-col md:gap-1">
             {VISTAS.map(({ id, etiqueta, icono: Icono }) => {
               const activa = id === vistaActual;
               return (
@@ -148,54 +148,60 @@ export function MarcoPrincipal({
       </aside>
 
       <div className="min-w-0 flex-1">
-        <div className="sticky top-0 z-30 border-b border-borde bg-superficie px-3 py-2 md:hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div
-              className="flex flex-wrap items-center gap-1.5"
-              aria-label="Recursos disponibles"
-            >
-              <IndicadorRecurso
-                tipo="monedas"
-                etiqueta="Monedas"
-                valor={recursos?.monedas ?? 0}
-                compacto
-              />
-              <IndicadorRecurso
-                tipo="materiales"
-                etiqueta="Materiales"
-                valor={recursos?.materiales ?? 0}
-                compacto
-              />
-            </div>
-
-            {expedicionActiva && textoEstadoExpedicion ? (
-              <a
-                href="#/expedicion"
-                className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-acento/50 bg-superficie-alt px-3 py-1.5 text-sm"
+        {vistaActual !== 'pueblo' ? (
+          <div className="sticky top-0 z-30 border-b border-borde bg-superficie px-3 py-2 md:hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                aria-label="Recursos disponibles"
               >
-                <Timer
-                  className={
-                    tiemposActiva?.finalizada
-                      ? 'h-4 w-4 shrink-0 text-restauracion'
-                      : 'h-4 w-4 shrink-0 text-acento'
-                  }
-                  aria-hidden="true"
+                <IndicadorRecurso
+                  tipo="monedas"
+                  etiqueta="Monedas"
+                  valor={recursos?.monedas ?? 0}
+                  compacto
                 />
-                <span className="max-w-[9rem] truncate text-texto-secundario">
-                  {expedicionActiva.actividad}
-                </span>
-                <span className="shrink-0 font-semibold tabular-nums text-texto">
-                  {textoEstadoExpedicion}
-                </span>
-              </a>
-            ) : null}
+                <IndicadorRecurso
+                  tipo="materiales"
+                  etiqueta="Materiales"
+                  valor={recursos?.materiales ?? 0}
+                  compacto
+                />
+              </div>
+
+              {expedicionActiva && textoEstadoExpedicion ? (
+                <a
+                  href="#/expedicion"
+                  className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-acento/50 bg-superficie-alt px-3 py-1.5 text-sm"
+                >
+                  <Timer
+                    className={
+                      tiemposActiva?.finalizada
+                        ? 'h-4 w-4 shrink-0 text-restauracion'
+                        : 'h-4 w-4 shrink-0 text-acento'
+                    }
+                    aria-hidden="true"
+                  />
+                  <span className="max-w-[9rem] truncate text-texto-secundario">
+                    {expedicionActiva.actividad}
+                  </span>
+                  <span className="shrink-0 font-semibold tabular-nums text-texto">
+                    {textoEstadoExpedicion}
+                  </span>
+                </a>
+              ) : null}
+            </div>
           </div>
-        </div>
+        ) : null}
 
         <main
           id="contenido-principal"
           tabIndex={-1}
-          className="mx-auto w-full max-w-5xl px-4 pt-5 pb-24 focus:outline-none sm:px-6 md:py-8"
+          className={
+            vistaActual === 'pueblo'
+              ? 'relative w-full h-[calc(100dvh-var(--barra-movil-alto)-env(safe-area-inset-bottom,0px))] overflow-hidden p-0 focus:outline-none md:h-dvh'
+              : 'mx-auto w-full max-w-5xl px-4 pt-5 pb-24 focus:outline-none sm:px-6 md:py-8'
+          }
         >
           {children}
         </main>

@@ -162,3 +162,30 @@
     }
   }
 }
+
+/* Utilidades para el lienzo panorámico inmersivo del Pueblo */
+.pueblo-scroller {
+  container-type: size;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.pueblo-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.pueblo-lienzo {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  height: 100%;
+  width: auto;
+  min-width: 100%;
+}
+
+@container (min-aspect-ratio: 16/9) {
+  .pueblo-lienzo {
+    width: 100%;
+    height: auto;
+    min-height: 100%;
+  }
+}

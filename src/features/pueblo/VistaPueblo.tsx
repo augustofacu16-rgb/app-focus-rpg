@@ -1,50 +1,44 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  Bell,
   BookOpen,
-  Download,
+  Coins,
+  Compass,
+  ImageOff,
   ListTodo,
+  MessageSquare,
+  Package,
   Sparkles,
-  Timer,
-  Upload,
   Users,
 } from 'lucide-react';
-import { type ChangeEvent, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import dialogos from '../../content/dialogos.json';
 import edificiosContenido from '../../content/edificios.json';
 import personajesContenido from '../../content/personajes.json';
-import { db, inicializarBaseDatos } from '../../db/baseDatos';
+import { db } from '../../db/baseDatos';
 import {
   marcarEventosVistos,
   registrarBienvenidaDiaria,
 } from '../../db/operaciones';
-import {
-  descargarRespaldo,
-  importarRespaldo,
-  leerArchivoRespaldo,
-} from '../../db/respaldo';
 import { calcularEstadoBiblioteca } from '../../domain/biblioteca';
 import { obtenerFechaLocalISO } from '../../domain/fechas';
-import {
-  calcularXpRequeridaNivel,
-  obtenerProgresoVinculo,
-} from '../../domain/progresion';
-import type { Personaje, Respaldo } from '../../domain/tipos';
-import { BarraProgreso } from '../../ui/componentes/BarraProgreso';
+import { obtenerProgresoVinculo } from '../../domain/progresion';
+import type { Personaje } from '../../domain/tipos';
 import { DialogoModal } from '../../ui/componentes/DialogoModal';
-import { EncabezadoVista } from '../../ui/componentes/EncabezadoVista';
-import { IndicadorRecurso } from '../../ui/componentes/IndicadorRecurso';
 import { Insignia } from '../../ui/componentes/Insignia';
 import { useAvisos } from '../../ui/componentes/sistemaAvisos';
-import { Tarjeta } from '../../ui/componentes/Tarjeta';
 import {
   CajaDialogo,
   type LineaDialogo,
 } from '../../ui/contenedores/CajaDialogo';
+import { resolverCandidatosSprite } from '../../ui/contenedores/resolucionAssets';
 import {
-  ContenedorEscena,
-  type ZonaInteractivaEscena,
-} from '../../ui/contenedores/ContenedorEscena';
-import { ContenedorPersonaje } from '../../ui/contenedores/ContenedorPersonaje';
+  calcularTiemposExpedicion,
+  type EstadoPermisoNotificacion,
+  formatearDuracion,
+  obtenerEstadoPermisoNotificacion,
+  useRelojReal,
+} from '../expediciones/relojExpedicion';
 
 const ETIQUETAS_ROL: Record<string, string> = {
   guia: 'Guía',
@@ -70,40 +64,15 @@ const EXPRESION_BIENVENIDA: Record<string, string> = {
   bibliotecaria: 'neutral',
 };
 
-const ZONAS_PUEBLO: readonly ZonaInteractivaEscena[] = [
-  {
-    id: 'zona-misiones',
-    etiqueta: 'Misiones',
-    destinoHref: '#/misiones',
-    xPorcentaje: 24,
-    yPorcentaje: 32,
-    detalle: 'Planificá y completá tus objetivos diarios',
-  },
-  {
-    id: 'zona-expedicion',
-    etiqueta: 'Expedición',
-    destinoHref: '#/expedicion',
-    xPorcentaje: 76,
-    yPorcentaje: 32,
-    detalle: 'Iniciá una sesión de enfoque cronometrada',
-  },
-  {
-    id: 'zona-biblioteca',
-    etiqueta: 'Biblioteca',
-    destinoHref: '#/biblioteca',
-    xPorcentaje: 24,
-    yPorcentaje: 72,
-    detalle: 'Registrá tus lecturas y restaurá el edificio',
-  },
-  {
-    id: 'zona-aventureros',
-    etiqueta: 'Aventureros',
-    destinoHref: '#/aventureros',
-    xPorcentaje: 76,
-    yPorcentaje: 72,
-    detalle: 'Revisá la experiencia y el vínculo de tu equipo',
-  },
-];
+const ETIQUETAS_PERMISO: Record<EstadoPermisoNotificacion, string> = {
+  permitidas: 'Permitidas en este navegador',
+  denegadas: 'Bloqueadas por el navegador',
+  sin_configurar: 'Sin configurar',
+  no_disponible: 'No disponibles en este dispositivo',
+};
+
+const CLASE_HOTSPOT =
+  'absolute inline-flex min-h-11 -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-xl border border-borde/80 bg-superficie/50 px-3 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap text-texto shadow-sm backdrop-blur-xs transition-colors duration-150 hover:border-acento hover:bg-superficie hover:shadow-md focus-visible:border-acento focus-visible:bg-superficie';
 
 interface AvisoEvento {
   id: string;
@@ -129,23 +98,80 @@ function obtenerExpresionPersonaje(pj: Personaje): string {
   return 'neutral';
 }
 
-/** Vista principal de resumen del pueblo, bienvenida diaria, progreso y respaldo local. */
+function obtenerIniciales(nombre: string): string {
+  const partes = nombre.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return '?';
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return `${partes[0][0]}${partes[1][0]}`.toUpperCase();
+}
+
+interface PropiedadesAvatarBarra {
+  nombre: string;
+  sprite?: string;
+  expresion: string;
+}
+
+function AvatarPersonajeBarra({
+  nombre,
+  sprite,
+  expresion,
+}: PropiedadesAvatarBarra) {
+  const candidatos = resolverCandidatosSprite(sprite, expresion);
+  const claveCandidatos = candidatos.join('|');
+  const [estadoFallo, setEstadoFallo] = useState<{
+    clave: string;
+    indice: number;
+  }>({ clave: claveCandidatos, indice: 0 });
+
+  const indiceActual =
+    estadoFallo.clave === claveCandidatos ? estadoFallo.indice : 0;
+  const rutaActual = candidatos[indiceActual] ?? null;
+
+  return (
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-borde bg-superficie text-xs font-bold text-texto sm:h-10 sm:w-10">
+      {rutaActual ? (
+        <img
+          src={rutaActual}
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full object-cover object-top"
+          onError={() =>
+            setEstadoFallo({
+              clave: claveCandidatos,
+              indice: indiceActual + 1,
+            })
+          }
+        />
+      ) : (
+        <span aria-hidden="true">{obtenerIniciales(nombre)}</span>
+      )}
+    </span>
+  );
+}
+
+/** Vista inmersiva del pueblo sobre escena panorámica con HUD flotante y navegación directa. */
 export function VistaPueblo() {
   const biblioteca = useLiveQuery(() => db.edificios.get('biblioteca'));
   const personajes = useLiveQuery(() => db.personajes.toArray());
   const recursos = useLiveQuery(() => db.recursos.get('principal'));
   const estadoJugador = useLiveQuery(() => db.estadoJugador.get('principal'));
   const misiones = useLiveQuery(() => db.misiones.toArray());
+  const expedicionActiva = useLiveQuery(() =>
+    db.expediciones.where('estado').equals('activa').first(),
+  );
+
+  const ahoraMs = useRelojReal(Boolean(expedicionActiva));
   const { mostrarAviso } = useAvisos();
 
-  const [mensajeEstado, setMensajeEstado] = useState<string | null>(null);
-  const [errorRespaldo, setErrorRespaldo] = useState<string | null>(null);
-  const [respaldoPendiente, setRespaldoPendiente] = useState<{
-    respaldo: Respaldo;
-    nombreArchivo: string;
-  } | null>(null);
-  const [procesandoRespaldo, setProcesandoRespaldo] = useState(false);
-  const refInputArchivo = useRef<HTMLInputElement>(null);
+  const refScroller = useRef<HTMLDivElement>(null);
+  const [fondoFallido, setFondoFallido] = useState(false);
+  const [dialogoAbierto, setDialogoAbierto] = useState(false);
+  const [notificacionesAbiertas, setNotificacionesAbiertas] = useState(false);
+  const [permisoNotificacion, setPermisoNotificacion] =
+    useState<EstadoPermisoNotificacion>(() =>
+      obtenerEstadoPermisoNotificacion(),
+    );
+  const [avisoPermiso, setAvisoPermiso] = useState<string | null>(null);
 
   const hoyISO = obtenerFechaLocalISO();
 
@@ -156,11 +182,26 @@ export function VistaPueblo() {
     estadoJugador === undefined ||
     misiones === undefined;
 
+  useEffect(() => {
+    if (cargando) {
+      return;
+    }
+    const idCuadro = window.requestAnimationFrame(() => {
+      const el = refScroller.current;
+      if (!el) {
+        return;
+      }
+      el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2);
+    });
+    return () => window.cancelAnimationFrame(idCuadro);
+  }, [cargando]);
+
   const definicionBiblioteca = edificiosContenido.find(
     (edificio) => edificio.id === 'biblioteca',
   );
   const estadoActual = biblioteca?.estadoVisual ?? 'danada';
   const infoEstado = definicionBiblioteca?.estados[estadoActual];
+  const etapaBiblioteca = ETAPA_BIBLIOTECA[estadoActual] ?? '1/3';
 
   const progresoBiblioteca = useMemo(
     () =>
@@ -176,6 +217,14 @@ export function VistaPueblo() {
     [personajes],
   );
 
+  const personajesEnBarra = useMemo(() => {
+    if (!expedicionActiva) {
+      return personajesOrdenados;
+    }
+    const idsEnExpedicion = new Set(expedicionActiva.personajesIds);
+    return personajesOrdenados.filter((pj) => idsEnExpedicion.has(pj.id));
+  }, [expedicionActiva, personajesOrdenados]);
+
   const lineasBienvenida = useMemo<LineaDialogo[]>(() => {
     return dialogos.bienvenida.map((linea) => {
       const def = personajesContenido.find(
@@ -189,8 +238,6 @@ export function VistaPueblo() {
       };
     });
   }, []);
-
-  const etapaBiblioteca = ETAPA_BIBLIOTECA[estadoActual] ?? '1/3';
 
   const mostrarBienvenidaDiaria =
     estadoJugador !== undefined &&
@@ -274,243 +321,426 @@ export function VistaPueblo() {
     return lista;
   }, [estadoJugador?.eventosVistosIds, estadoActual, personajesOrdenados]);
 
+  const tiemposActiva = expedicionActiva
+    ? calcularTiemposExpedicion(
+        expedicionActiva.iniciadaEn,
+        expedicionActiva.duracionPlanificadaMs,
+        ahoraMs,
+      )
+    : null;
+
+  const textoRelojActiva = tiemposActiva
+    ? tiemposActiva.finalizada
+      ? '¡Expedición lista!'
+      : formatearDuracion(tiemposActiva.restanteMs, 'restante')
+    : '';
+
   async function manejarPlanificarMisiones() {
-    try {
-      await registrarBienvenidaDiaria(hoyISO);
-      mostrarAviso({
-        titulo: 'Bienvenida registrada',
-        detalle: '¡Éxitos planificando tus misiones de hoy!',
-        tono: 'info',
-      });
-      window.location.hash = '#/misiones';
-    } catch (error) {
-      mostrarAviso({
-        titulo: 'Error al registrar bienvenida',
-        detalle:
-          error instanceof Error
-            ? error.message
-            : 'No se pudo guardar la bienvenida diaria.',
-        tono: 'error',
-      });
-    }
+    setDialogoAbierto(false);
+    await registrarBienvenidaDiaria(hoyISO);
+    mostrarAviso({
+      titulo: 'Bienvenida registrada',
+      detalle: '¡Éxitos planificando tus misiones de hoy!',
+      tono: 'info',
+    });
+    window.location.hash = '#/misiones';
   }
 
   async function manejarContinuarEnPueblo() {
-    try {
-      await registrarBienvenidaDiaria(hoyISO);
-      const mensaje = 'Bienvenida diaria registrada. ¡Buen enfoque hoy!';
-      setMensajeEstado(mensaje);
-      mostrarAviso({
-        titulo: '¡Buen comienzo!',
-        detalle: mensaje,
-        tono: 'info',
-      });
-    } catch (error) {
-      mostrarAviso({
-        titulo: 'Error al registrar bienvenida',
-        detalle:
-          error instanceof Error
-            ? error.message
-            : 'No se pudo guardar la bienvenida diaria.',
-        tono: 'error',
-      });
-    }
+    setDialogoAbierto(false);
+    await registrarBienvenidaDiaria(hoyISO);
+    mostrarAviso({
+      titulo: '¡Buen comienzo!',
+      detalle: 'Bienvenida diaria registrada. ¡Buen enfoque hoy!',
+      tono: 'info',
+    });
   }
 
   async function manejarDescartarAvisos() {
-    try {
-      await marcarEventosVistos(avisosPendientes.map((aviso) => aviso.id));
-      const mensaje = 'Avisos marcados como leídos.';
-      setMensajeEstado(mensaje);
-      mostrarAviso({
-        titulo: 'Progreso actualizado',
-        detalle: mensaje,
-        tono: 'info',
-      });
-    } catch (error) {
-      mostrarAviso({
-        titulo: 'Error al actualizar avisos',
-        detalle:
-          error instanceof Error
-            ? error.message
-            : 'No se pudieron marcar los avisos como vistos.',
-        tono: 'error',
-      });
-    }
+    setNotificacionesAbiertas(false);
+    await marcarEventosVistos(avisosPendientes.map((aviso) => aviso.id));
+    mostrarAviso({
+      titulo: 'Progreso actualizado',
+      detalle: 'Avisos marcados como leídos.',
+      tono: 'info',
+    });
   }
 
-  async function manejarExportarRespaldo() {
-    setErrorRespaldo(null);
-    setMensajeEstado(null);
-    setProcesandoRespaldo(true);
-    try {
-      await descargarRespaldo();
-      const mensaje = 'Respaldo JSON exportado correctamente.';
-      setMensajeEstado(mensaje);
-      mostrarAviso({
-        titulo: 'Respaldo exportado',
-        detalle: mensaje,
-        tono: 'exito',
-      });
-    } catch (error) {
-      const mensaje =
-        error instanceof Error
-          ? error.message
-          : 'No se pudo exportar el respaldo JSON.';
-      setErrorRespaldo(mensaje);
-      mostrarAviso({
-        titulo: 'Error al exportar',
-        detalle: mensaje,
-        tono: 'alerta',
-      });
-    } finally {
-      setProcesandoRespaldo(false);
-    }
-  }
-
-  async function manejarSeleccionArchivo(
-    evento: ChangeEvent<HTMLInputElement>,
-  ) {
-    const archivo = evento.target.files?.[0];
-    if (!archivo) {
-      return;
-    }
-
-    setErrorRespaldo(null);
-    setMensajeEstado(null);
-
-    try {
-      const respaldo = await leerArchivoRespaldo(archivo);
-      setRespaldoPendiente({ respaldo, nombreArchivo: archivo.name });
-    } catch (error) {
-      setErrorRespaldo(
-        error instanceof Error
-          ? error.message
-          : 'El archivo seleccionado no es un respaldo válido.',
+  async function manejarSolicitarPermisoNotificacion() {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setPermisoNotificacion('no_disponible');
+      setAvisoPermiso(
+        'Este navegador no admite notificaciones de escritorio.',
       );
-      if (refInputArchivo.current) {
-        refInputArchivo.current.value = '';
-      }
-    }
-  }
-
-  function cancelarImportacion() {
-    setRespaldoPendiente(null);
-    if (refInputArchivo.current) {
-      refInputArchivo.current.value = '';
-    }
-  }
-
-  async function confirmarImportacion() {
-    if (!respaldoPendiente) {
       return;
     }
-    const { respaldo, nombreArchivo } = respaldoPendiente;
-    setProcesandoRespaldo(true);
-    setErrorRespaldo(null);
+
     try {
-      await importarRespaldo(respaldo);
-      await inicializarBaseDatos();
-      setRespaldoPendiente(null);
-      if (refInputArchivo.current) {
-        refInputArchivo.current.value = '';
-      }
-      const mensaje = `Respaldo "${nombreArchivo}" importado correctamente.`;
-      setMensajeEstado(mensaje);
-      mostrarAviso({
-        titulo: 'Respaldo importado',
-        detalle: mensaje,
-        tono: 'exito',
-      });
-    } catch (error) {
-      setRespaldoPendiente(null);
-      const mensaje =
-        error instanceof Error
-          ? error.message
-          : 'No se pudo importar el respaldo seleccionado.';
-      setErrorRespaldo(mensaje);
-      mostrarAviso({
-        titulo: 'Error al importar',
-        detalle: mensaje,
-        tono: 'alerta',
-      });
-    } finally {
-      setProcesandoRespaldo(false);
+      await Notification.requestPermission();
+      const nuevoEstado = obtenerEstadoPermisoNotificacion();
+      setPermisoNotificacion(nuevoEstado);
+      setAvisoPermiso(`Estado actualizado: ${ETIQUETAS_PERMISO[nuevoEstado]}.`);
+    } catch {
+      setAvisoPermiso('No se pudo solicitar el permiso de notificaciones.');
     }
   }
 
   return (
-    <section className="space-y-6">
-      <EncabezadoVista
-        titulo="Pueblo — Resumen"
-        descripcion="Estado general de tus recursos, la biblioteca, tu equipo y el respaldo local."
-      />
-
-      {mensajeEstado ? (
-        <div
-          role="status"
-          className="rounded-xl border border-restauracion/40 bg-superficie p-4 text-sm font-medium text-texto"
-        >
-          {mensajeEstado}
-        </div>
-      ) : null}
+    <section
+      aria-label="Pueblo"
+      className="relative h-full w-full overflow-hidden select-none"
+    >
+      <h1 className="sr-only">Pueblo</h1>
 
       {cargando ? (
-        <Tarjeta>
-          <p className="text-sm text-texto-secundario" role="status">
-            Cargando…
+        <div className="flex h-full w-full items-center justify-center bg-superficie-alt p-4">
+          <p className="text-sm font-medium text-texto-secundario" role="status">
+            Cargando el pueblo…
           </p>
-        </Tarjeta>
+        </div>
       ) : (
         <>
-          {mostrarBienvenidaDiaria && lineasBienvenida.length > 0 ? (
-            <Tarjeta className="space-y-4 border-acento bg-superficie-alt">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold text-texto">
-                  Saludo diario del pueblo
-                </h2>
-                <Insignia tono="acento">Primera sesión de hoy</Insignia>
+          <div
+            ref={refScroller}
+            className="pueblo-scroller h-full w-full overflow-x-auto overflow-y-hidden"
+          >
+            <div className="pueblo-lienzo">
+              {!fondoFallido ? (
+                <img
+                  src="/assets/fondos/pueblo_principal.webp"
+                  alt="Vista panorámica del pueblo"
+                  className="h-full w-full object-cover"
+                  onError={() => setFondoFallido(true)}
+                />
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-superficie-alt p-6 text-center">
+                  <ImageOff
+                    className="h-8 w-8 text-texto-secundario"
+                    aria-hidden="true"
+                  />
+                  <p className="text-base font-semibold text-texto">Pueblo</p>
+                  <p className="text-sm text-texto-secundario">
+                    No se pudo cargar la ilustración panorámica del pueblo.
+                  </p>
+                </div>
+              )}
+
+              <a
+                href="#/misiones"
+                style={{ left: '32%', top: '74%' }}
+                className={CLASE_HOTSPOT}
+              >
+                <ListTodo
+                  className="h-4 w-4 shrink-0 text-acento"
+                  aria-hidden="true"
+                />
+                <span>Misiones</span>
+              </a>
+
+              <a
+                href="#/aventureros"
+                style={{ left: '14%', top: '54%' }}
+                className={CLASE_HOTSPOT}
+              >
+                <Users
+                  className="h-4 w-4 shrink-0 text-acento"
+                  aria-hidden="true"
+                />
+                <span>Aventureros</span>
+              </a>
+
+              <a
+                href="#/biblioteca"
+                style={{ left: '81%', top: '53%' }}
+                className={CLASE_HOTSPOT}
+              >
+                <BookOpen
+                  className="h-4 w-4 shrink-0 text-restauracion"
+                  aria-hidden="true"
+                />
+                <span>Biblioteca</span>
+                <span className="rounded bg-superficie-alt px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-texto-secundario">
+                  {etapaBiblioteca}
+                </span>
+              </a>
+
+              <a
+                href="#/expedicion"
+                style={{ left: '50%', top: '41%' }}
+                className={CLASE_HOTSPOT}
+              >
+                <Compass
+                  className="h-4 w-4 shrink-0 text-xp"
+                  aria-hidden="true"
+                />
+                <span>Expedición</span>
+              </a>
+            </div>
+          </div>
+
+          <header className="pointer-events-none absolute inset-x-0 top-0 z-20 px-2 pt-2 sm:px-4 sm:pt-3">
+            <div className="mx-auto grid max-w-4xl grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2.5">
+              <div className="pointer-events-auto flex items-center gap-2 rounded-xl border border-borde/80 bg-superficie/80 px-2.5 py-1.5 backdrop-blur-md sm:px-3 sm:py-2">
+                <Coins
+                  className="h-4 w-4 shrink-0 text-acento"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 leading-tight">
+                  <p className="truncate text-[11px] font-medium text-texto-secundario">
+                    Monedas
+                  </p>
+                  <p className="text-sm font-bold tabular-nums text-texto sm:text-base">
+                    {recursos?.monedas ?? 0}
+                  </p>
+                </div>
               </div>
-              <CajaDialogo
-                lineas={lineasBienvenida}
-                tituloResumen="Saludo diario del pueblo"
-                onFinalizar={() => void manejarContinuarEnPueblo()}
-              />
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => void manejarPlanificarMisiones()}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-acento px-4 py-2 text-sm font-semibold text-acento-texto hover:opacity-90"
-                >
-                  <ListTodo className="h-4 w-4" aria-hidden="true" />
-                  Planificar misiones
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void manejarContinuarEnPueblo()}
-                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-borde bg-superficie px-4 py-2 text-sm font-medium text-texto hover:border-acento"
-                >
-                  Continuar en el pueblo
-                </button>
+
+              <div className="pointer-events-auto flex items-center gap-2 rounded-xl border border-borde/80 bg-superficie/80 px-2.5 py-1.5 backdrop-blur-md sm:px-3 sm:py-2">
+                <Package
+                  className="h-4 w-4 shrink-0 text-texto-secundario"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 leading-tight">
+                  <p className="truncate text-[11px] font-medium text-texto-secundario">
+                    Materiales
+                  </p>
+                  <p className="text-sm font-bold tabular-nums text-texto sm:text-base">
+                    {recursos?.materiales ?? 0}
+                  </p>
+                </div>
               </div>
-            </Tarjeta>
+
+              <div className="pointer-events-auto flex items-center gap-2 rounded-xl border border-borde/80 bg-superficie/80 px-2.5 py-1.5 backdrop-blur-md sm:px-3 sm:py-2">
+                <ListTodo
+                  className="h-4 w-4 shrink-0 text-xp"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 leading-tight">
+                  <p className="truncate text-[11px] font-medium text-texto-secundario">
+                    Misiones de hoy
+                  </p>
+                  <p className="text-sm font-bold tabular-nums text-texto sm:text-base">
+                    {resumenMisionesHoy.completadas} /{' '}
+                    {resumenMisionesHoy.completadas +
+                      resumenMisionesHoy.pendientes}
+                  </p>
+                </div>
+              </div>
+
+              <div className="pointer-events-auto flex items-center gap-2 rounded-xl border border-borde/80 bg-superficie/80 px-2.5 py-1.5 backdrop-blur-md sm:px-3 sm:py-2">
+                <BookOpen
+                  className="h-4 w-4 shrink-0 text-restauracion"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 leading-tight">
+                  <p className="truncate text-[11px] font-medium text-texto-secundario">
+                    Biblioteca ({etapaBiblioteca})
+                  </p>
+                  <p className="text-sm font-bold tabular-nums text-texto sm:text-base">
+                    {progresoBiblioteca.porcentajeProgreso}%
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {expedicionActiva && tiemposActiva ? (
+              <div className="mt-2 flex justify-center">
+                <a
+                  href="#/expedicion"
+                  className="pointer-events-auto inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border border-acento bg-superficie/92 px-3.5 py-1.5 text-xs font-semibold text-texto shadow-md backdrop-blur-md transition-colors hover:bg-superficie sm:text-sm"
+                >
+                  <Compass
+                    className="h-4 w-4 shrink-0 text-acento"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">
+                    En expedición: {expedicionActiva.actividad} ·{' '}
+                    <span className="tabular-nums text-acento">
+                      {textoRelojActiva}
+                    </span>
+                  </span>
+                </a>
+              </div>
+            ) : null}
+          </header>
+
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-end gap-2 px-2 pb-2 sm:px-4 sm:pb-3">
+            <div className="pointer-events-auto flex items-center gap-2">
+              <button
+                type="button"
+                aria-label="Abrir diálogos del pueblo"
+                onClick={() => setDialogoAbierto(true)}
+                className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-borde bg-superficie/85 text-texto shadow-md backdrop-blur-md transition-colors hover:border-acento hover:bg-superficie sm:h-12 sm:w-12"
+              >
+                <MessageSquare className="h-5 w-5" aria-hidden="true" />
+                {mostrarBienvenidaDiaria ? (
+                  <span
+                    aria-label="Nuevo saludo disponible"
+                    className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-acento ring-2 ring-superficie"
+                  />
+                ) : null}
+              </button>
+
+              <button
+                type="button"
+                aria-label="Abrir notificaciones"
+                onClick={() => setNotificacionesAbiertas(true)}
+                className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-borde bg-superficie/85 text-texto shadow-md backdrop-blur-md transition-colors hover:border-acento hover:bg-superficie sm:h-12 sm:w-12"
+              >
+                <Bell className="h-5 w-5" aria-hidden="true" />
+                {avisosPendientes.length > 0 ? (
+                  <span className="absolute -top-1 -right-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-vinculo px-1 text-[11px] font-bold tabular-nums text-acento-texto ring-2 ring-superficie">
+                    {avisosPendientes.length}
+                  </span>
+                ) : null}
+              </button>
+            </div>
+
+            <nav
+              aria-label="Equipo en el pueblo"
+              className="pointer-events-auto mx-auto w-full max-w-xl rounded-2xl border border-borde bg-superficie px-2 py-1.5 shadow-lg sm:px-3 sm:py-2"
+            >
+              {expedicionActiva ? (
+                <p className="mb-1 text-center text-[11px] font-semibold uppercase tracking-wide text-acento">
+                  En expedición
+                </p>
+              ) : null}
+              <ul
+                className={[
+                  'grid gap-1.5 sm:gap-2',
+                  personajesEnBarra.length === 1
+                    ? 'grid-cols-1'
+                    : personajesEnBarra.length === 2
+                      ? 'grid-cols-2'
+                      : 'grid-cols-3',
+                ].join(' ')}
+              >
+                {personajesEnBarra.map((pj) => {
+                  const sprite = personajesContenido.find(
+                    (def) => def.id === pj.id,
+                  )?.sprite;
+                  const progresoVinculo = obtenerProgresoVinculo(
+                    pj.puntosVinculo,
+                  );
+
+                  return (
+                    <li key={pj.id} className="min-w-0">
+                      <a
+                        href="#/aventureros"
+                        className="flex min-h-11 items-center gap-2 rounded-xl border border-borde bg-superficie-alt px-2 py-1.5 text-texto transition-colors hover:border-acento"
+                      >
+                        <AvatarPersonajeBarra
+                          nombre={pj.nombre}
+                          sprite={sprite}
+                          expresion={obtenerExpresionPersonaje(pj)}
+                        />
+                        <div className="min-w-0 leading-tight">
+                          <p className="truncate text-xs font-semibold text-texto sm:text-sm">
+                            {pj.nombre}
+                          </p>
+                          <p className="truncate text-[11px] tabular-nums text-texto-secundario">
+                            Nv. {pj.nivel} · Vínc. {progresoVinculo.nivelVinculo}
+                          </p>
+                        </div>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+          </div>
+        </>
+      )}
+
+      <DialogoModal
+        abierto={dialogoAbierto}
+        titulo="Diálogos del pueblo"
+        descripcion={
+          mostrarBienvenidaDiaria
+            ? 'Primera sesión de hoy: saludá a tu equipo antes de empezar.'
+            : 'Volvé a leer la bienvenida de tu equipo cuando quieras.'
+        }
+        onCerrar={() => setDialogoAbierto(false)}
+      >
+        <div className="space-y-4">
+          {lineasBienvenida.length > 0 ? (
+            <CajaDialogo
+              lineas={lineasBienvenida}
+              tituloResumen="Saludo diario del pueblo"
+              onFinalizar={
+                mostrarBienvenidaDiaria
+                  ? () => void manejarContinuarEnPueblo()
+                  : undefined
+              }
+            />
           ) : null}
 
-          {avisosPendientes.length > 0 ? (
-            <Tarjeta className="space-y-3 border-xp/50">
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => void manejarPlanificarMisiones()}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-acento px-4 py-2 text-sm font-semibold text-acento-texto hover:opacity-90"
+            >
+              <ListTodo className="h-4 w-4" aria-hidden="true" />
+              Planificar misiones
+            </button>
+            <button
+              type="button"
+              onClick={() => void manejarContinuarEnPueblo()}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-borde bg-superficie-alt px-4 py-2 text-sm font-medium text-texto hover:border-acento"
+            >
+              Continuar en el pueblo
+            </button>
+          </div>
+        </div>
+      </DialogoModal>
+
+      <DialogoModal
+        abierto={notificacionesAbiertas}
+        titulo="Notificaciones"
+        descripcion={`Biblioteca: ${infoEstado?.etiqueta ?? estadoActual} (${etapaBiblioteca})`}
+        onCerrar={() => setNotificacionesAbiertas(false)}
+      >
+        <div className="space-y-4">
+          {expedicionActiva && tiemposActiva ? (
+            <div className="space-y-2 rounded-xl border border-acento bg-superficie-alt p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="inline-flex items-center gap-2 text-base font-semibold text-texto">
-                  <Sparkles className="h-4 w-4 text-acento" aria-hidden="true" />
-                  Novedades de tu progreso
-                </h2>
+                <p className="text-sm font-semibold text-texto">
+                  Expedición en curso
+                </p>
+                <Insignia tono="acento">{textoRelojActiva}</Insignia>
+              </div>
+              <p className="text-sm text-texto-secundario">
+                {expedicionActiva.actividad}
+              </p>
+              <a
+                href="#/expedicion"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-acento bg-superficie px-3.5 text-sm font-medium text-acento hover:opacity-90"
+              >
+                <Compass className="h-4 w-4" aria-hidden="true" />
+                Ver expedición
+              </a>
+            </div>
+          ) : null}
+
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-texto">
+                <Sparkles className="h-4 w-4 text-acento" aria-hidden="true" />
+                Novedades de tu progreso
+              </h3>
+              {avisosPendientes.length > 0 ? (
                 <button
                   type="button"
                   onClick={() => void manejarDescartarAvisos()}
-                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-borde bg-superficie-alt px-3 py-1.5 text-sm font-medium text-texto hover:border-acento"
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-borde bg-superficie-alt px-3 text-sm font-medium text-texto hover:border-acento"
                 >
                   Marcar como visto
                 </button>
-              </div>
+              ) : null}
+            </div>
+
+            {avisosPendientes.length > 0 ? (
               <ul className="space-y-2 text-sm">
                 {avisosPendientes.map((aviso) => (
                   <li
@@ -522,239 +752,34 @@ export function VistaPueblo() {
                   </li>
                 ))}
               </ul>
-            </Tarjeta>
-          ) : null}
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <IndicadorRecurso
-              tipo="monedas"
-              etiqueta="Monedas"
-              valor={recursos?.monedas ?? 0}
-            />
-            <IndicadorRecurso
-              tipo="materiales"
-              etiqueta="Materiales"
-              valor={recursos?.materiales ?? 0}
-            />
-            <IndicadorRecurso
-              tipo="xp"
-              etiqueta="Misiones de hoy"
-              valor={`${resumenMisionesHoy.completadas} / ${resumenMisionesHoy.completadas + resumenMisionesHoy.pendientes}`}
-              subtexto={
-                (resumenMisionesHoy.pendientes === 1
-                  ? '1 pendiente'
-                  : `${resumenMisionesHoy.pendientes} pendientes`) +
-                (resumenMisionesHoy.pospuestas > 0
-                  ? ` · ${resumenMisionesHoy.pospuestas} pospuesta(s)`
-                  : '')
-              }
-            />
-            <IndicadorRecurso
-              tipo="restauracion"
-              etiqueta="Biblioteca"
-              valor={progresoBiblioteca.porcentajeProgreso}
-              sufijo="%"
-              subtexto={`${infoEstado?.etiqueta ?? estadoActual} (${etapaBiblioteca})`}
-            />
+            ) : (
+              <p className="rounded-lg border border-borde bg-superficie-alt p-3 text-sm text-texto-secundario">
+                No tenés novedades pendientes por revisar.
+              </p>
+            )}
           </div>
 
-          <ContenedorEscena
-            titulo="Pueblo"
-            estadoTexto={`Biblioteca: ${infoEstado?.etiqueta ?? estadoActual}`}
-            fondo="pueblo_principal.webp"
-            etapa={etapaBiblioteca}
-            zonasInteractivas={ZONAS_PUEBLO}
-          />
-
-          <Tarjeta className="space-y-3">
-            <h2 className="text-base font-semibold text-texto">
-              Accesos rápidos
-            </h2>
-            <div className="flex flex-wrap gap-3">
-              <a
-                href="#/misiones"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-borde bg-superficie-alt px-4 py-2 text-sm font-medium text-texto hover:border-acento"
-              >
-                <ListTodo className="h-4 w-4" aria-hidden="true" />
-                Ir a Misiones
-              </a>
-              <a
-                href="#/expedicion"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-borde bg-superficie-alt px-4 py-2 text-sm font-medium text-texto hover:border-acento"
-              >
-                <Timer className="h-4 w-4" aria-hidden="true" />
-                Iniciar expedición
-              </a>
-              <a
-                href="#/biblioteca"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-borde bg-superficie-alt px-4 py-2 text-sm font-medium text-texto hover:border-acento"
-              >
-                <BookOpen className="h-4 w-4" aria-hidden="true" />
-                Abrir Biblioteca
-              </a>
-              <a
-                href="#/aventureros"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-borde bg-superficie-alt px-4 py-2 text-sm font-medium text-texto hover:border-acento"
-              >
-                <Users className="h-4 w-4" aria-hidden="true" />
-                Ver Aventureros
-              </a>
-            </div>
-          </Tarjeta>
-
-          {!mostrarBienvenidaDiaria && lineasBienvenida.length > 0 ? (
-            <details className="rounded-xl border border-borde bg-superficie p-4">
-              <summary className="min-h-11 cursor-pointer content-center text-sm font-medium text-texto">
-                Ver saludo diario del pueblo
-              </summary>
-              <div className="mt-3">
-                <CajaDialogo
-                  lineas={lineasBienvenida}
-                  tituloResumen="Guion de bienvenida del pueblo"
-                />
-              </div>
-            </details>
-          ) : null}
-
-          <div className="space-y-3">
-            <h2 className="text-lg font-semibold text-texto">Aventureros</h2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {personajesOrdenados.map((pj) => {
-                const sprite = personajesContenido.find(
-                  (def) => def.id === pj.id,
-                )?.sprite;
-                const xpSiguiente = calcularXpRequeridaNivel(pj.nivel);
-                const progresoVinculo = obtenerProgresoVinculo(
-                  pj.puntosVinculo,
-                );
-
-                return (
-                  <ContenedorPersonaje
-                    key={pj.id}
-                    nombre={pj.nombre}
-                    rol={ETIQUETAS_ROL[pj.rol] ?? pj.rol}
-                    sprite={sprite}
-                    expresion={obtenerExpresionPersonaje(pj)}
-                  >
-                    <div className="flex flex-wrap gap-2">
-                      <Insignia tono="xp">Nivel {pj.nivel}</Insignia>
-                      <Insignia tono="vinculo">
-                        Vínculo {progresoVinculo.nivelVinculo}
-                      </Insignia>
-                    </div>
-                    <BarraProgreso
-                      etiqueta="XP"
-                      valor={pj.xp}
-                      maximo={xpSiguiente}
-                      variante="xp"
-                    />
-                    <BarraProgreso
-                      etiqueta="Vínculo"
-                      valor={progresoVinculo.puntosEnNivelActual}
-                      maximo={progresoVinculo.puntosPorNivel}
-                      variante="vinculo"
-                      detalle={`${progresoVinculo.puntosEnNivelActual} / ${progresoVinculo.puntosPorNivel}`}
-                    />
-                  </ContenedorPersonaje>
-                );
-              })}
-            </div>
-          </div>
-
-          <Tarjeta className="space-y-4">
-            <div className="space-y-1">
-              <h2 className="text-lg font-semibold text-texto">
-                Respaldo local JSON
-              </h2>
-              <p className="text-sm text-texto-secundario">
-                Tus datos se guardan únicamente en este navegador. Exportá una
-                copia periódica o importá un respaldo previo para restaurar tu
-                progreso.
-              </p>
-            </div>
-
-            {errorRespaldo ? (
-              <p
-                role="alert"
-                className="rounded-lg border border-vinculo/50 bg-superficie-alt p-3 text-sm font-medium text-texto"
-              >
-                {errorRespaldo}
-              </p>
-            ) : null}
-
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="space-y-2 border-t border-borde pt-3">
+            <h3 className="text-sm font-semibold text-texto">
+              Notificaciones del navegador
+            </h3>
+            <p className="text-xs text-texto-secundario">
+              Estado actual: {ETIQUETAS_PERMISO[permisoNotificacion]}.
+            </p>
+            {permisoNotificacion === 'sin_configurar' ? (
               <button
                 type="button"
-                disabled={procesandoRespaldo}
-                onClick={() => void manejarExportarRespaldo()}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-acento px-4 py-2 text-sm font-semibold text-acento-texto hover:opacity-90 disabled:opacity-60"
+                onClick={() => void manejarSolicitarPermisoNotificacion()}
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-borde bg-superficie-alt px-3.5 text-sm font-medium text-texto hover:border-acento"
               >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                Exportar respaldo JSON
+                Permitir avisos de fin de expedición
               </button>
-
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="input-importar-respaldo"
-                  className="text-sm font-medium text-texto"
-                >
-                  Importar respaldo JSON
-                </label>
-                <div className="flex items-center gap-2">
-                  <Upload
-                    className="h-4 w-4 shrink-0 text-texto-secundario"
-                    aria-hidden="true"
-                  />
-                  <input
-                    ref={refInputArchivo}
-                    id="input-importar-respaldo"
-                    type="file"
-                    accept="application/json,.json"
-                    disabled={procesandoRespaldo}
-                    onChange={(evento) => void manejarSeleccionArchivo(evento)}
-                    className="min-h-11 max-w-full rounded-lg border border-borde bg-superficie-alt px-3 py-2 text-base text-texto file:mr-3 file:rounded-md file:border-0 file:bg-superficie file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-texto"
-                  />
-                </div>
-              </div>
-            </div>
-          </Tarjeta>
-        </>
-      )}
-
-      <DialogoModal
-        abierto={respaldoPendiente !== null}
-        titulo="Confirmar importación de respaldo"
-        descripcion="Esta acción reemplazará todos los datos guardados actualmente en este navegador."
-        onCerrar={cancelarImportacion}
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-texto">
-            Archivo seleccionado:{' '}
-            <strong className="font-semibold">
-              {respaldoPendiente?.nombreArchivo}
-            </strong>
-          </p>
-          <p className="text-sm text-texto-secundario">
-            Si deseás conservar tu progreso actual, cancelá y exportá primero un
-            respaldo JSON.
-          </p>
-          <div className="flex flex-wrap justify-end gap-3 pt-2">
-            <button
-              type="button"
-              autoFocus
-              onClick={cancelarImportacion}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-borde bg-superficie-alt px-4 py-2 text-sm font-medium text-texto hover:border-acento"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={procesandoRespaldo}
-              onClick={() => void confirmarImportacion()}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-vinculo px-4 py-2 text-sm font-semibold text-acento-texto hover:opacity-90 disabled:opacity-60"
-            >
-              Reemplazar datos
-            </button>
+            ) : null}
+            {avisoPermiso ? (
+              <p role="status" className="text-xs font-medium text-texto">
+                {avisoPermiso}
+              </p>
+            ) : null}
           </div>
         </div>
       </DialogoModal>
