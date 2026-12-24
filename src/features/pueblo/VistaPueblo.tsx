@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Bell,
   BookOpen,
+  Clapperboard,
   Coins,
   Compass,
   ImageOff,
@@ -31,6 +32,7 @@ import {
   CajaDialogo,
   type LineaDialogo,
 } from '../../ui/contenedores/CajaDialogo';
+import { useCinematica } from '../../ui/contenedores/contextoCinematica';
 import { resolverCandidatosSprite } from '../../ui/contenedores/resolucionAssets';
 import {
   calcularTiemposExpedicion,
@@ -162,6 +164,7 @@ export function VistaPueblo() {
 
   const ahoraMs = useRelojReal(Boolean(expedicionActiva));
   const { mostrarAviso } = useAvisos();
+  const { reproducirCinematica } = useCinematica();
 
   const refScroller = useRef<HTMLDivElement>(null);
   const [fondoFallido, setFondoFallido] = useState(false);
@@ -354,6 +357,18 @@ export function VistaPueblo() {
       detalle: 'Bienvenida diaria registrada. ¡Buen enfoque hoy!',
       tono: 'info',
     });
+  }
+
+  function manejarVerCinematicaDemo() {
+    setDialogoAbierto(false);
+    const iniciada = reproducirCinematica('intro-demo');
+    if (!iniciada) {
+      mostrarAviso({
+        titulo: 'Cinemática no disponible',
+        detalle: 'No se pudo iniciar la cinemática inicial en este momento.',
+        tono: 'alerta',
+      });
+    }
   }
 
   async function manejarDescartarAvisos() {
@@ -683,6 +698,14 @@ export function VistaPueblo() {
             >
               <ListTodo className="h-4 w-4" aria-hidden="true" />
               Planificar misiones
+            </button>
+            <button
+              type="button"
+              onClick={manejarVerCinematicaDemo}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-borde bg-superficie-alt px-4 py-2 text-sm font-medium text-texto hover:border-acento"
+            >
+              <Clapperboard className="h-4 w-4 shrink-0 text-acento" aria-hidden="true" />
+              Ver cinemática inicial (demo)
             </button>
             <button
               type="button"

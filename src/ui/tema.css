@@ -24,6 +24,12 @@
   --radio-tarjeta: 0.75rem;
   --radio-control: 0.5rem;
   --barra-movil-alto: 4.25rem;
+  --cinematica-caja-fondo: rgb(15 23 42 / 0.88);
+  --cinematica-caja-borde: rgb(148 163 184 / 0.35);
+  --cinematica-placa-fondo: rgb(30 41 59 / 0.96);
+  --cinematica-texto: #f8fafc;
+  --cinematica-texto-secundario: #cbd5e1;
+  --cinematica-velo-fondo: rgb(2 6 23 / 0.92);
 
   scrollbar-color: var(--borde) var(--fondo-app);
 }
@@ -191,5 +197,60 @@
     width: 100%;
     height: auto;
     min-height: 100%;
+  }
+}
+
+/* Reproductor de cinemáticas a pantalla completa en capa superior nativa */
+dialog.cinematica-dialog {
+  opacity: 0;
+  transform: none;
+  transition: opacity 0.22s ease-out, overlay 0.22s ease-out, display 0.22s ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog.cinematica-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  width: 100dvw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--cinematica-texto);
+  opacity: 1;
+  transform: none;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+dialog.cinematica-dialog:modal {
+  transform: none;
+}
+
+dialog.cinematica-dialog::backdrop {
+  background-color: var(--cinematica-velo-fondo);
+  opacity: 0;
+  transition: opacity 0.22s ease-out, overlay 0.22s ease-out, display 0.22s ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog.cinematica-dialog[open]::backdrop {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.cinematica-dialog,
+  dialog.cinematica-dialog::backdrop {
+    transition-duration: 0.1s;
   }
 }

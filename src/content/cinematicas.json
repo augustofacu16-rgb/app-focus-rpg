@@ -1,0 +1,145 @@
+[
+  {
+    "id": "intro-demo",
+    "titulo": "Llegada al pueblo (Demo)",
+    "descripcion": "Escena de bienvenida para probar fondos, entradas de personajes, cambios de hablante y diálogo personalizado.",
+    "categoria": "demo",
+    "repetible": true,
+    "pasos": [
+      {
+        "id": "paso-1-llegada",
+        "fondo": "pueblo_principal.webp",
+        "transicionFondo": "fundido",
+        "hablanteId": null,
+        "texto": "La brisa de la mañana recorre la plaza del pueblo mientras das tus primeros pasos hacia un nuevo comienzo.",
+        "personajesEnPantalla": []
+      },
+      {
+        "id": "paso-2-bienvenida-guia",
+        "hablanteId": "guia",
+        "expresionHablante": "feliz",
+        "texto": "¡Qué alegría verte por aquí, {{nombreJugador}}! Llegaste justo a tiempo para empezar la jornada.",
+        "personajesEnPantalla": [
+          {
+            "personajeId": "guia",
+            "expresion": "feliz",
+            "posicion": "centro"
+          }
+        ]
+      },
+      {
+        "id": "paso-3-ritmo-misiones",
+        "hablanteId": "guia",
+        "expresionHablante": "neutral",
+        "texto": "Cada día en el pueblo sigue un ritmo tranquilo: organizás tus misiones diarias y avanzás paso a paso a tu propio tiempo.",
+        "personajesEnPantalla": [
+          {
+            "personajeId": "guia",
+            "expresion": "neutral",
+            "posicion": "centro"
+          }
+        ]
+      },
+      {
+        "id": "paso-4-entrada-aventurera",
+        "hablanteId": "aventurera",
+        "expresionHablante": "concentrada",
+        "texto": "Y cuando necesites enfoque profundo, podés salir de expedición conmigo. Cada minuto concentrado cuenta para todo el grupo.",
+        "personajesEnPantalla": [
+          {
+            "personajeId": "guia",
+            "expresion": "feliz",
+            "posicion": "izquierda"
+          },
+          {
+            "personajeId": "aventurera",
+            "expresion": "concentrada",
+            "posicion": "derecha"
+          }
+        ]
+      },
+      {
+        "id": "paso-5-respuesta-guia",
+        "hablanteId": "guia",
+        "expresionHablante": "feliz",
+        "texto": "Exacto. Entre misiones y expediciones vas ganando experiencia, recursos y fortaleciendo el vínculo con quienes habitamos el pueblo.",
+        "personajesEnPantalla": [
+          {
+            "personajeId": "guia",
+            "expresion": "feliz",
+            "posicion": "izquierda"
+          },
+          {
+            "personajeId": "aventurera",
+            "expresion": "concentrada",
+            "posicion": "derecha"
+          }
+        ]
+      },
+      {
+        "id": "paso-6-animo-aventurera",
+        "hablanteId": "aventurera",
+        "expresionHablante": "orgullosa",
+        "texto": "Confío en vos, {{nombreJugador}}. Con constancia vamos a transformar este lugar en un refugio increíble.",
+        "personajesEnPantalla": [
+          {
+            "personajeId": "guia",
+            "expresion": "feliz",
+            "posicion": "izquierda"
+          },
+          {
+            "personajeId": "aventurera",
+            "expresion": "orgullosa",
+            "posicion": "derecha"
+          }
+        ]
+      },
+      {
+        "id": "paso-7-visita-biblioteca",
+        "fondo": "biblioteca_danada.webp",
+        "transicionFondo": "fundido",
+        "hablanteId": null,
+        "texto": "A pocos pasos de la plaza se alza la antigua biblioteca, con sus estantes cubiertos de polvo y páginas esperando volver a ser leídas.",
+        "personajesEnPantalla": []
+      },
+      {
+        "id": "paso-8-bibliotecaria",
+        "hablanteId": "bibliotecaria",
+        "expresionHablante": "neutral",
+        "texto": "Bienvenido/a a la biblioteca, {{nombreJugador}}. Cada sesión de lectura y cada libro terminado ayudan a restaurar este espacio poco a poco.",
+        "personajesEnPantalla": [
+          {
+            "personajeId": "bibliotecaria",
+            "expresion": "neutral",
+            "posicion": "centro"
+          }
+        ]
+      },
+      {
+        "id": "paso-9-cierre-plaza",
+        "fondo": "pueblo_principal.webp",
+        "transicionFondo": "fundido",
+        "hablanteId": "guia",
+        "expresionHablante": "feliz",
+        "texto": "Todo está listo para vos, {{nombreJugador}}. Cuando quieras, elegí tu primera actividad y empecemos esta aventura.",
+        "personajesEnPantalla": [
+          {
+            "personajeId": "guia",
+            "expresion": "feliz",
+            "posicion": "izquierda"
+          },
+          {
+            "personajeId": "bibliotecaria",
+            "expresion": "neutral",
+            "posicion": "centro"
+          },
+          {
+            "personajeId": "aventurera",
+            "expresion": "feliz",
+            "posicion": "derecha"
+          }
+        ]
+      }
+    ]
+  }
+]
