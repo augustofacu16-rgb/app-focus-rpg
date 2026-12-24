@@ -36,20 +36,20 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 
 #### Subtareas
 
-- [ ] **`T-01.1` — Generalizar el modo de vista inmersiva en layout y CSS**
+- [x] **`T-01.1` — Generalizar el modo de vista inmersiva en layout y CSS**
   - **Archivos:** `src/ui/layout/MarcoPrincipal.tsx`, `src/ui/layout/navegacion.ts`, `src/ui/tema.css`, `src/features/pueblo/VistaPueblo.tsx`
   - **Detalle:**
     - Crear helper `esVistaInmersiva(vista: VistaActiva): boolean` en `src/ui/layout/navegacion.ts` que devuelva `true` para `'pueblo'` y `'biblioteca'` (con pruebas en `navegacion.test.ts`).
     - Reemplazar las comprobaciones `vistaActual === 'pueblo'` / `vistaActual !== 'pueblo'` en `MarcoPrincipal.tsx` (líneas 151 y 201) por `esVistaInmersiva(vistaActual)` para que `Biblioteca` ocupe `h-[calc(100dvh-var(--barra-movil-alto)-env(safe-area-inset-bottom,0px))] md:h-dvh` sin padding ni `max-w-5xl`.
     - Generalizar en `src/ui/tema.css` las utilidades `.pueblo-scroller` / `.pueblo-lienzo` (manteniendo alias o renombrando a `.escena-panoramica-scroller` y `.escena-panoramica-lienzo`) para compartir el comportamiento panorámico 16:9 con scroll horizontal centrado en móvil y encuadre completo en escritorio entre Pueblo y Biblioteca.
 
-- [ ] **`T-01.2` — Construir el lienzo panorámico dinámico de la Biblioteca**
+- [x] **`T-01.2` — Construir el lienzo panorámico dinámico de la Biblioteca**
   - **Archivos:** `src/features/biblioteca/VistaBiblioteca.tsx`, `src/features/biblioteca/portadas.ts`
   - **Detalle:**
     - Renderizar el fondo de toda la pestaña a partir de `obtenerInfoEstadoBiblioteca(resumen.estadoCalculado.estadoVisual).fondo` (`biblioteca_danada.webp`, `biblioteca_parcial.webp`, `biblioteca_restaurada.webp`) dentro del contenedor panorámico con centrado inicial vía `requestAnimationFrame` (idéntico al `useEffect` de `VistaPueblo.tsx` líneas 185–197).
     - Añadir transición suave (`motion` / `opacity`, respetando `useReducedMotion()`) cuando el estado visual cambia tras registrar o completar un libro, y un estado *fallback* limpio con `ImageOff` si la imagen falla al cargar.
 
-- [ ] **`T-01.3` — Diseñar el HUD flotante superior de restauración y vínculo**
+- [x] **`T-01.3` — Diseñar el HUD flotante superior de restauración y vínculo**
   - **Archivos:** `src/features/biblioteca/VistaBiblioteca.tsx`
   - **Detalle:**
     - Posicionar una cabecera flotante `pointer-events-none` superior (espejando `VistaPueblo.tsx` líneas 481–565) con tarjetas compactas `backdrop-blur-md`:
@@ -59,7 +59,7 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
       4. **Vínculo con la Bibliotecaria** (`Nv. X` + puntos en nivel actual).
     - Hacer clicable la tarjeta de estado (o añadir un botón discreto de información) para abrir un modal compacto con las barras completas de restauración, el próximo hito exacto (`minutosObjetivoSiguiente` o `librosObjetivoSiguiente`) y el recordatorio de privacidad local (`RNF-06`).
 
-- [ ] **`T-01.4` — Ubicar hotspots interactivos sobre el escenario de la Biblioteca**
+- [x] **`T-01.4` — Ubicar hotspots interactivos sobre el escenario de la Biblioteca**
   - **Archivos:** `src/features/biblioteca/VistaBiblioteca.tsx` (y opcionalmente coordenadas en `src/content/edificios.json` o constantes tipadas en `portadas.ts`)
   - **Detalle:**
     - Reutilizar el estilo interactivo de hotspots (`min-h-11`, `backdrop-blur`, foco visible, posicionamiento porcentual `left`/`top` sobre el lienzo 16:9):
@@ -67,7 +67,7 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
       2. **Apartado de lectura — Botón «Libros»:** ubicado en otra zona diferenciada del escenario (mostrando insignia con el conteo de libros cargados o en lectura); al hacer clic abre el nuevo modal de catálogo `ModalCatalogoLibros`.
     - Centralizar las coordenadas `%` de ambos hotspots en una configuración clara para poder recalibrarlas fácilmente si el cliente entrega una nueva ilustración de biblioteca.
 
-- [ ] **`T-01.5` — Crear el modal de catálogo «Libros» (`ModalCatalogoLibros.tsx`)**
+- [x] **`T-01.5` — Crear el modal de catálogo «Libros» (`ModalCatalogoLibros.tsx`)**
   - **Archivos:** `[NUEVO] src/features/biblioteca/ModalCatalogoLibros.tsx`, `src/features/biblioteca/VistaBiblioteca.tsx`
   - **Detalle:**
     - Basado en `DialogoModal` con ancho cómodo (`w-[min(94vw,52rem)]`).
@@ -77,7 +77,7 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
       - Botón rápido **«Añadir libro»** en el estado vacío (si aún no hay libros cargados) y aviso compacto de privacidad local (`Lock`).
       - Grilla/lista de tarjetas clicables con portada, título, autor, insignia de estado, barra compacta de avance de páginas (`paginaActual / paginasTotales`) y minutos acumulados.
 
-- [ ] **`T-01.6` — Implementar el flujo de detalle y actualización de progreso al hacer clic en un libro** *(Diseño sujeto a cambios)*
+- [x] **`T-01.6` — Implementar el flujo de detalle y actualización de progreso al hacer clic en un libro** *(Diseño sujeto a cambios)*
   - **Archivos:** `src/features/biblioteca/ModalCatalogoLibros.tsx`, `src/features/biblioteca/TarjetaLibro.tsx`, `src/features/biblioteca/DialogosBiblioteca.tsx`
   - **Detalle:**
     - Al hacer clic en un libro dentro de `ModalCatalogoLibros`, transicionar dentro del **mismo `<dialog>`** a la vista **«Detalle y progreso del libro»** (con botón superior *«← Volver a libros»*), evitando apilar múltiples `<dialog>` nativos y garantizando buena ergonomía en móvil.
@@ -89,12 +89,12 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
       - **Eliminar libro** con confirmación explícita (`eliminarLibro`).
     - Asegurar que al guardar progreso se emitan los avisos flotantes (`useAvisos`) y el fondo de la Biblioteca detrás del modal refleje en vivo cualquier salto de etapa (`danada` → `parcial` → `recuperada`).
 
-- [ ] **`T-01.7` — Integrar acciones flotantes inferiores (Diálogo con la Bibliotecaria)**
+- [x] **`T-01.7` — Integrar acciones flotantes inferiores (Diálogo con la Bibliotecaria)**
   - **Archivos:** `src/features/biblioteca/VistaBiblioteca.tsx`
   - **Detalle:**
     - Agregar en la esquina inferior derecha (espejando el patrón de `VistaPueblo.tsx` líneas 567–597) un botón flotante circular (`min-h-11 min-w-11`) para abrir el diálogo con la Bibliotecaria dentro de un `DialogoModal` con `CajaDialogo`, junto con un acceso rápido al resumen de restauración.
 
-- [ ] **`T-01.8` — Verificación de `T-01`**
+- [x] **`T-01.8` — Verificación de `T-01`**
   - **Criterios de aceptación:**
     - La pestaña Biblioteca muestra el fondo a pantalla completa sin barras duplicadas ni desbordamiento vertical en PC (`1280×720`) y móvil (`390×844`).
     - El hotspot **«Añadir libro»** abre el modal de creación y persiste en IndexedDB.

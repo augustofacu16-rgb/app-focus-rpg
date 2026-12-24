@@ -28,6 +28,13 @@ export interface DatosFormularioLibro {
   notaFinal?: string;
 }
 
+interface PropiedadesFormularioLibroContenido {
+  libroEditar: Libro | null;
+  onCancelar: () => void;
+  onGuardar: (datos: DatosFormularioLibro) => Promise<void>;
+  onGuardado?: () => void;
+}
+
 interface PropiedadesDialogoFormularioLibro {
   abierto: boolean;
   libroEditar: Libro | null;
@@ -70,13 +77,13 @@ function procesarCambioNumerico(
   };
 }
 
-/** Modal accesible para dar de alta o editar manualmente un libro (OPEN-11). */
-export function DialogoFormularioLibro({
-  abierto,
+/** Contenido reutilizable del formulario para dar de alta o editar manualmente un libro (OPEN-11). */
+export function FormularioLibroContenido({
   libroEditar,
-  onCerrar,
+  onCancelar,
   onGuardar,
-}: PropiedadesDialogoFormularioLibro) {
+  onGuardado,
+}: PropiedadesFormularioLibroContenido) {
   const esEdicion = libroEditar !== null;
   const idTitulo = useId();
   const idAutor = useId();
@@ -239,7 +246,7 @@ export function DialogoFormularioLibro({
         portada: portadaLimpia || undefined,
         notaFinal: notaFinalLimpia,
       });
-      onCerrar();
+      onGuardado?.();
     } catch (err) {
       setErrores({
         general:
@@ -251,18 +258,7 @@ export function DialogoFormularioLibro({
   }
 
   return (
-    <DialogoModal
-      abierto={abierto}
-      titulo={esEdicion ? 'Editar libro' : 'Agregar libro'}
-      descripcion={
-        esEdicion
-          ? 'Podés ajustar todos los metadatos y la cantidad total de páginas cuando quieras.'
-          : 'Cargá los datos de tu lectura manualmente. La portada es obligatoria para identificarla en tu estantería.'
-      }
-      onCerrar={onCerrar}
-      className="w-[min(94vw,40rem)]"
-    >
-      <form noValidate onSubmit={manejarEnvio} className="space-y-4">
+    <form noValidate onSubmit={manejarEnvio} className="space-y-4">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <label
@@ -504,7 +500,7 @@ export function DialogoFormularioLibro({
         <div className="flex flex-wrap justify-end gap-2 border-t border-borde pt-4">
           <button
             type="button"
-            onClick={onCerrar}
+            onClick={onCancelar}
             className="min-h-11 rounded-lg border border-borde bg-superficie-alt px-4 py-2 text-sm font-medium text-texto hover:border-acento"
           >
             Cancelar
@@ -522,6 +518,36 @@ export function DialogoFormularioLibro({
           </button>
         </div>
       </form>
+  );
+}
+
+/** Modal accesible para dar de alta o editar manualmente un libro (OPEN-11). */
+export function DialogoFormularioLibro({
+  abierto,
+  libroEditar,
+  onCerrar,
+  onGuardar,
+}: PropiedadesDialogoFormularioLibro) {
+  const esEdicion = libroEditar !== null;
+
+  return (
+    <DialogoModal
+      abierto={abierto}
+      titulo={esEdicion ? 'Editar libro' : 'Agregar libro'}
+      descripcion={
+        esEdicion
+          ? 'Podés ajustar todos los metadatos y la cantidad total de páginas cuando quieras.'
+          : 'Cargá los datos de tu lectura manualmente. La portada es obligatoria para identificarla en tu estantería.'
+      }
+      onCerrar={onCerrar}
+      className="w-[min(94vw,40rem)]"
+    >
+      <FormularioLibroContenido
+        libroEditar={libroEditar}
+        onCancelar={onCerrar}
+        onGuardar={onGuardar}
+        onGuardado={onCerrar}
+      />
     </DialogoModal>
   );
 }
@@ -534,6 +560,14 @@ export interface DatosFormularioSesion {
   reflexion?: string;
 }
 
+interface PropiedadesFormularioSesionLecturaContenido {
+  capituloSugerido?: string;
+  sesionEditar?: RegistroLectura | null;
+  onCancelar: () => void;
+  onGuardar: (datos: DatosFormularioSesion) => Promise<void>;
+  onGuardado?: () => void;
+}
+
 interface PropiedadesDialogoSesionLectura {
   abierto: boolean;
   tituloLibro: string;
@@ -543,15 +577,14 @@ interface PropiedadesDialogoSesionLectura {
   onGuardar: (datos: DatosFormularioSesion) => Promise<void>;
 }
 
-/** Modal para registrar o editar una sesión de lectura (`[P51]`). */
-export function DialogoSesionLectura({
-  abierto,
-  tituloLibro,
+/** Contenido reutilizable del formulario para registrar o editar una sesión de lectura (`[P51]`). */
+export function FormularioSesionLecturaContenido({
   capituloSugerido,
   sesionEditar = null,
-  onCerrar,
+  onCancelar,
   onGuardar,
-}: PropiedadesDialogoSesionLectura) {
+  onGuardado,
+}: PropiedadesFormularioSesionLecturaContenido) {
   const esEdicion = sesionEditar !== null;
   const idFecha = useId();
   const idMinutos = useId();
@@ -668,7 +701,7 @@ export function DialogoSesionLectura({
         capitulo: valCapitulo.valorLimpio || undefined,
         reflexion: valReflexion.valorLimpio || undefined,
       });
-      onCerrar();
+      onGuardado?.();
     } catch (err) {
       setErrores({
         general:
@@ -680,13 +713,7 @@ export function DialogoSesionLectura({
   }
 
   return (
-    <DialogoModal
-      abierto={abierto}
-      titulo={esEdicion ? 'Editar sesión de lectura' : 'Registrar lectura'}
-      descripcion={tituloLibro}
-      onCerrar={onCerrar}
-    >
-      <form noValidate onSubmit={manejarEnvio} className="space-y-4">
+    <form noValidate onSubmit={manejarEnvio} className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <label
@@ -881,7 +908,7 @@ export function DialogoSesionLectura({
         <div className="flex flex-wrap justify-end gap-2 border-t border-borde pt-4">
           <button
             type="button"
-            onClick={onCerrar}
+            onClick={onCancelar}
             className="min-h-11 rounded-lg border border-borde bg-superficie-alt px-4 py-2 text-sm font-medium text-texto hover:border-acento"
           >
             Cancelar
@@ -899,8 +926,43 @@ export function DialogoSesionLectura({
           </button>
         </div>
       </form>
+  );
+}
+
+/** Modal para registrar o editar una sesión de lectura (`[P51]`). */
+export function DialogoSesionLectura({
+  abierto,
+  tituloLibro,
+  capituloSugerido,
+  sesionEditar = null,
+  onCerrar,
+  onGuardar,
+}: PropiedadesDialogoSesionLectura) {
+  const esEdicion = sesionEditar !== null;
+
+  return (
+    <DialogoModal
+      abierto={abierto}
+      titulo={esEdicion ? 'Editar sesión de lectura' : 'Registrar lectura'}
+      descripcion={tituloLibro}
+      onCerrar={onCerrar}
+    >
+      <FormularioSesionLecturaContenido
+        capituloSugerido={capituloSugerido}
+        sesionEditar={sesionEditar}
+        onCancelar={onCerrar}
+        onGuardar={onGuardar}
+        onGuardado={onCerrar}
+      />
     </DialogoModal>
   );
+}
+
+interface PropiedadesFormularioCompletarLibroContenido {
+  libro: Libro;
+  onCancelar: () => void;
+  onConfirmar: (notaFinal?: string) => Promise<void>;
+  onConfirmado?: () => void;
 }
 
 interface PropiedadesDialogoCompletarLibro {
@@ -910,13 +972,13 @@ interface PropiedadesDialogoCompletarLibro {
   onConfirmar: (notaFinal?: string) => Promise<void>;
 }
 
-/** Modal para completar un libro explicando la bonificación RN-06. */
-export function DialogoCompletarLibro({
-  abierto,
+/** Contenido reutilizable del formulario para completar un libro explicando la bonificación RN-06. */
+export function FormularioCompletarLibroContenido({
   libro,
-  onCerrar,
+  onCancelar,
   onConfirmar,
-}: PropiedadesDialogoCompletarLibro) {
+  onConfirmado,
+}: PropiedadesFormularioCompletarLibroContenido) {
   const idNota = useId();
   const refNota = useRef<HTMLTextAreaElement>(null);
   const [notaFinal, setNotaFinal] = useState(libro.notaFinal ?? '');
@@ -945,7 +1007,7 @@ export function DialogoCompletarLibro({
     setGuardando(true);
     try {
       await onConfirmar(valNota.valorLimpio || undefined);
-      onCerrar();
+      onConfirmado?.();
     } catch (err) {
       setErrorGeneral(
         err instanceof Error
@@ -958,13 +1020,7 @@ export function DialogoCompletarLibro({
   }
 
   return (
-    <DialogoModal
-      abierto={abierto}
-      titulo="Completar libro"
-      descripcion={libro.titulo}
-      onCerrar={onCerrar}
-    >
-      <form noValidate onSubmit={manejarEnvio} className="space-y-4">
+    <form noValidate onSubmit={manejarEnvio} className="space-y-4">
         <div className="flex items-start gap-2.5 rounded-xl border border-restauracion/40 bg-superficie-alt p-3.5 text-sm text-texto">
           <Sparkles
             className="mt-0.5 h-5 w-5 shrink-0 text-restauracion"
@@ -1023,7 +1079,7 @@ export function DialogoCompletarLibro({
         <div className="flex flex-wrap justify-end gap-2 border-t border-borde pt-4">
           <button
             type="button"
-            onClick={onCerrar}
+            onClick={onCancelar}
             className="min-h-11 rounded-lg border border-borde bg-superficie-alt px-4 py-2 text-sm font-medium text-texto hover:border-acento"
           >
             Cancelar
@@ -1037,8 +1093,39 @@ export function DialogoCompletarLibro({
           </button>
         </div>
       </form>
+  );
+}
+
+/** Modal para completar un libro explicando la bonificación RN-06. */
+export function DialogoCompletarLibro({
+  abierto,
+  libro,
+  onCerrar,
+  onConfirmar,
+}: PropiedadesDialogoCompletarLibro) {
+  return (
+    <DialogoModal
+      abierto={abierto}
+      titulo="Completar libro"
+      descripcion={libro.titulo}
+      onCerrar={onCerrar}
+    >
+      <FormularioCompletarLibroContenido
+        libro={libro}
+        onCancelar={onCerrar}
+        onConfirmar={onConfirmar}
+        onConfirmado={onCerrar}
+      />
     </DialogoModal>
   );
+}
+
+interface PropiedadesConfirmarEliminacionContenido {
+  mensaje: string;
+  etiquetaConfirmar: string;
+  onCancelar: () => void;
+  onConfirmar: () => Promise<void>;
+  onConfirmado?: () => void;
 }
 
 interface PropiedadesDialogoConfirmarEliminacion {
@@ -1050,15 +1137,14 @@ interface PropiedadesDialogoConfirmarEliminacion {
   onConfirmar: () => Promise<void>;
 }
 
-/** Modal destructivo con foco inicial seguro en "Cancelar" (`modern-web-guidance`). */
-export function DialogoConfirmarEliminacion({
-  abierto,
-  titulo,
+/** Contenido reutilizable de confirmación destructiva con foco inicial seguro en "Cancelar" (`modern-web-guidance`). */
+export function ConfirmarEliminacionContenido({
   mensaje,
   etiquetaConfirmar,
-  onCerrar,
+  onCancelar,
   onConfirmar,
-}: PropiedadesDialogoConfirmarEliminacion) {
+  onConfirmado,
+}: PropiedadesConfirmarEliminacionContenido) {
   const [eliminando, setEliminando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -1067,7 +1153,7 @@ export function DialogoConfirmarEliminacion({
     setEliminando(true);
     try {
       await onConfirmar();
-      onCerrar();
+      onConfirmado?.();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'No se pudo completar la eliminación.',
@@ -1078,35 +1164,55 @@ export function DialogoConfirmarEliminacion({
   }
 
   return (
+    <div className="space-y-4">
+      <p className="text-sm text-texto-secundario">{mensaje}</p>
+
+      <MensajeErrorCampo mensaje={error} />
+
+      <div className="flex flex-wrap justify-end gap-2 border-t border-borde pt-4">
+        <button
+          type="button"
+          autoFocus
+          onClick={onCancelar}
+          className="min-h-11 rounded-lg border border-borde bg-superficie-alt px-4 py-2 text-sm font-semibold text-texto hover:border-acento"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          disabled={eliminando}
+          onClick={manejarConfirmacion}
+          className="min-h-11 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-60"
+        >
+          {eliminando ? 'Eliminando…' : etiquetaConfirmar}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Modal destructivo con foco inicial seguro en "Cancelar" (`modern-web-guidance`). */
+export function DialogoConfirmarEliminacion({
+  abierto,
+  titulo,
+  mensaje,
+  etiquetaConfirmar,
+  onCerrar,
+  onConfirmar,
+}: PropiedadesDialogoConfirmarEliminacion) {
+  return (
     <DialogoModal
       abierto={abierto}
       titulo={titulo}
       onCerrar={onCerrar}
     >
-      <div className="space-y-4">
-        <p className="text-sm text-texto-secundario">{mensaje}</p>
-
-        <MensajeErrorCampo mensaje={error} />
-
-        <div className="flex flex-wrap justify-end gap-2 border-t border-borde pt-4">
-          <button
-            type="button"
-            autoFocus
-            onClick={onCerrar}
-            className="min-h-11 rounded-lg border border-borde bg-superficie-alt px-4 py-2 text-sm font-semibold text-texto hover:border-acento"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            disabled={eliminando}
-            onClick={manejarConfirmacion}
-            className="min-h-11 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-60"
-          >
-            {eliminando ? 'Eliminando…' : etiquetaConfirmar}
-          </button>
-        </div>
-      </div>
+      <ConfirmarEliminacionContenido
+        mensaje={mensaje}
+        etiquetaConfirmar={etiquetaConfirmar}
+        onCancelar={onCerrar}
+        onConfirmar={onConfirmar}
+        onConfirmado={onCerrar}
+      />
     </DialogoModal>
   );
 }
