@@ -52,7 +52,7 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
 
 ### 3.1 Rediseños Funcionales y UX Prioritarios (Solicitados — Planificados, No Ejecutados Aún)
 
-- [ ] **`T-01` — Biblioteca inmersiva a pantalla completa con hotspots y modales de libros**
+- [x] **`T-01` — Biblioteca inmersiva a pantalla completa con hotspots y modales de libros**
   - **Prioridad:** `P0` | **Categoría:** Funcional + UX/UI | **Depende del cliente:** No *(diseño base aprobado como borrador sujeto a cambios)*
   - **Referencias:** `RF-04.2`, `RF-04.3`, `RN-06`, `OPEN-11`, `VistaPueblo.tsx` (patrón de referencia)
   - **Resumen:** Replicar en `VistaBiblioteca` la arquitectura panorámica inmersiva de `VistaPueblo` (el fondo de toda la pestaña es la ilustración del estado actual de la biblioteca: `danada`, `parcial` o `recuperada`), incorporar HUD superior de restauración y vínculo, colocar un botón **«Añadir libro»** sobre uno de los estantes que abra el modal de alta dentro de la biblioteca, y un botón **«Libros»** en otro apartado que abra una ventana emergente con los libros cargados donde al hacer clic sobre cualquier libro se pueda ver y actualizar su progreso (sesiones, páginas, capítulo, edición, completado y eliminación).
