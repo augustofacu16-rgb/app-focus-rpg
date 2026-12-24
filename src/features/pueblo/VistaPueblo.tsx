@@ -39,6 +39,7 @@ import {
   obtenerEstadoPermisoNotificacion,
   useRelojReal,
 } from '../expediciones/relojExpedicion';
+import { ModalDetallePersonaje } from '../personajes/ModalDetallePersonaje';
 
 const ETIQUETAS_ROL: Record<string, string> = {
   guia: 'Guía',
@@ -167,6 +168,9 @@ export function VistaPueblo() {
   const [fondoFallido, setFondoFallido] = useState(false);
   const [dialogoAbierto, setDialogoAbierto] = useState(false);
   const [notificacionesAbiertas, setNotificacionesAbiertas] = useState(false);
+  const [personajeDetalleId, setPersonajeDetalleId] = useState<string | null>(
+    null,
+  );
   const [permisoNotificacion, setPermisoNotificacion] =
     useState<EstadoPermisoNotificacion>(() =>
       obtenerEstadoPermisoNotificacion(),
@@ -215,6 +219,12 @@ export function VistaPueblo() {
   const personajesOrdenados = useMemo(
     () => (personajes ? ordenarPersonajes(personajes) : []),
     [personajes],
+  );
+
+  const personajeDetalle = useMemo(
+    () =>
+      personajesOrdenados.find((pj) => pj.id === personajeDetalleId) ?? null,
+    [personajesOrdenados, personajeDetalleId],
   );
 
   const personajesEnBarra = useMemo(() => {
@@ -598,7 +608,10 @@ export function VistaPueblo() {
 
             <nav
               aria-label="Equipo en el pueblo"
-              className="pointer-events-auto mx-auto w-full max-w-xl rounded-2xl border border-borde bg-superficie px-2 py-1.5 shadow-lg sm:px-3 sm:py-2"
+              className={[
+                'pointer-events-auto mx-auto w-full rounded-2xl border border-borde bg-superficie px-2 py-1.5 shadow-lg sm:px-3 sm:py-2',
+                personajesEnBarra.length > 3 ? 'max-w-3xl' : 'max-w-xl',
+              ].join(' ')}
             >
               {expedicionActiva ? (
                 <p className="mb-1 text-center text-[11px] font-semibold uppercase tracking-wide text-acento">
@@ -612,7 +625,11 @@ export function VistaPueblo() {
                     ? 'grid-cols-1'
                     : personajesEnBarra.length === 2
                       ? 'grid-cols-2'
-                      : 'grid-cols-3',
+                      : personajesEnBarra.length === 3
+                        ? 'grid-cols-3'
+                        : personajesEnBarra.length === 4
+                          ? 'grid-cols-2 sm:grid-cols-4'
+                          : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-5',
                 ].join(' ')}
               >
                 {personajesEnBarra.map((pj) => {
@@ -625,9 +642,11 @@ export function VistaPueblo() {
 
                   return (
                     <li key={pj.id} className="min-w-0">
-                      <a
-                        href="#/aventureros"
-                        className="flex min-h-11 items-center gap-2 rounded-xl border border-borde bg-superficie-alt px-2 py-1.5 text-texto transition-colors hover:border-acento"
+                      <button
+                        type="button"
+                        onClick={() => setPersonajeDetalleId(pj.id)}
+                        aria-label={`Ver estadísticas detalladas de ${pj.nombre}`}
+                        className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-borde bg-superficie-alt px-2 py-1.5 text-left text-texto transition-colors hover:border-acento"
                       >
                         <AvatarPersonajeBarra
                           nombre={pj.nombre}
@@ -642,7 +661,7 @@ export function VistaPueblo() {
                             Nv. {pj.nivel} · Vínc. {progresoVinculo.nivelVinculo}
                           </p>
                         </div>
-                      </a>
+                      </button>
                     </li>
                   );
                 })}
@@ -783,6 +802,13 @@ export function VistaPueblo() {
           </div>
         </div>
       </DialogoModal>
+
+      <ModalDetallePersonaje
+        personaje={personajeDetalle}
+        abierto={personajeDetalle !== null}
+        origen="pueblo"
+        onCerrar={() => setPersonajeDetalleId(null)}
+      />
     </section>
   );
 }
