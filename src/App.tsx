@@ -6,6 +6,7 @@ import { VistaMisiones } from './features/misiones/VistaMisiones';
 import { VistaAventureros } from './features/personajes/VistaAventureros';
 import { VistaPueblo } from './features/pueblo/VistaPueblo';
 import { ProveedorAvisos } from './ui/componentes/AvisoFlotante';
+import { ProveedorCinematica } from './ui/contenedores/ProveedorCinematica';
 import { MarcoPrincipal } from './ui/layout/MarcoPrincipal';
 import { useRutaActual, type EstadoRuta } from './ui/layout/navegacion';
 
@@ -33,9 +34,11 @@ export function App() {
 
   return (
     <ProveedorAvisos>
-      <MarcoPrincipal vistaActual={rutaActual.vista}>
-        {renderizarVista(rutaActual)}
-      </MarcoPrincipal>
+      <ProveedorCinematica>
+        <MarcoPrincipal vistaActual={rutaActual.vista}>
+          {renderizarVista(rutaActual)}
+        </MarcoPrincipal>
+      </ProveedorCinematica>
     </ProveedorAvisos>
   );
 }

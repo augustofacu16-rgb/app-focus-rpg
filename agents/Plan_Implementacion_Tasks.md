@@ -167,7 +167,7 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 
 #### Subtareas
 
-- [ ] **`T-27.1` — Definir el modelo *data-driven* de cinemáticas y lógica pura de reproducción**
+- [x] **`T-27.1` — Definir el modelo *data-driven* de cinemáticas y lógica pura de reproducción**
   - **Archivos:** `[NUEVO] src/domain/cinematicas.ts`, `[NUEVO] src/domain/cinematicas.test.ts`
   - **Detalle:**
     - Definir tipos TypeScript sin `enum` nativos (`erasableSyntaxOnly: true`):
@@ -183,7 +183,7 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
       - Compatibilidad con el marcador `{{nombreJugador}}` (`OPEN-22` / `T-28`) en `texto` para que los personajes se dirijan al protagonista por su nombre.
     - Cubrir todo con pruebas unitarias en `src/domain/cinematicas.test.ts`.
 
-- [ ] **`T-27.2` — Construir el componente reutilizable `ReproductorCinematica.tsx` (escena + personajes dinámicos + caja oscura inferior)**
+- [x] **`T-27.2` — Construir el componente reutilizable `ReproductorCinematica.tsx` (escena + personajes dinámicos + caja oscura inferior)**
   - **Archivos:** `[NUEVO] src/ui/contenedores/ReproductorCinematica.tsx`
   - **Detalle:**
     - Renderizar como capa inmersiva de pantalla completa (`<dialog>` nativo a pantalla completa o overlay accesible con trampa de foco y `aria-modal="true"`), desacoplada de cualquier vista concreta para reutilizarse en toda la app:
@@ -200,17 +200,17 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
          - Área de texto legible con revelado progresivo opcional (*typewriter* respetando `useReducedMotion()`; primer clic/tecla completa la línea y el segundo avanza).
          - Barra de controles en el pie/esquina: **Anterior**, **Siguiente / Finalizar**, **Saltar cinemática**, contador de progreso (`X / N`) y atajos de teclado (`Enter` / `Space` / `ArrowRight`, `ArrowLeft`, `Escape`).
 
-- [ ] **`T-27.3` — Definir tokens visuales de cinemática en `src/ui/tema.css`**
+- [x] **`T-27.3` — Definir tokens visuales de cinemática en `src/ui/tema.css`**
   - **Archivos:** `src/ui/tema.css`
   - **Detalle:** Agregar variables semánticas dedicadas (`--cinematica-caja-fondo`, `--cinematica-caja-borde`, `--cinematica-placa-fondo`, `--cinematica-texto`, `--cinematica-texto-secundario`, `--cinematica-velo-fondo`) calibradas para mantener contraste WCAG AA (≥ 4.5:1) sobre paisajes luminosos u oscuros.
 
-- [ ] **`T-27.4` — Crear proveedor/hook global `useCinematica` y persistencia de cinemáticas vistas**
+- [x] **`T-27.4` — Crear proveedor/hook global `useCinematica` y persistencia de cinemáticas vistas**
   - **Archivos:** `[NUEVO] src/ui/contenedores/ProveedorCinematica.tsx`, `src/App.tsx`, `src/db/operaciones.ts`
   - **Detalle:**
     - Envolver la app (junto a `<ProveedorAvisos>`) en `<ProveedorCinematica>` exponiendo `{ reproducirCinematica(id, opciones?), cerrarCinematica(), cinematicaActiva }` para que cualquier módulo (`Pueblo`, `Biblioteca`, `Aventureros`, `Expedición`, futuros desbloqueos de `T-21`) pueda lanzar una cinemática por ID sin duplicar estado ni markup.
     - Al finalizar o saltar una cinemática no repetible automáticamente, registrar `cinematica-${id}` en `estadoJugador.eventosVistosIds` reutilizando `marcarEventosVistos` (sin requerir nueva tabla ni migración de BD en el MVP), permitiendo igualmente relanzarla manualmente como replay o demo.
 
-- [ ] **`T-27.5` — Crear el catálogo `src/content/cinematicas.json` con la cinemática básica inicial de prueba**
+- [x] **`T-27.5` — Crear el catálogo `src/content/cinematicas.json` con la cinemática básica inicial de prueba**
   - **Archivos:** `[NUEVO] src/content/cinematicas.json`
   - **Detalle:**
     - Definir la cinemática de prueba `id: "intro-demo"` (*«Llegada al pueblo (Demo)»*, `categoria: "demo"`, `repetible: true`) de ~8–10 pasos con textos provisionales claros para evaluación del cliente (compatibles con `{{nombreJugador}}` de `OPEN-22` / `T-28` para dirigirse al protagonista por su nombre), ejercitando todos los pilares del esqueleto usando únicamente assets ya presentes en el repositorio:
@@ -219,11 +219,11 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
       3. Entrada de la **Aventurera** (`aventurera.webp`, posición `derecha`) desplazando a la Guía hacia `izquierda` y mostrando **alternancia dinámica entre dos hablantes**.
       4. Transición de fondo (`fundido`) hacia `biblioteca_danada.webp` con aparición de la **Bibliotecaria** (`bibliotecaria.webp`) y cierre breve de invitación al recorrido.
 
-- [ ] **`T-27.6` — Conectar disparador visible para probar y mostrar la cinemática al cliente**
+- [x] **`T-27.6` — Conectar disparador visible para probar y mostrar la cinemática al cliente**
   - **Archivos:** `src/features/pueblo/VistaPueblo.tsx`
   - **Detalle:** Añadir un botón accesible *«Ver cinemática inicial (demo)»* dentro del modal **«Diálogos del pueblo»** (y opcionalmente un acceso directo temporal en la primera visita si se habilita) que invoque `reproducirCinematica('intro-demo')` para poder mostrársela al cliente sin fricción y recabar feedback para cerrar `OPEN-21` y `OPEN-06`.
 
-- [ ] **`T-27.7` — Verificación de `T-27`**
+- [x] **`T-27.7` — Verificación de `T-27`**
   - **Criterios de aceptación:**
     - `src/domain/cinematicas.test.ts` pasa al 100% en Vitest.
     - La cinemática `intro-demo` se abre desde el Pueblo, ocupa toda la pantalla con el paisaje ilustrado, muestra el cuadro oscuro inferior legible y realiza transiciones dinámicas fluidas al entrar personajes, cambiar de hablante (activo vs. atenuado) y cambiar de fondo (`pueblo_principal.webp` → `biblioteca_danada.webp`).
