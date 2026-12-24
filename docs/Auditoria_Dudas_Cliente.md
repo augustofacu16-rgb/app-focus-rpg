@@ -22,6 +22,13 @@ Registro vivo de dudas, preguntas abiertas y definiciones pendientes con el clie
     - **Confirmado — Primera sesión única del día:** la interacción con la guardiana ocurre una sola vez al día; en entradas posteriores se ingresa directamente a la ciudad. Las notificaciones de desbloqueos y subidas de nivel tampoco deben repetirse.
     - **Pendiente — Modo rápido:** el cliente pide que le expliquemos un poco más cómo nos lo imaginamos antes de decidir si se incorpora.
 
+- [ ] **OPEN-21 — Cinemáticas estilo novela visual** `[Parcialmente resuelta]`**:** ¿Cómo deberían verse, cuánto durar y cuándo dispararse las cinemáticas narrativas dentro de la aplicación?
+  - *Contexto / módulo:* Motor transversal de cinemáticas / Novela Visual (introducción, eventos narrativos, hitos de edificios y desbloqueos de vínculo; relacionado con `OPEN-06` y `DEC-05`).
+  - *Fecha:* 2026-12-23
+  - *Respuesta del cliente (2026-12-23):* imagina **pocas cinemáticas al estilo de novela visual**, con una duración estimada de **entre 1 y 5 minutos**.
+  - *Propuesta visual/técnica para validar con demo:* paisaje ilustrado de fondo a pantalla completa, cuadro de diálogo inferior oscuro (gris/negro semitransparente) con el texto y nombre del hablante, aparición en pantalla del personaje que habla y transición dinámica entre personajes cuando participan varios en la misma escena.
+  - *Pendiente de cierre:* armar el esqueleto reutilizable del motor con una **cinemática básica inicial de prueba** (`T-27`), mostrársela al cliente para validar formato visual, ritmo, transiciones entre hablantes y definir disparadores y guiones definitivos.
+
 ---
 
 ## 2. Postergadas (para cuando el proyecto avance)
@@ -33,11 +40,17 @@ Registro vivo de dudas, preguntas abiertas y definiciones pendientes con el clie
   - *Respuesta (avance 2026-12-23):* el cliente se sentará a definir el sistema de progresión al día siguiente (ver nota en **OPEN-09**).
 
 - [ ] **OPEN-09 — Reglas de expediciones** `[Postergada]`**:** ¿Cuántos aventureros se pueden enviar juntos como máximo? Si se interrumpe una sesión antes de tiempo, ¿hay un tiempo mínimo (ej. 5 min) para recibir recompensa parcial?
-  - *Nota:* mientras tanto se pueden usar valores provisorios configurables en `src/content/balance.json`.
-  - *Respuesta (avance 2026-12-23):* el cliente va a definir el sistema de progresión próximamente (indicó "mañana"). De momento, plantea que todos los personajes tendrán un **nivel afectivo** (para desbloquear sus historias) y que los aventureros además tendrán un **nivel de experiencia**, cuya utilidad exacta y reglas de expediciones aún están por definirse.
+  - *Nota:* mientras tanto se pueden usar valores provisorios configurables en `src/content/balance.json` (`maxAventurerosPorExpedicion: 3`, `minutosMinimosParaRecompensa: 1`).
+  - *Respuesta (avance 2026-12-23):* el cliente va a definir el sistema de progresión próximamente (indicó "mañana"). De momento, plantea que todos los personajes tendrán un **nivel afectivo** (para desbloquear sus historias) y que los aventureros además tendrán un **nivel de experiencia**, cuya utilidad exacta y reglas de expediciones aún están por definirse. Respecto al cupo de acompañantes/aventureros, ver **OPEN-20**.
 
 - [ ] **OPEN-10 — "Racha flexible" y tope anti-exceso** `[Postergada]`**:** ¿Cómo deberían funcionar? (ej.: días de descanso que no rompen racha, tope diario de XP, rendimientos decrecientes tras X horas).
   - *Respuesta:* *(pendiente — sujeto a la definición del sistema de progresión)*
+
+- [ ] **OPEN-20 — Cantidad de acompañantes activos** `[Parcialmente resuelta]`**:** ¿Cuántos acompañantes podrá tener activos el usuario en simultáneo (en el equipo/pueblo y/o al enviarlos juntos a una expedición)?
+  - *Contexto / módulo:* Aventureros, Pueblo (barra inferior de equipo) y Expediciones (`OPEN-09`, `balance.json`).
+  - *Fecha:* 2026-12-23
+  - *Respuesta (avance 2026-12-23):* el cliente indicó que lo ideal sería **entre 1 y 5** acompañantes activos. En el MVP actual existen 3 personajes base (`guia`, `aventurera`, `bibliotecaria`) y `src/content/balance.json` conserva el valor provisorio `maxAventurerosPorExpedicion: 3`.
+  - *Pendiente de cierre:* confirmar el tope exacto dentro del rango 1–5 cuando se incorporen más personajes y precisar si ese límite rige para un equipo/party activo en el pueblo, para los participantes de cada expedición, o para ambos.
 
 ---
 

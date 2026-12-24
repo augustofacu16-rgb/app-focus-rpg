@@ -82,10 +82,12 @@ npm run preview
 
 ```text
 app-focus-rpg/
-├── agents/                        # Planes y documentación para agentes
+├── agents/                        # Planes, tareas pendientes y documentación para agentes
 │   ├── Plan_Bloque3_Dominio_Features.md
 │   ├── Plan_Bloque4_UI_Estructural.md
-│   └── Plan_Inicializacion_Proyecto.md
+│   ├── Plan_Implementacion_Tasks.md
+│   ├── Plan_Inicializacion_Proyecto.md
+│   └── TASKS.md
 ├── docs/                          # Análisis técnico, decisiones v0.2, dudas, esquema BD y conceptual
 │   ├── Analisis_Proyecto_Focus_RPG.md
 │   ├── Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1 (1).docx
@@ -194,6 +196,8 @@ app-focus-rpg/
 - **Auditoría de dudas para el cliente:** [docs/Auditoria_Dudas_Cliente.md](./docs/Auditoria_Dudas_Cliente.md)
 - **Esquema de base de datos y DBML (`dbdiagram.io`):** [docs/Esquema_BD_Dbdiagram.md](./docs/Esquema_BD_Dbdiagram.md)
 - **Plan de inicialización y funcionalidades base del MVP:** [agents/Plan_Inicializacion_Proyecto.md](./agents/Plan_Inicializacion_Proyecto.md)
+- **Inventario global de tareas pendientes:** [agents/TASKS.md](./agents/TASKS.md)
+- **Plan detallado de implementación por subtareas:** [agents/Plan_Implementacion_Tasks.md](./agents/Plan_Implementacion_Tasks.md)
 
 ---
 
