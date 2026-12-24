@@ -13,5 +13,143 @@
       "personajeId": "bibliotecaria",
       "texto": "La biblioteca espera por tus lecturas, {{nombreJugador}}. Cada sesión ayuda a restaurarla."
     }
+  ],
+  "misionCompletada": [
+    {
+      "personajeId": "guia",
+      "expresion": "feliz",
+      "texto": "¡Excelente trabajo, {{nombreJugador}}! Otra misión cumplida y el pueblo lo nota."
+    },
+    {
+      "personajeId": "aventurera",
+      "expresion": "orgullosa",
+      "texto": "Así se hace, {{nombreJugador}}. Con constancia no hay encargo que se nos resista."
+    },
+    {
+      "personajeId": "guia",
+      "expresion": "neutral",
+      "texto": "Ya quedó registrada la tarea. Cuando quieras, seguimos con el próximo objetivo."
+    }
+  ],
+  "expedicionIniciada": [
+    {
+      "personajeId": "aventurera",
+      "expresion": "concentrada",
+      "texto": "Equipo listo, {{nombreJugador}}. Mantén el foco y volvemos con buenas recompensas."
+    },
+    {
+      "personajeId": "guia",
+      "expresion": "neutral",
+      "texto": "Buen viaje, {{nombreJugador}}. Avisaremos en el pueblo cuando sea momento de regresar."
+    },
+    {
+      "personajeId": "bibliotecaria",
+      "expresion": "concentrada",
+      "texto": "Toma notas de lo que descubras en el camino, {{nombreJugador}}. Todo conocimiento suma."
+    }
+  ],
+  "expedicionCompletada": [
+    {
+      "personajeId": "aventurera",
+      "expresion": "orgullosa",
+      "texto": "¡Volvimos enteros y con botín, {{nombreJugador}}! El esfuerzo valió cada minuto."
+    },
+    {
+      "personajeId": "guia",
+      "expresion": "feliz",
+      "texto": "¡Gran regreso, {{nombreJugador}}! Los recursos ya están listos para fortalecer el pueblo."
+    },
+    {
+      "personajeId": "bibliotecaria",
+      "expresion": "orgullosa",
+      "texto": "Una expedición impecable, {{nombreJugador}}. Anotaré este logro en los archivos."
+    }
+  ],
+  "expedicionInterrumpida": [
+    {
+      "personajeId": "guia",
+      "expresion": "neutral",
+      "texto": "No pasa nada, {{nombreJugador}}. A veces conviene frenar a tiempo y reorganizar el rumbo."
+    },
+    {
+      "personajeId": "aventurera",
+      "expresion": "neutral",
+      "texto": "Guardamos el paso y recuperamos aliento. Cuando quieras retomamos, {{nombreJugador}}."
+    }
+  ],
+  "lecturaRegistrada": [
+    {
+      "personajeId": "bibliotecaria",
+      "expresion": "feliz",
+      "texto": "Gracias por registrar tu lectura, {{nombreJugador}}. Cada página devuelve vida a estas estanterías."
+    },
+    {
+      "personajeId": "guia",
+      "expresion": "neutral",
+      "texto": "Buen ritmo de estudio, {{nombreJugador}}. La biblioteca agradece tu dedicación."
+    }
+  ],
+  "libroCompletado": [
+    {
+      "personajeId": "bibliotecaria",
+      "expresion": "orgullosa",
+      "texto": "¡Terminaste el libro, {{nombreJugador}}! Qué alegría sumar otro título completado al archivo."
+    },
+    {
+      "personajeId": "guia",
+      "expresion": "feliz",
+      "texto": "Gran logro de lectura, {{nombreJugador}}. Seguro que esas ideas te acompañarán en próximas misiones."
+    }
+  ],
+  "bibliotecaRestaurada": [
+    {
+      "personajeId": "bibliotecaria",
+      "expresion": "orgullosa",
+      "texto": "Mira cuánto cambió este lugar, {{nombreJugador}}. La biblioteca vuelve a brillar gracias a tu constancia."
+    },
+    {
+      "personajeId": "guia",
+      "expresion": "orgullosa",
+      "texto": "¡El pueblo entero celebra la restauración, {{nombreJugador}}! Es un hito enorme."
+    },
+    {
+      "personajeId": "aventurera",
+      "expresion": "feliz",
+      "texto": "Da gusto volver de una expedición y ver la biblioteca tan viva, {{nombreJugador}}."
+    }
+  ],
+  "subidaNivel": [
+    {
+      "personajeId": "guia",
+      "expresion": "orgullosa",
+      "texto": "¡Subimos de nivel, {{nombreJugador}}! Todo ese enfoque se está convirtiendo en experiencia real."
+    },
+    {
+      "personajeId": "aventurera",
+      "expresion": "feliz",
+      "texto": "¡Eso es! Siento que el equipo es más fuerte que ayer, {{nombreJugador}}."
+    },
+    {
+      "personajeId": "bibliotecaria",
+      "expresion": "feliz",
+      "texto": "Un nuevo nivel alcanzado, {{nombreJugador}}. Qué progreso tan merecido."
+    }
+  ],
+  "subidaVinculo": [
+    {
+      "personajeId": "guia",
+      "expresion": "feliz",
+      "texto": "Qué bueno caminar este tramo juntos, {{nombreJugador}}. Cada día confiamos más en el equipo."
+    },
+    {
+      "personajeId": "aventurera",
+      "expresion": "feliz",
+      "texto": "Da gusto salir a la ruta contigo, {{nombreJugador}}. Nuestro vínculo es cada vez más firme."
+    },
+    {
+      "personajeId": "bibliotecaria",
+      "expresion": "feliz",
+      "texto": "Me alegra compartir este espacio contigo, {{nombreJugador}}. Siempre tendrás un rincón aquí."
+    }
   ]
 }

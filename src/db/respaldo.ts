@@ -1,3 +1,4 @@
+import Dexie from 'dexie';
 import { esFechaISOValida, obtenerFechaLocalISO } from '../domain/fechas';
 import type { Respaldo } from '../domain/tipos';
 import { validarNombreJugador } from '../domain/validacion';
@@ -14,6 +15,44 @@ const TABLAS_RESPALDO = [
   'edificios',
   'recursos',
 ] as const;
+
+const PRIORIDADES_VALIDAS = new Set<string>(['normal', 'del_dia']);
+const DIFICULTADES_VALIDAS = new Set<string>(['baja', 'media', 'alta']);
+const ESTADOS_MISION_VALIDOS = new Set<string>([
+  'pendiente',
+  'completada',
+  'pospuesta',
+]);
+const ESTADOS_EXPEDICION_VALIDOS = new Set<string>([
+  'activa',
+  'completada',
+  'interrumpida',
+]);
+const ROLES_PERSONAJE_VALIDOS = new Set<string>([
+  'guia',
+  'aventurero',
+  'bibliotecaria',
+]);
+const ESTADOS_LIBRO_VALIDOS = new Set<string>(['leyendo', 'completado']);
+const TIPOS_EDIFICIO_VALIDOS = new Set<string>(['biblioteca']);
+const ESTADOS_VISUALES_EDIFICIO_VALIDOS = new Set<string>([
+  'danada',
+  'parcial',
+  'recuperada',
+]);
+
+const NOMBRES_ERROR_CUOTA = new Set<string>([
+  'QuotaExceededError',
+  'NS_ERROR_DOM_QUOTA_REACHED',
+]);
+
+/** Resumen del uso y cuota estimada de almacenamiento local del navegador. */
+export interface DiagnosticoAlmacenamiento {
+  disponible: boolean;
+  usadoBytes: number;
+  cuotaBytes: number;
+  porcentajeUsado: number;
+}
 
 /** Exporta todas las tablas de la base local a un objeto Respaldo versionado. */
 export async function exportarRespaldo(
@@ -94,8 +133,48 @@ function exigirFechaISORegistro(
   }
 }
 
-/** Valida la estructura básica, versión, números y fechas de un respaldo antes de importarlo. */
-function validarRespaldo(respaldo: unknown): asserts respaldo is Respaldo {
+function exigirTextoNoVacio(
+  valor: unknown,
+  campo: string,
+  tabla: string,
+  indice: number,
+): void {
+  if (typeof valor !== 'string' || valor.trim().length === 0) {
+    throw new Error(
+      `El respaldo es inválido: "${campo}" en "${tabla}" (#${indice + 1}) debe ser un texto no vacío.`,
+    );
+  }
+}
+
+function exigirEnum(
+  valor: unknown,
+  validos: ReadonlySet<string>,
+  campo: string,
+  tabla: string,
+  indice: number,
+): void {
+  if (typeof valor !== 'string' || !validos.has(valor)) {
+    throw new Error(
+      `El respaldo es inválido: "${campo}" en "${tabla}" (#${indice + 1}) tiene un valor no permitido (${String(valor)}).`,
+    );
+  }
+}
+
+function exigirEnteroPositivo(
+  valor: unknown,
+  campo: string,
+  tabla: string,
+  indice: number,
+): void {
+  if (typeof valor !== 'number' || !Number.isInteger(valor) || valor < 1) {
+    throw new Error(
+      `El respaldo es inválido: "${campo}" en "${tabla}" (#${indice + 1}) debe ser un entero mayor o igual a 1.`,
+    );
+  }
+}
+
+/** Valida estructura, versión, enums, tipos, fechas e integridad referencial de un respaldo. */
+export function validarRespaldo(respaldo: unknown): asserts respaldo is Respaldo {
   if (typeof respaldo !== 'object' || respaldo === null) {
     throw new Error('El respaldo no tiene un formato de objeto válido.');
   }
@@ -129,19 +208,46 @@ function validarRespaldo(respaldo: unknown): asserts respaldo is Respaldo {
     );
   }
 
-  (datos.misiones as unknown[]).forEach((item, i) => {
+  const misiones = (datos.misiones as unknown[]).map((item, i) => {
     const reg = exigirRegistroObjeto(item, 'misiones', i);
+    exigirTextoNoVacio(reg.titulo, 'titulo', 'misiones', i);
+    exigirEnum(reg.prioridad, PRIORIDADES_VALIDAS, 'prioridad', 'misiones', i);
+    exigirEnum(reg.dificultad, DIFICULTADES_VALIDAS, 'dificultad', 'misiones', i);
+    exigirEnum(reg.estado, ESTADOS_MISION_VALIDOS, 'estado', 'misiones', i);
     exigirFechaISORegistro(reg.fecha, 'fecha', 'misiones', i);
+    exigirNumeroNoNegativo(reg.creadaEn, 'creadaEn', 'misiones', i);
+    if (reg.completadaEn !== undefined) {
+      exigirNumeroNoNegativo(reg.completadaEn, 'completadaEn', 'misiones', i);
+    }
+    return reg;
   });
 
-  (datos.expediciones as unknown[]).forEach((item, i) => {
+  const expediciones = (datos.expediciones as unknown[]).map((item, i) => {
     const reg = exigirRegistroObjeto(item, 'expediciones', i);
+    exigirTextoNoVacio(reg.actividad, 'actividad', 'expediciones', i);
+    exigirEnum(reg.estado, ESTADOS_EXPEDICION_VALIDOS, 'estado', 'expediciones', i);
+    if (!Array.isArray(reg.personajesIds)) {
+      throw new Error(
+        `El respaldo es inválido: "personajesIds" en "expediciones" (#${i + 1}) debe ser una lista de identificadores.`,
+      );
+    }
+    for (const pjId of reg.personajesIds) {
+      if (typeof pjId !== 'string' || pjId.trim().length === 0) {
+        throw new Error(
+          `El respaldo es inválido: "personajesIds" en "expediciones" (#${i + 1}) contiene un identificador no válido.`,
+        );
+      }
+    }
     exigirNumeroNoNegativo(
       reg.duracionPlanificadaMs,
       'duracionPlanificadaMs',
       'expediciones',
       i,
     );
+    exigirNumeroNoNegativo(reg.iniciadaEn, 'iniciadaEn', 'expediciones', i);
+    if (reg.finalizadaEn !== undefined) {
+      exigirNumeroNoNegativo(reg.finalizadaEn, 'finalizadaEn', 'expediciones', i);
+    }
     if (reg.duracionRealMs !== undefined) {
       exigirNumeroNoNegativo(reg.duracionRealMs, 'duracionRealMs', 'expediciones', i);
     }
@@ -167,10 +273,14 @@ function validarRespaldo(respaldo: unknown): asserts respaldo is Respaldo {
         i,
       );
     }
+    return reg;
   });
 
-  (datos.personajes as unknown[]).forEach((item, i) => {
+  const personajes = (datos.personajes as unknown[]).map((item, i) => {
     const reg = exigirRegistroObjeto(item, 'personajes', i);
+    exigirTextoNoVacio(reg.id, 'id', 'personajes', i);
+    exigirTextoNoVacio(reg.nombre, 'nombre', 'personajes', i);
+    exigirEnum(reg.rol, ROLES_PERSONAJE_VALIDOS, 'rol', 'personajes', i);
     exigirNumeroNoNegativo(reg.nivel, 'nivel', 'personajes', i);
     exigirNumeroNoNegativo(reg.xp, 'xp', 'personajes', i);
     if (reg.puntosVinculo !== undefined) {
@@ -179,25 +289,46 @@ function validarRespaldo(respaldo: unknown): asserts respaldo is Respaldo {
     if (reg.nivelVinculo !== undefined) {
       exigirNumeroNoNegativo(reg.nivelVinculo, 'nivelVinculo', 'personajes', i);
     }
+    return reg;
   });
 
-  (datos.libros as unknown[]).forEach((item, i) => {
+  const libros = (datos.libros as unknown[]).map((item, i) => {
     const reg = exigirRegistroObjeto(item, 'libros', i);
+    exigirTextoNoVacio(reg.titulo, 'titulo', 'libros', i);
+    exigirEnum(reg.estado, ESTADOS_LIBRO_VALIDOS, 'estado', 'libros', i);
     if (reg.paginasTotales !== undefined) {
       exigirNumeroNoNegativo(reg.paginasTotales, 'paginasTotales', 'libros', i);
     }
     exigirNumeroNoNegativo(reg.paginaActual, 'paginaActual', 'libros', i);
+    exigirNumeroNoNegativo(reg.iniciadoEn, 'iniciadoEn', 'libros', i);
+    if (reg.completadoEn !== undefined) {
+      exigirNumeroNoNegativo(reg.completadoEn, 'completadoEn', 'libros', i);
+    }
+    return reg;
   });
 
-  (datos.registrosLectura as unknown[]).forEach((item, i) => {
+  const registrosLectura = (datos.registrosLectura as unknown[]).map((item, i) => {
     const reg = exigirRegistroObjeto(item, 'registrosLectura', i);
     exigirFechaISORegistro(reg.fecha, 'fecha', 'registrosLectura', i);
     exigirNumeroNoNegativo(reg.minutos, 'minutos', 'registrosLectura', i);
     exigirNumeroNoNegativo(reg.paginasLeidas, 'paginasLeidas', 'registrosLectura', i);
+    if (reg.creadoEn !== undefined) {
+      exigirNumeroNoNegativo(reg.creadoEn, 'creadoEn', 'registrosLectura', i);
+    }
+    return reg;
   });
 
   (datos.edificios as unknown[]).forEach((item, i) => {
     const reg = exigirRegistroObjeto(item, 'edificios', i);
+    exigirTextoNoVacio(reg.id, 'id', 'edificios', i);
+    exigirEnum(reg.tipo, TIPOS_EDIFICIO_VALIDOS, 'tipo', 'edificios', i);
+    exigirEnum(
+      reg.estadoVisual,
+      ESTADOS_VISUALES_EDIFICIO_VALIDOS,
+      'estadoVisual',
+      'edificios',
+      i,
+    );
     if (reg.minutosTotales !== undefined) {
       exigirNumeroNoNegativo(reg.minutosTotales, 'minutosTotales', 'edificios', i);
     }
@@ -213,6 +344,7 @@ function validarRespaldo(respaldo: unknown): asserts respaldo is Respaldo {
 
   (datos.recursos as unknown[]).forEach((item, i) => {
     const reg = exigirRegistroObjeto(item, 'recursos', i);
+    exigirTextoNoVacio(reg.id, 'id', 'recursos', i);
     exigirNumeroNoNegativo(reg.monedas, 'monedas', 'recursos', i);
     exigirNumeroNoNegativo(reg.materiales, 'materiales', 'recursos', i);
   });
@@ -220,6 +352,7 @@ function validarRespaldo(respaldo: unknown): asserts respaldo is Respaldo {
   if (Array.isArray(datos.estadoJugador)) {
     (datos.estadoJugador as unknown[]).forEach((item, i) => {
       const reg = exigirRegistroObjeto(item, 'estadoJugador', i);
+      exigirTextoNoVacio(reg.id, 'id', 'estadoJugador', i);
       if (reg.nombreJugador !== undefined) {
         if (typeof reg.nombreJugador !== 'string') {
           throw new Error(
@@ -241,8 +374,73 @@ function validarRespaldo(respaldo: unknown): asserts respaldo is Respaldo {
           i,
         );
       }
+      if (reg.eventosVistosIds !== undefined) {
+        if (
+          !Array.isArray(reg.eventosVistosIds) ||
+          !reg.eventosVistosIds.every((ev) => typeof ev === 'string')
+        ) {
+          throw new Error(
+            `El respaldo es inválido: "eventosVistosIds" en "estadoJugador" (#${i + 1}) debe ser una lista de textos.`,
+          );
+        }
+      }
     });
   }
+
+  // Validación de integridad referencial después de validar cada registro individual.
+  const idsMisiones = new Set<number>();
+  for (const mision of misiones) {
+    if (
+      typeof mision.id === 'number' &&
+      Number.isInteger(mision.id) &&
+      mision.id >= 1
+    ) {
+      idsMisiones.add(mision.id);
+    }
+  }
+
+  const idsPersonajes = new Set<string>();
+  for (const personaje of personajes) {
+    idsPersonajes.add(personaje.id as string);
+  }
+
+  const idsLibros = new Set<number>();
+  for (const libro of libros) {
+    if (
+      typeof libro.id === 'number' &&
+      Number.isInteger(libro.id) &&
+      libro.id >= 1
+    ) {
+      idsLibros.add(libro.id);
+    }
+  }
+
+  registrosLectura.forEach((reg, i) => {
+    exigirEnteroPositivo(reg.libroId, 'libroId', 'registrosLectura', i);
+    if (!idsLibros.has(reg.libroId as number)) {
+      throw new Error(
+        `El respaldo es inválido: "libroId" (${String(reg.libroId)}) en "registrosLectura" (#${i + 1}) no existe en "libros".`,
+      );
+    }
+  });
+
+  expediciones.forEach((reg, i) => {
+    for (const pjId of reg.personajesIds as string[]) {
+      if (!idsPersonajes.has(pjId)) {
+        throw new Error(
+          `El respaldo es inválido: el personaje "${pjId}" en "expediciones" (#${i + 1}) no existe en "personajes".`,
+        );
+      }
+    }
+    if (reg.misionId !== undefined) {
+      exigirEnteroPositivo(reg.misionId, 'misionId', 'expediciones', i);
+      if (!idsMisiones.has(reg.misionId as number)) {
+        throw new Error(
+          `El respaldo es inválido: "misionId" (${String(reg.misionId)}) en "expediciones" (#${i + 1}) no existe en "misiones".`,
+        );
+      }
+    }
+  });
 }
 
 /**
@@ -338,4 +536,107 @@ export async function descargarRespaldo(
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/** Detecta errores de cuota agotada del navegador o de Dexie (incluso envueltos en `inner`). */
+export function esErrorCuotaAlmacenamiento(error: unknown): boolean {
+  const visitados = new Set<object>();
+  let actual: unknown = error;
+
+  while (typeof actual === 'object' && actual !== null) {
+    if (visitados.has(actual)) {
+      break;
+    }
+    visitados.add(actual);
+
+    if (actual instanceof Dexie.QuotaExceededError) {
+      return true;
+    }
+
+    const candidato = actual as { name?: unknown; inner?: unknown };
+    if (
+      typeof candidato.name === 'string' &&
+      NOMBRES_ERROR_CUOTA.has(candidato.name)
+    ) {
+      return true;
+    }
+
+    actual = candidato.inner;
+  }
+
+  return false;
+}
+
+/** Formatea errores de persistencia dando una recomendación clara si se agotó la cuota local. */
+export function formatearErrorAlmacenamiento(
+  error: unknown,
+  mensajeRespaldo: string,
+): string {
+  if (esErrorCuotaAlmacenamiento(error)) {
+    return 'No hay espacio suficiente en el almacenamiento local del navegador. Exportá un respaldo JSON para resguardar tus datos o reducí el tamaño de las portadas guardadas.';
+  }
+  if (error instanceof Error && error.message.length > 0) {
+    return error.message;
+  }
+  return mensajeRespaldo;
+}
+
+/** Obtiene el diagnóstico estimado de uso y cuota de almacenamiento del navegador. */
+export async function obtenerDiagnosticoAlmacenamiento(): Promise<DiagnosticoAlmacenamiento> {
+  const noDisponible: DiagnosticoAlmacenamiento = {
+    disponible: false,
+    usadoBytes: 0,
+    cuotaBytes: 0,
+    porcentajeUsado: 0,
+  };
+
+  if (
+    typeof navigator === 'undefined' ||
+    typeof navigator.storage?.estimate !== 'function'
+  ) {
+    return noDisponible;
+  }
+
+  try {
+    const estimacion = await navigator.storage.estimate();
+    const usadoBytes =
+      typeof estimacion.usage === 'number' &&
+      Number.isFinite(estimacion.usage) &&
+      estimacion.usage >= 0
+        ? estimacion.usage
+        : 0;
+    const cuotaBytes =
+      typeof estimacion.quota === 'number' &&
+      Number.isFinite(estimacion.quota) &&
+      estimacion.quota >= 0
+        ? estimacion.quota
+        : 0;
+    const porcentajeUsado =
+      cuotaBytes > 0
+        ? Math.min(100, Math.round((usadoBytes / cuotaBytes) * 1000) / 10)
+        : 0;
+
+    return {
+      disponible: true,
+      usadoBytes,
+      cuotaBytes,
+      porcentajeUsado,
+    };
+  } catch {
+    return noDisponible;
+  }
+}
+
+/** Formatea una cantidad de bytes en B, KB o MB con coma decimal en español. */
+export function formatearTamanoBytes(bytes: number): string {
+  const seguro = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
+  if (seguro < 1024) {
+    return `${Math.round(seguro)} B`;
+  }
+  const kb = seguro / 1024;
+  if (kb < 1024) {
+    return `${kb.toFixed(1).replace('.', ',')} KB`;
+  }
+  const mb = kb / 1024;
+  return `${mb.toFixed(1).replace('.', ',')} MB`;
 }

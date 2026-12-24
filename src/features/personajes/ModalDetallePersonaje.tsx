@@ -658,7 +658,7 @@ export function ModalDetallePersonaje({
               </a>
             ) : null}
             <a
-              href="#/expedicion"
+              href={`#/expedicion?personajeId=${encodeURIComponent(personaje.id)}`}
               onClick={onCerrar}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-acento px-4 py-2 text-sm font-semibold text-acento-texto transition-opacity hover:opacity-90"
             >

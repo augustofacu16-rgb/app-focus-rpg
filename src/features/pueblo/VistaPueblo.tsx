@@ -43,6 +43,7 @@ import {
   obtenerEstadoPermisoNotificacion,
   useRelojReal,
 } from '../expediciones/relojExpedicion';
+import { AsistentePlanificacion } from '../misiones/AsistentePlanificacion';
 import { ModalDetallePersonaje } from '../personajes/ModalDetallePersonaje';
 import { DialogoNombreJugador } from './DialogoNombreJugador';
 import { PanelMisionesDia } from './PanelMisionesDia';
@@ -177,6 +178,8 @@ export function VistaPueblo() {
   const [dialogoAbierto, setDialogoAbierto] = useState(false);
   const [notificacionesAbiertas, setNotificacionesAbiertas] = useState(false);
   const [panelMisionesAbierto, setPanelMisionesAbierto] = useState(false);
+  const [asistentePlanificacionAbierto, setAsistentePlanificacionAbierto] =
+    useState(false);
   const [nombreOmitidoSesion, setNombreOmitidoSesion] = useState(false);
   const [dialogoEditarNombreAbierto, setDialogoEditarNombreAbierto] =
     useState(false);
@@ -258,6 +261,7 @@ export function VistaPueblo() {
         hablante: def?.nombre ?? linea.personajeId,
         texto: interpolarNombreJugador(linea.texto, nombreJugador),
         rol: def ? (ETIQUETAS_ROL[def.rol] ?? def.rol) : undefined,
+        sprite: def?.sprite,
         expresion: EXPRESION_BIENVENIDA[linea.personajeId] ?? 'neutral',
       };
     });
@@ -338,15 +342,9 @@ export function VistaPueblo() {
       : formatearDuracion(tiemposActiva.restanteMs, 'restante')
     : '';
 
-  async function manejarPlanificarMisiones() {
+  function manejarPlanificarMisiones() {
     setDialogoAbierto(false);
-    await registrarBienvenidaDiaria(hoyISO);
-    mostrarAviso({
-      titulo: 'Bienvenida registrada',
-      detalle: '¡Éxitos planificando tus misiones de hoy!',
-      tono: 'info',
-    });
-    window.location.hash = '#/misiones';
+    setAsistentePlanificacionAbierto(true);
   }
 
   async function manejarContinuarEnPueblo() {
@@ -407,6 +405,7 @@ export function VistaPueblo() {
     !dialogoAbierto &&
     !notificacionesAbiertas &&
     !panelMisionesAbierto &&
+    !asistentePlanificacionAbierto &&
     !dialogoEditarNombreAbierto &&
     personajeDetalleId === null;
 
@@ -742,7 +741,7 @@ export function VistaPueblo() {
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
-              onClick={() => void manejarPlanificarMisiones()}
+              onClick={manejarPlanificarMisiones}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-acento px-4 py-2 text-sm font-semibold text-acento-texto hover:opacity-90"
             >
               <ListTodo className="h-4 w-4" aria-hidden="true" />
@@ -868,6 +867,14 @@ export function VistaPueblo() {
         misiones={misiones ?? []}
         hoyISO={hoyISO}
         onCerrar={() => setPanelMisionesAbierto(false)}
+      />
+
+      <AsistentePlanificacion
+        abierto={asistentePlanificacionAbierto}
+        nombreJugador={nombreJugador}
+        registrarBienvenidaAlConfirmar={mostrarBienvenidaDiaria}
+        hoyISO={hoyISO}
+        onCerrar={() => setAsistentePlanificacionAbierto(false)}
       />
 
       <DialogoNombreJugador

@@ -17,8 +17,11 @@ import {
   finalizarExpedicion,
   iniciarExpedicion,
   type ResultadoCompletarMision,
-  type ResultadoFinalizarExpedicion,
 } from '../../db/operaciones';
+import {
+  obtenerDialogoEvento,
+  type EventoDialogo,
+} from '../../domain/dialogos';
 import { obtenerFechaLocalISO } from '../../domain/fechas';
 import { calcularRachaFlexible } from '../../domain/rachas';
 import { calcularRecompensaExpedicion } from '../../domain/recompensas';
@@ -36,25 +39,26 @@ import { Insignia } from '../../ui/componentes/Insignia';
 import { MensajeErrorCampo } from '../../ui/componentes/MensajeErrorCampo';
 import { useAvisos } from '../../ui/componentes/sistemaAvisos';
 import { Tarjeta } from '../../ui/componentes/Tarjeta';
+import { CajaDialogo } from '../../ui/contenedores/CajaDialogo';
+import {
+  desmarcarCierreEnCurso,
+  guardarResumenCierrePendiente,
+  intentarMarcarCierreEnCurso,
+  limpiarResumenCierrePendiente,
+  useResumenCierrePendiente,
+} from './estadoCierreExpedicion';
 import {
   calcularMinutosPreviosHoy,
   calcularTiemposExpedicion,
   extraerMisionIdDesdeHash,
+  extraerPersonajeIdDesdeHash,
   formatearDuracion,
   formatearFechaHoraLocal,
-  notificarExpedicionLista,
   obtenerEstadoPermisoNotificacion,
   recolectarFechasActivasExpedicion,
   useRelojReal,
   type EstadoPermisoNotificacion,
 } from './relojExpedicion';
-
-interface ResumenCierreExpedicion {
-  expedicionId: number;
-  actividad: string;
-  misionId?: number;
-  resultado: ResultadoFinalizarExpedicion;
-}
 
 const ETIQUETAS_PERMISO: Record<EstadoPermisoNotificacion, string> = {
   no_disponible: 'no disponibles',
@@ -88,12 +92,18 @@ export function VistaExpedicion() {
   const personajes = useLiveQuery(() => db.personajes.toArray());
   const misiones = useLiveQuery(() => db.misiones.toArray());
   const registrosLectura = useLiveQuery(() => db.registrosLectura.toArray());
+  const estadoJugador = useLiveQuery(() => db.estadoJugador.get('principal'));
 
   const [misionIdHash, setMisionIdHash] = useState<number | null>(() =>
     extraerMisionIdDesdeHash(window.location.hash),
   );
-  const cierreEnCursoRef = useRef<Set<number>>(new Set());
-  const notificadasRef = useRef<Set<number>>(new Set());
+  const [personajeIdHash, setPersonajeIdHash] = useState<string | null>(() =>
+    extraerPersonajeIdDesdeHash(window.location.hash),
+  );
+  const personajesRef = useRef(personajes);
+  useEffect(() => {
+    personajesRef.current = personajes;
+  }, [personajes]);
 
   const [misionIdManual, setMisionIdManual] = useState<number | '' | null>(null);
   const [actividadManual, setActividadManual] = useState<string | null>(null);
@@ -117,9 +127,7 @@ export function VistaExpedicion() {
   const [enviando, setEnviando] = useState(false);
   const [dialogoInterrumpirAbierto, setDialogoInterrumpirAbierto] = useState(false);
   const [interrumpiendo, setInterrumpiendo] = useState(false);
-  const [resumenCierre, setResumenCierre] = useState<ResumenCierreExpedicion | null>(
-    null,
-  );
+  const resumenCierre = useResumenCierrePendiente();
   const [resultadoMision, setResultadoMision] =
     useState<ResultadoCompletarMision | null>(null);
   const [completandoMision, setCompletandoMision] = useState(false);
@@ -180,7 +188,7 @@ export function VistaExpedicion() {
     return calcularRachaFlexible(fechas, fechaHoyISO);
   }, [misiones, expediciones, registrosLectura, fechaHoyISO]);
 
-  // Escuchar cambios en el hash para preseleccionar ?misionId=.
+  // Escuchar cambios en el hash para preseleccionar ?misionId= y ?personajeId=.
   useEffect(() => {
     const manejarCambioHash = () => {
       const siguienteId = extraerMisionIdDesdeHash(window.location.hash);
@@ -188,6 +196,18 @@ export function VistaExpedicion() {
       if (siguienteId !== null) {
         setMisionIdManual(null);
         setActividadManual(null);
+      }
+
+      const siguientePersonajeId = extraerPersonajeIdDesdeHash(
+        window.location.hash,
+      );
+      setPersonajeIdHash(siguientePersonajeId);
+      if (
+        siguientePersonajeId !== null &&
+        personajesRef.current?.some((pj) => pj.id === siguientePersonajeId)
+      ) {
+        setParticipantesManual(null);
+        setErrorParticipantes(null);
       }
     };
     window.addEventListener('hashchange', manejarCambioHash);
@@ -222,11 +242,18 @@ export function VistaExpedicion() {
     if (!personajes || personajes.length === 0) {
       return [];
     }
+    if (
+      personajeIdHash !== null &&
+      MAX_PARTICIPANTES >= 1 &&
+      personajes.some((pj) => pj.id === personajeIdHash)
+    ) {
+      return [personajeIdHash].slice(0, MAX_PARTICIPANTES);
+    }
     const aventurera = personajes.find((pj) => pj.id === 'aventurera');
     return [aventurera ? aventurera.id : personajes[0].id];
-  }, [participantesManual, personajes]);
+  }, [participantesManual, personajes, personajeIdHash]);
 
-  // Cierre automático e idempotente cuando el reloj real alcanza la duración planificada.
+  // El cierre automático global vive en useVigilanciaExpedicionActiva (MarcoPrincipal).
   const tiemposActiva = expedicionActiva
     ? calcularTiemposExpedicion(
         expedicionActiva.iniciadaEn,
@@ -234,97 +261,6 @@ export function VistaExpedicion() {
         ahoraMs,
       )
     : null;
-
-  useEffect(() => {
-    if (!expedicionActiva || expedicionActiva.id === undefined || !tiemposActiva?.finalizada) {
-      return;
-    }
-
-    const idExpedicion = expedicionActiva.id;
-    if (cierreEnCursoRef.current.has(idExpedicion)) {
-      return;
-    }
-    cierreEnCursoRef.current.add(idExpedicion);
-
-    const actividadCerrada = expedicionActiva.actividad;
-    const misionVinculadaId = expedicionActiva.misionId;
-
-    void (async () => {
-      try {
-        const resultado = await finalizarExpedicion(idExpedicion, {
-          interrumpida: false,
-        });
-        setDialogoInterrumpirAbierto(false);
-        setResultadoMision(null);
-        setResumenCierre({
-          expedicionId: idExpedicion,
-          actividad: actividadCerrada,
-          misionId: misionVinculadaId,
-          resultado,
-        });
-
-        if (!resultado.yaFinalizada) {
-          if (!notificadasRef.current.has(idExpedicion)) {
-            notificadasRef.current.add(idExpedicion);
-            notificarExpedicionLista(actividadCerrada, idExpedicion);
-          }
-
-          const partesDetalle = [
-            `+${resultado.xpGanada} XP`,
-            `+${resultado.monedasGanadas} monedas`,
-          ];
-          if (resultado.materialesGanados > 0) {
-            partesDetalle.push(`+${resultado.materialesGanados} materiales`);
-          }
-          if (resultado.puntosVinculoGanados > 0) {
-            partesDetalle.push(`+${resultado.puntosVinculoGanados} vínculo`);
-          }
-          if (resultado.aplicoTopeDiario) {
-            partesDetalle.push(
-              `Tope saludable diario aplicado (${TOPE_DIARIO_MIN} min)`,
-            );
-          }
-
-          mostrarAviso({
-            titulo: `Expedición completada: ${actividadCerrada}`,
-            detalle: partesDetalle.join(' · '),
-            tono: 'exito',
-          });
-
-          if (resultado.subidasNivel.length > 0) {
-            mostrarAviso({
-              titulo: '¡Subida de nivel!',
-              detalle: resultado.subidasNivel
-                .map((subida) => `${subida.nombre} (Nv. ${subida.nivelNuevo})`)
-                .join(', '),
-              tono: 'xp',
-            });
-          }
-
-          if (resultado.subidasVinculo.length > 0) {
-            mostrarAviso({
-              titulo: '¡Vínculo fortalecido!',
-              detalle: resultado.subidasVinculo
-                .map(
-                  (subida) =>
-                    `${subida.nombre} (Vínculo ${subida.nivelNuevo})`,
-                )
-                .join(', '),
-              tono: 'vinculo',
-            });
-          }
-        }
-        setAvisoEstado(`¡Expedición "${actividadCerrada}" completada!`);
-      } catch (error) {
-        cierreEnCursoRef.current.delete(idExpedicion);
-        setErrorFormulario(
-          error instanceof Error
-            ? error.message
-            : 'No se pudo finalizar automáticamente la expedición.',
-        );
-      }
-    })();
-  }, [expedicionActiva, tiemposActiva?.finalizada, mostrarAviso]);
 
   const vistaPreviaRecompensa = useMemo(() => {
     const minutosSeguros = Number.isFinite(duracionMin) && duracionMin >= 1 ? duracionMin : 0;
@@ -377,6 +313,26 @@ export function VistaExpedicion() {
     resumenCierre?.misionId !== undefined
       ? mapaMisiones.get(resumenCierre.misionId)
       : undefined;
+
+  const dialogoCierre = useMemo(() => {
+    if (!resumenCierre) {
+      return null;
+    }
+    const evento: EventoDialogo =
+      resumenCierre.resultado.subidasNivel.length > 0
+        ? 'subidaNivel'
+        : resumenCierre.resultado.subidasVinculo.length > 0
+          ? 'subidaVinculo'
+          : resumenCierre.resultado.estado === 'completada'
+            ? 'expedicionCompletada'
+            : 'expedicionInterrumpida';
+
+    return obtenerDialogoEvento(evento, {
+      personajeId: resumenCierre.personajesIds[0],
+      nombreJugador: estadoJugador?.nombreJugador,
+      semilla: resumenCierre.expedicionId,
+    });
+  }, [resumenCierre, estadoJugador?.nombreJugador]);
 
   function manejarCambioMision(valor: string) {
     if (valor === '') {
@@ -568,7 +524,7 @@ export function VistaExpedicion() {
         personajesIds: participantesIds,
         duracionPlanificadaMin: duracionValidada,
       });
-      setResumenCierre(null);
+      limpiarResumenCierrePendiente();
       setResultadoMision(null);
       setMisionIdManual('');
       setActividadManual('');
@@ -597,9 +553,12 @@ export function VistaExpedicion() {
     }
 
     const idExpedicion = expedicionActiva.id;
+    if (!intentarMarcarCierreEnCurso(idExpedicion)) {
+      return;
+    }
+
     setInterrumpiendo(true);
     setErrorFormulario(null);
-    cierreEnCursoRef.current.add(idExpedicion);
 
     try {
       const resultado = await finalizarExpedicion(idExpedicion, {
@@ -607,10 +566,11 @@ export function VistaExpedicion() {
       });
       setDialogoInterrumpirAbierto(false);
       setResultadoMision(null);
-      setResumenCierre({
+      guardarResumenCierrePendiente({
         expedicionId: idExpedicion,
         actividad: expedicionActiva.actividad,
         misionId: expedicionActiva.misionId,
+        personajesIds: [...expedicionActiva.personajesIds],
         resultado,
       });
       const mensajeCierre =
@@ -647,7 +607,7 @@ export function VistaExpedicion() {
         });
       }
     } catch (error) {
-      cierreEnCursoRef.current.delete(idExpedicion);
+      desmarcarCierreEnCurso(idExpedicion);
       setErrorFormulario(
         error instanceof Error
           ? error.message
@@ -764,7 +724,7 @@ export function VistaExpedicion() {
             <button
               type="button"
               onClick={() => {
-                setResumenCierre(null);
+                limpiarResumenCierrePendiente();
                 setResultadoMision(null);
               }}
               className="inline-flex min-h-11 items-center justify-center rounded-lg border border-borde bg-superficie-alt px-4 text-sm font-medium text-texto hover:border-acento"
@@ -851,6 +811,19 @@ export function VistaExpedicion() {
               recompensa plena). El tiempo adicional sigue sumando con rendimiento
               decreciente. Recordá hidratarte y descansar la vista.
             </p>
+          ) : null}
+
+          {dialogoCierre ? (
+            <CajaDialogo
+              key={`${resumenCierre.expedicionId}-${resumenCierre.resultado.estado}`}
+              hablante={dialogoCierre.hablante}
+              texto={dialogoCierre.texto}
+              sprite={dialogoCierre.sprite}
+              expresion={dialogoCierre.expresion}
+              nombreJugador={estadoJugador?.nombreJugador}
+              tituloResumen={`${dialogoCierre.hablante} · ${dialogoCierre.rol ?? 'Compañero/a'}`}
+              abiertoPorDefecto
+            />
           ) : null}
 
           {misionResumen && misionResumen.estado !== 'completada' ? (

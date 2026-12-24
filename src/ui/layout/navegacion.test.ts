@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { esVistaInmersiva, resolverRuta } from './navegacion';
+import {
+  esVistaInmersiva,
+  extraerParametroHash,
+  resolverRuta,
+} from './navegacion';
 
 describe('esVistaInmersiva', () => {
   it('devuelve true para las vistas inmersivas pueblo y biblioteca', () => {
@@ -13,6 +17,33 @@ describe('esVistaInmersiva', () => {
     expect(esVistaInmersiva('aventureros')).toBe(false);
     expect(esVistaInmersiva('historial')).toBe(false);
     expect(esVistaInmersiva('no-encontrada')).toBe(false);
+  });
+});
+
+describe('extraerParametroHash', () => {
+  it('devuelve el valor recortado cuando el parámetro está presente', () => {
+    expect(
+      extraerParametroHash('#/expedicion?personajeId=%20guia%20', 'personajeId'),
+    ).toBe('guia');
+    expect(
+      extraerParametroHash(
+        '#/expedicion?misionId=4&personajeId=bibliotecaria',
+        'personajeId',
+      ),
+    ).toBe('bibliotecaria');
+  });
+
+  it('devuelve null cuando no hay consulta, falta la clave o está vacía', () => {
+    expect(extraerParametroHash('#/expedicion', 'personajeId')).toBeNull();
+    expect(
+      extraerParametroHash('#/expedicion?misionId=4', 'personajeId'),
+    ).toBeNull();
+    expect(
+      extraerParametroHash('#/expedicion?personajeId=', 'personajeId'),
+    ).toBeNull();
+    expect(
+      extraerParametroHash('#/expedicion?personajeId=%20%20', 'personajeId'),
+    ).toBeNull();
   });
 });
 

@@ -4,6 +4,7 @@ import {
   obtenerFechaLocalISO,
 } from '../../domain/fechas';
 import type { Expedicion, Mision, RegistroLectura } from '../../domain/tipos';
+import { extraerParametroHash } from '../../ui/layout/navegacion';
 
 /** Estado legible del permiso de notificaciones del navegador (OPEN-19). */
 export type EstadoPermisoNotificacion =
@@ -71,17 +72,14 @@ export function calcularTiemposExpedicion(
   };
 }
 
+const PATRON_PERSONAJE_ID = /^[a-zA-Z0-9_-]+$/;
+const MAX_LARGO_PERSONAJE_ID = 64;
+
 /**
  * Extrae el parámetro `misionId` del segmento posterior a `?` dentro de `location.hash`.
  */
 export function extraerMisionIdDesdeHash(hash: string): number | null {
-  const indiceConsulta = hash.indexOf('?');
-  if (indiceConsulta === -1) {
-    return null;
-  }
-
-  const parametros = new URLSearchParams(hash.slice(indiceConsulta + 1));
-  const crudo = parametros.get('misionId');
+  const crudo = extraerParametroHash(hash, 'misionId');
   if (!crudo) {
     return null;
   }
@@ -92,6 +90,24 @@ export function extraerMisionIdDesdeHash(hash: string): number | null {
   }
 
   return numero;
+}
+
+/**
+ * Extrae y valida el parámetro `personajeId` del segmento posterior a `?` dentro de `location.hash`.
+ * Solo acepta identificadores seguros (`[a-zA-Z0-9_-]`) con longitud máxima de 64 caracteres.
+ */
+export function extraerPersonajeIdDesdeHash(hash: string): string | null {
+  const limpio = extraerParametroHash(hash, 'personajeId');
+  if (!limpio) {
+    return null;
+  }
+  if (
+    limpio.length > MAX_LARGO_PERSONAJE_ID ||
+    !PATRON_PERSONAJE_ID.test(limpio)
+  ) {
+    return null;
+  }
+  return limpio;
 }
 
 function duracionAcreditableMs(expedicion: Expedicion): number {

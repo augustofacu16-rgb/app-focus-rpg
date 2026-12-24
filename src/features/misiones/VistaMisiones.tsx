@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus } from 'lucide-react';
+import { Plus, Sparkles } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';
 import { db } from '../../db/baseDatos';
 import {
@@ -10,6 +10,10 @@ import {
   posponerMisionParaManana,
   reactivarMisionHoy,
 } from '../../db/operaciones';
+import {
+  type LineaDialogoContextual,
+  obtenerDialogoEvento,
+} from '../../domain/dialogos';
 import {
   formatearFechaDDMMAAAA,
   obtenerFechaLocalISO,
@@ -31,6 +35,8 @@ import { MensajeErrorCampo } from '../../ui/componentes/MensajeErrorCampo';
 import { useAvisos } from '../../ui/componentes/sistemaAvisos';
 import { Tarjeta } from '../../ui/componentes/Tarjeta';
 import { TarjetaMision } from '../../ui/componentes/TarjetaMision';
+import { CajaDialogo } from '../../ui/contenedores/CajaDialogo';
+import { AsistentePlanificacion } from './AsistentePlanificacion';
 
 type FiltroMisiones =
   | 'hoy'
@@ -98,8 +104,14 @@ function coincidirFiltro(
 /** Vista funcional del tablero diario de misiones sin penalización (RF-01, RN-02, RN-03). */
 export function VistaMisiones() {
   const misiones = useLiveQuery(() => db.misiones.toArray());
+  const estadoJugador = useLiveQuery(() => db.estadoJugador.get('principal'));
+  const nombreJugador = estadoJugador?.nombreJugador;
   const { mostrarAviso } = useAvisos();
   const hoyISO = obtenerFechaLocalISO();
+
+  const [asistenteAbierto, setAsistenteAbierto] = useState(false);
+  const [dialogoEvento, setDialogoEvento] =
+    useState<LineaDialogoContextual | null>(null);
 
   const [tituloNuevo, setTituloNuevo] = useState('');
   const [prioridadNueva, setPrioridadNueva] = useState<Prioridad>('normal');
@@ -268,6 +280,27 @@ export function VistaMisiones() {
         detalle,
         tono: 'xp',
       });
+
+      const eventoDialogo =
+        resultado.subidasNivel.length > 0
+          ? 'subidaNivel'
+          : resultado.subidasVinculo.length > 0
+            ? 'subidaVinculo'
+            : 'misionCompletada';
+      const personajeDialogoId =
+        resultado.subidasNivel.length > 0
+          ? resultado.subidasNivel[0].id
+          : resultado.subidasVinculo.length > 0
+            ? resultado.subidasVinculo[0].id
+            : 'guia';
+      const lineaDialogo = obtenerDialogoEvento(eventoDialogo, {
+        personajeId: personajeDialogoId,
+        nombreJugador,
+        semilla: mision.id,
+      });
+      if (lineaDialogo) {
+        setDialogoEvento(lineaDialogo);
+      }
     } catch (error) {
       const mensaje =
         error instanceof Error
@@ -475,12 +508,45 @@ export function VistaMisiones() {
         </div>
       ) : null}
 
+      {dialogoEvento ? (
+        <div className="space-y-2">
+          <CajaDialogo
+            hablante={dialogoEvento.hablante}
+            texto={dialogoEvento.texto}
+            sprite={dialogoEvento.sprite}
+            expresion={dialogoEvento.expresion}
+            nombreJugador={nombreJugador}
+            tituloResumen={`${dialogoEvento.hablante} comenta tu progreso`}
+            abiertoPorDefecto
+          />
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setDialogoEvento(null)}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-borde bg-superficie px-3.5 text-sm font-medium text-texto-secundario hover:border-acento hover:text-texto"
+            >
+              Ocultar
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       <Tarjeta className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-texto">Alta rápida</h2>
-          <Insignia tono="neutro">
-            Fecha: {formatearFechaDDMMAAAA(hoyISO)}
-          </Insignia>
+          <div className="flex flex-wrap items-center gap-2">
+            <Insignia tono="neutro">
+              Fecha: {formatearFechaDDMMAAAA(hoyISO)}
+            </Insignia>
+            <button
+              type="button"
+              onClick={() => setAsistenteAbierto(true)}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-borde bg-superficie-alt px-3.5 text-sm font-medium text-texto hover:border-acento"
+            >
+              <Sparkles className="h-4 w-4 text-acento" aria-hidden="true" />
+              Planificar con la Guía
+            </button>
+          </div>
         </div>
 
         <form onSubmit={(e) => void manejarCrearMision(e)} noValidate className="space-y-4">
@@ -858,6 +924,20 @@ export function VistaMisiones() {
           </div>
         </div>
       </DialogoModal>
+
+      <AsistentePlanificacion
+        abierto={asistenteAbierto}
+        nombreJugador={nombreJugador}
+        hoyISO={hoyISO}
+        onCerrar={() => setAsistenteAbierto(false)}
+        onCompletado={(cantidadCreadas) => {
+          setAviso(
+            cantidadCreadas === 1
+              ? 'Se agregó 1 misión planificada para hoy.'
+              : `Se agregaron ${cantidadCreadas} misiones planificadas para hoy.`,
+          );
+        }}
+      />
     </section>
   );
 }

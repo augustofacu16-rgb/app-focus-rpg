@@ -1,11 +1,17 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Respaldo } from '../domain/tipos';
 import { BaseDatosFocus, inicializarBaseDatos } from './baseDatos';
 import {
+  esErrorCuotaAlmacenamiento,
   exportarRespaldo,
+  formatearErrorAlmacenamiento,
+  formatearTamanoBytes,
   importarRespaldo,
   leerArchivoRespaldo,
+  obtenerDiagnosticoAlmacenamiento,
+  validarRespaldo,
 } from './respaldo';
 
 let contador = 0;
@@ -298,5 +304,263 @@ describe('respaldo JSON', () => {
         /"nombreJugador" en "estadoJugador" \(#1\)/,
       );
     }
+  });
+
+  it('rechaza valores enum inválidos y textos vacíos requeridos en cada tabla (T-09.1)', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+    const respaldoBase = await exportarRespaldo(base);
+
+    const misionPrioridadInvalida = structuredClone(respaldoBase);
+    misionPrioridadInvalida.datos.misiones.push({
+      id: 1,
+      fecha: '2026-12-23',
+      titulo: 'Prueba',
+      prioridad: 'urgente' as never,
+      dificultad: 'media',
+      estado: 'pendiente',
+      creadaEn: 1_700_000_000_000,
+    });
+    expect(() => validarRespaldo(misionPrioridadInvalida)).toThrow(
+      /"prioridad" en "misiones" \(#1\)/,
+    );
+
+    const misionDificultadInvalida = structuredClone(respaldoBase);
+    misionDificultadInvalida.datos.misiones.push({
+      id: 1,
+      fecha: '2026-12-23',
+      titulo: 'Prueba',
+      prioridad: 'normal',
+      dificultad: 'epica' as never,
+      estado: 'pendiente',
+      creadaEn: 1_700_000_000_000,
+    });
+    expect(() => validarRespaldo(misionDificultadInvalida)).toThrow(
+      /"dificultad" en "misiones" \(#1\)/,
+    );
+
+    const misionEstadoInvalido = structuredClone(respaldoBase);
+    misionEstadoInvalido.datos.misiones.push({
+      id: 1,
+      fecha: '2026-12-23',
+      titulo: 'Prueba',
+      prioridad: 'normal',
+      dificultad: 'baja',
+      estado: 'archivada' as never,
+      creadaEn: 1_700_000_000_000,
+    });
+    expect(() => validarRespaldo(misionEstadoInvalido)).toThrow(
+      /"estado" en "misiones" \(#1\)/,
+    );
+
+    const misionTituloVacio = structuredClone(respaldoBase);
+    misionTituloVacio.datos.misiones.push({
+      id: 1,
+      fecha: '2026-12-23',
+      titulo: '   ',
+      prioridad: 'normal',
+      dificultad: 'baja',
+      estado: 'pendiente',
+      creadaEn: 1_700_000_000_000,
+    });
+    expect(() => validarRespaldo(misionTituloVacio)).toThrow(
+      /"titulo" en "misiones" \(#1\)/,
+    );
+
+    const expEstadoInvalido = structuredClone(respaldoBase);
+    expEstadoInvalido.datos.expediciones.push({
+      id: 1,
+      actividad: 'Enfoque',
+      personajesIds: ['guia'],
+      duracionPlanificadaMs: 60_000,
+      iniciadaEn: 1_700_000_000_000,
+      duracionRealMs: 60_000,
+      estado: 'cancelada' as never,
+      xpGanada: 0,
+      monedasGanadas: 0,
+    });
+    expect(() => validarRespaldo(expEstadoInvalido)).toThrow(
+      /"estado" en "expediciones" \(#1\)/,
+    );
+
+    const expActividadVacia = structuredClone(respaldoBase);
+    expActividadVacia.datos.expediciones.push({
+      id: 1,
+      actividad: '',
+      personajesIds: ['guia'],
+      duracionPlanificadaMs: 60_000,
+      iniciadaEn: 1_700_000_000_000,
+      duracionRealMs: 0,
+      estado: 'activa',
+      xpGanada: 0,
+      monedasGanadas: 0,
+    });
+    expect(() => validarRespaldo(expActividadVacia)).toThrow(
+      /"actividad" en "expediciones" \(#1\)/,
+    );
+
+    const pjRolInvalido = structuredClone(respaldoBase);
+    pjRolInvalido.datos.personajes[0].rol = 'mago' as never;
+    expect(() => validarRespaldo(pjRolInvalido)).toThrow(
+      /"rol" en "personajes" \(#1\)/,
+    );
+
+    const pjNombreVacio = structuredClone(respaldoBase);
+    pjNombreVacio.datos.personajes[0].nombre = '  ';
+    expect(() => validarRespaldo(pjNombreVacio)).toThrow(
+      /"nombre" en "personajes" \(#1\)/,
+    );
+
+    const libroEstadoInvalido = structuredClone(respaldoBase);
+    libroEstadoInvalido.datos.libros.push({
+      id: 1,
+      titulo: 'Libro',
+      paginaActual: 0,
+      estado: 'pendiente' as never,
+      iniciadoEn: 1_700_000_000_000,
+    });
+    expect(() => validarRespaldo(libroEstadoInvalido)).toThrow(
+      /"estado" en "libros" \(#1\)/,
+    );
+
+    const libroTituloVacio = structuredClone(respaldoBase);
+    libroTituloVacio.datos.libros.push({
+      id: 1,
+      titulo: '',
+      paginaActual: 0,
+      estado: 'leyendo',
+      iniciadoEn: 1_700_000_000_000,
+    });
+    expect(() => validarRespaldo(libroTituloVacio)).toThrow(
+      /"titulo" en "libros" \(#1\)/,
+    );
+
+    const edificioTipoInvalido = structuredClone(respaldoBase);
+    edificioTipoInvalido.datos.edificios[0].tipo = 'taberna' as never;
+    expect(() => validarRespaldo(edificioTipoInvalido)).toThrow(
+      /"tipo" en "edificios" \(#1\)/,
+    );
+
+    const edificioVisualInvalido = structuredClone(respaldoBase);
+    edificioVisualInvalido.datos.edificios[0].estadoVisual = 'ruinas' as never;
+    expect(() => validarRespaldo(edificioVisualInvalido)).toThrow(
+      /"estadoVisual" en "edificios" \(#1\)/,
+    );
+
+    const recursoIdVacio = structuredClone(respaldoBase);
+    recursoIdVacio.datos.recursos[0].id = '  ';
+    expect(() => validarRespaldo(recursoIdVacio)).toThrow(
+      /"id" en "recursos" \(#1\)/,
+    );
+
+    const estadoIdVacio = structuredClone(respaldoBase);
+    estadoIdVacio.datos.estadoJugador = [{ id: '', eventosVistosIds: [] }];
+    expect(() => validarRespaldo(estadoIdVacio)).toThrow(
+      /"id" en "estadoJugador" \(#1\)/,
+    );
+  });
+
+  it('valida integridad referencial de libroId, personajesIds y misionId (T-09.1)', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+    const respaldoBase = await exportarRespaldo(base);
+
+    const conLibroHuerfano = structuredClone(respaldoBase);
+    conLibroHuerfano.datos.registrosLectura.push({
+      libroId: 99,
+      fecha: '2026-12-23',
+      minutos: 20,
+      paginasLeidas: 10,
+    });
+    expect(() => validarRespaldo(conLibroHuerfano)).toThrow(
+      /"libroId" \(99\) en "registrosLectura" \(#1\)/,
+    );
+
+    const conPersonajesTipoInvalido = structuredClone(respaldoBase);
+    conPersonajesTipoInvalido.datos.expediciones.push({
+      id: 1,
+      actividad: 'Enfoque',
+      personajesIds: 'guia' as never,
+      duracionPlanificadaMs: 60_000,
+      iniciadaEn: 1_700_000_000_000,
+      duracionRealMs: 0,
+      estado: 'activa',
+      xpGanada: 0,
+      monedasGanadas: 0,
+    });
+    expect(() => validarRespaldo(conPersonajesTipoInvalido)).toThrow(
+      /"personajesIds" en "expediciones" \(#1\)/,
+    );
+
+    const conPersonajeInexistente = structuredClone(respaldoBase);
+    conPersonajeInexistente.datos.expediciones.push({
+      id: 1,
+      actividad: 'Enfoque',
+      personajesIds: ['fantasma'],
+      duracionPlanificadaMs: 60_000,
+      iniciadaEn: 1_700_000_000_000,
+      duracionRealMs: 0,
+      estado: 'activa',
+      xpGanada: 0,
+      monedasGanadas: 0,
+    });
+    expect(() => validarRespaldo(conPersonajeInexistente)).toThrow(
+      /personaje "fantasma" en "expediciones" \(#1\)/,
+    );
+
+    const conMisionHuerfana = structuredClone(respaldoBase);
+    conMisionHuerfana.datos.expediciones.push({
+      id: 1,
+      actividad: 'Enfoque',
+      misionId: 42,
+      personajesIds: ['guia'],
+      duracionPlanificadaMs: 60_000,
+      iniciadaEn: 1_700_000_000_000,
+      duracionRealMs: 0,
+      estado: 'activa',
+      xpGanada: 0,
+      monedasGanadas: 0,
+    });
+    expect(() => validarRespaldo(conMisionHuerfana)).toThrow(
+      /"misionId" \(42\) en "expediciones" \(#1\)/,
+    );
+  });
+
+  it('detecta errores de cuota, formatea mensajes y tamaños de almacenamiento (T-09.2)', async () => {
+    const quotaDom = new Error('cuota llena');
+    quotaDom.name = 'QuotaExceededError';
+    const quotaFirefox = { name: 'NS_ERROR_DOM_QUOTA_REACHED' };
+    const quotaDexie = new Dexie.QuotaExceededError('sin espacio');
+    const quotaEnvuelta = { name: 'UnknownError', inner: quotaDom };
+    const errorComun = new Error('Fallo genérico');
+
+    expect(esErrorCuotaAlmacenamiento(quotaDom)).toBe(true);
+    expect(esErrorCuotaAlmacenamiento(quotaFirefox)).toBe(true);
+    expect(esErrorCuotaAlmacenamiento(quotaDexie)).toBe(true);
+    expect(esErrorCuotaAlmacenamiento(quotaEnvuelta)).toBe(true);
+    expect(esErrorCuotaAlmacenamiento(errorComun)).toBe(false);
+    expect(esErrorCuotaAlmacenamiento(null)).toBe(false);
+
+    const mensajeCuota = formatearErrorAlmacenamiento(
+      quotaDexie,
+      'Respaldo por defecto',
+    );
+    expect(mensajeCuota).toMatch(/respaldo JSON/i);
+    expect(mensajeCuota).toMatch(/portadas/i);
+    expect(formatearErrorAlmacenamiento(errorComun, 'Respaldo')).toBe(
+      'Fallo genérico',
+    );
+    expect(formatearErrorAlmacenamiento('texto', 'Respaldo')).toBe('Respaldo');
+
+    expect(formatearTamanoBytes(0)).toBe('0 B');
+    expect(formatearTamanoBytes(512)).toBe('512 B');
+    expect(formatearTamanoBytes(1536)).toBe('1,5 KB');
+    expect(formatearTamanoBytes(2.5 * 1024 * 1024)).toBe('2,5 MB');
+
+    const diagnostico = await obtenerDiagnosticoAlmacenamiento();
+    expect(typeof diagnostico.disponible).toBe('boolean');
+    expect(diagnostico.usadoBytes).toBeGreaterThanOrEqual(0);
+    expect(diagnostico.cuotaBytes).toBeGreaterThanOrEqual(0);
+    expect(diagnostico.porcentajeUsado).toBeGreaterThanOrEqual(0);
   });
 });

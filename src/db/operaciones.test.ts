@@ -6,6 +6,7 @@ import {
   completarMisionSinTemporizador,
   crearLibro,
   crearMision,
+  crearMisionesEnLote,
   editarLibro,
   editarMision,
   editarSesionLectura,
@@ -20,6 +21,7 @@ import {
   reactivarMisionHoy,
   registrarBienvenidaDiaria,
   registrarSesionLectura,
+  reiniciarDatosLocales,
 } from './operaciones';
 
 let contador = 0;
@@ -167,6 +169,178 @@ describe('operaciones de misiones', () => {
     const aventurera = await base.personajes.get('aventurera');
     expect(aventurera?.xp).toBe(53);
     expect(aventurera?.nivel).toBe(1);
+  });
+
+  it('crea misiones en lote de forma atómica y rechaza listas vacías o con algún ítem inválido (T-07)', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+
+    await expect(crearMisionesEnLote([], base)).rejects.toThrow(
+      /al menos una misión/i,
+    );
+
+    await expect(
+      crearMisionesEnLote(
+        [
+          {
+            titulo: 'Misión válida 1',
+            prioridad: 'normal',
+            dificultad: 'baja',
+            fecha: '2026-12-23',
+          },
+          {
+            titulo: '   ',
+            prioridad: 'del_dia',
+            dificultad: 'alta',
+            fecha: '2026-12-23',
+          },
+        ],
+        base,
+      ),
+    ).rejects.toThrow(/título de la misión/i);
+
+    expect(await base.misiones.count()).toBe(0);
+
+    const ids = await crearMisionesEnLote(
+      [
+        {
+          titulo: '  Repasar apuntes  ',
+          prioridad: 'del_dia',
+          dificultad: 'media',
+          fecha: '2026-12-23',
+        },
+        {
+          titulo: 'Ordenar escritorio',
+          prioridad: 'normal',
+          dificultad: 'baja',
+        },
+      ],
+      base,
+    );
+
+    expect(ids).toHaveLength(2);
+    const guardadas = await base.misiones.toArray();
+    expect(guardadas).toHaveLength(2);
+    expect(guardadas[0].titulo).toBe('Repasar apuntes');
+    expect(guardadas[0].estado).toBe('pendiente');
+    expect(guardadas[1].titulo).toBe('Ordenar escritorio');
+    expect(guardadas[1].fecha).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('desasocia misionId en expediciones al eliminar una misión vinculada (T-09.1)', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+
+    const misionId = await crearMision(
+      {
+        titulo: 'Misión vinculada',
+        prioridad: 'del_dia',
+        dificultad: 'media',
+        fecha: '2026-12-23',
+      },
+      base,
+    );
+    const otraMisionId = await crearMision(
+      {
+        titulo: 'Otra misión',
+        prioridad: 'normal',
+        dificultad: 'baja',
+        fecha: '2026-12-23',
+      },
+      base,
+    );
+
+    const expVinculadaId = await iniciarExpedicion(
+      {
+        actividad: 'Enfoque con misión',
+        misionId,
+        personajesIds: ['aventurera'],
+        duracionPlanificadaMin: 25,
+        ahoraMs: 1_700_000_000_000,
+      },
+      base,
+    );
+    await finalizarExpedicion(
+      expVinculadaId,
+      {
+        interrumpida: false,
+        ahoraMs: 1_700_001_500_000,
+        fechaHoyISO: '2026-12-23',
+      },
+      base,
+    );
+
+    const expOtraId = await iniciarExpedicion(
+      {
+        actividad: 'Enfoque con otra misión',
+        misionId: otraMisionId,
+        personajesIds: ['aventurera'],
+        duracionPlanificadaMin: 15,
+        ahoraMs: 1_700_002_000_000,
+      },
+      base,
+    );
+
+    await eliminarMision(misionId, base);
+
+    expect(await base.misiones.get(misionId)).toBeUndefined();
+    const expDesasociada = await base.expediciones.get(expVinculadaId);
+    expect(expDesasociada).toBeDefined();
+    expect(expDesasociada?.misionId).toBeUndefined();
+
+    const expOtra = await base.expediciones.get(expOtraId);
+    expect(expOtra?.misionId).toBe(otraMisionId);
+  });
+
+  it('reinicia los datos locales y restaura el estado inicial idempotente (T-09.3)', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+
+    const misionId = await crearMision(
+      {
+        titulo: 'Misión temporal',
+        prioridad: 'del_dia',
+        dificultad: 'alta',
+        fecha: '2026-12-23',
+      },
+      base,
+    );
+    await completarMisionSinTemporizador(misionId, base);
+    const libroId = await crearLibro({ titulo: 'Libro temporal' }, base);
+    await registrarSesionLectura(
+      { libroId, minutos: 30, paginasLeidas: 20, fecha: '2026-12-23' },
+      base,
+    );
+    await guardarNombreJugador('Camila', base);
+    await registrarBienvenidaDiaria('2026-12-23', base);
+    await marcarEventosVistos(['ev-1'], base);
+
+    await reiniciarDatosLocales(base);
+
+    expect(await base.misiones.count()).toBe(0);
+    expect(await base.expediciones.count()).toBe(0);
+    expect(await base.libros.count()).toBe(0);
+    expect(await base.registrosLectura.count()).toBe(0);
+
+    const personajes = await base.personajes.toArray();
+    expect(personajes).toHaveLength(3);
+    for (const pj of personajes) {
+      expect(pj.nivel).toBe(1);
+      expect(pj.xp).toBe(0);
+      expect(pj.puntosVinculo).toBe(0);
+      expect(pj.nivelVinculo).toBe(0);
+    }
+
+    const biblioteca = await base.edificios.get('biblioteca');
+    expect(biblioteca?.minutosTotales).toBe(0);
+    expect(biblioteca?.librosCompletados).toBe(0);
+    expect(biblioteca?.estadoVisual).toBe('danada');
+
+    const recursos = await base.recursos.get('principal');
+    expect(recursos).toEqual({ id: 'principal', monedas: 0, materiales: 0 });
+
+    const estado = await base.estadoJugador.get('principal');
+    expect(estado).toEqual({ id: 'principal', eventosVistosIds: [] });
   });
 });
 
