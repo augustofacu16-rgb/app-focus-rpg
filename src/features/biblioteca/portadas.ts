@@ -184,3 +184,14 @@ export function ordenarSesionesPorReciente(
 export function formatearFechaLocalCorta(fechaISO: string): string {
   return formatearFechaDDMMAAAA(fechaISO) || fechaISO;
 }
+
+export interface CoordenadaHotspot {
+  readonly left: string;
+  readonly top: string;
+}
+
+/** Coordenadas porcentuales de los hotspots sobre el lienzo 16:9 de la Biblioteca. */
+export const HOTSPOTS_BIBLIOTECA = {
+  anadirLibro: { left: '40%', top: '49%' },
+  libros: { left: '55%', top: '70%' },
+} as const satisfies Record<string, CoordenadaHotspot>;

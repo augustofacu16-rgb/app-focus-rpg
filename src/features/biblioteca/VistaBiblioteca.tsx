@@ -1,6 +1,18 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BookOpen, Lock, Plus, Search } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
+import {
+  BookCheck,
+  BookOpen,
+  Clock,
+  Heart,
+  ImageOff,
+  Info,
+  Lock,
+  MessageSquare,
+  Plus,
+  Sparkles,
+} from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import balance from '../../content/balance.json';
 import dialogosContenido from '../../content/dialogos.json';
 import personajesContenido from '../../content/personajes.json';
@@ -15,38 +27,37 @@ import {
   registrarSesionLectura,
 } from '../../db/operaciones';
 import { calcularEstadoBiblioteca } from '../../domain/biblioteca';
-import { formatearFechaDDMMAAAA } from '../../domain/fechas';
 import { obtenerProgresoVinculo } from '../../domain/progresion';
 import type { Libro, RegistroLectura } from '../../domain/tipos';
 import { BarraProgreso } from '../../ui/componentes/BarraProgreso';
-import { EncabezadoVista } from '../../ui/componentes/EncabezadoVista';
+import { DialogoModal } from '../../ui/componentes/DialogoModal';
 import { IndicadorRecurso } from '../../ui/componentes/IndicadorRecurso';
 import { Insignia } from '../../ui/componentes/Insignia';
-import { Tarjeta } from '../../ui/componentes/Tarjeta';
 import {
   type NuevoAviso,
   useAvisos,
 } from '../../ui/componentes/sistemaAvisos';
 import { CajaDialogo } from '../../ui/contenedores/CajaDialogo';
-import { ContenedorEscena } from '../../ui/contenedores/ContenedorEscena';
+import { resolverRutaFondo } from '../../ui/contenedores/resolucionAssets';
 import {
   type DatosFormularioLibro,
   type DatosFormularioSesion,
-  DialogoConfirmarEliminacion,
-  DialogoCompletarLibro,
   DialogoFormularioLibro,
-  DialogoSesionLectura,
 } from './DialogosBiblioteca';
-import { TarjetaLibro } from './TarjetaLibro';
-import { obtenerInfoEstadoBiblioteca } from './portadas';
+import { ModalCatalogoLibros } from './ModalCatalogoLibros';
+import { HOTSPOTS_BIBLIOTECA, obtenerInfoEstadoBiblioteca } from './portadas';
 
-type FiltroBiblioteca = 'leyendo' | 'completado' | 'todos';
+const CLASE_HOTSPOT =
+  'absolute z-10 inline-flex min-h-11 -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-xl border border-borde/80 bg-superficie/80 px-3 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap text-texto shadow-sm backdrop-blur-sm transition-colors duration-150 hover:border-acento hover:bg-superficie hover:shadow-md focus-visible:border-acento focus-visible:bg-superficie';
 
-/** Vista funcional de la biblioteca, restauración del edificio y sesiones de lectura. */
+const CLASE_TARJETA_HUD =
+  'pointer-events-auto flex items-center gap-2 rounded-xl border border-borde/80 bg-superficie/85 px-2.5 py-1.5 backdrop-blur-md sm:px-3 sm:py-2';
+
+const CLASE_BOTON_FLOTANTE =
+  'pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full border border-borde bg-superficie/85 text-texto shadow-md backdrop-blur-md transition-colors hover:border-acento hover:bg-superficie focus-visible:border-acento focus-visible:bg-superficie sm:h-12 sm:w-12';
+
+/** Vista inmersiva a pantalla completa de la Biblioteca con HUD flotante y hotspots interactivos. */
 export function VistaBiblioteca() {
-  const idBusqueda = useId();
-  const idFiltroGrupo = useId();
-
   const datos = useLiveQuery(async () => {
     const [edificio, libros, registros, bibliotecaria] = await Promise.all([
       db.edificios.get('biblioteca'),
@@ -58,22 +69,30 @@ export function VistaBiblioteca() {
   });
 
   const { mostrarAviso } = useAvisos();
-  const [filtroEstado, setFiltroEstado] = useState<FiltroBiblioteca>('leyendo');
-  const [busqueda, setBusqueda] = useState('');
+  const reducirMovimiento = useReducedMotion();
+  const refScroller = useRef<HTMLDivElement>(null);
 
-  const [modalLibroAbierto, setModalLibroAbierto] = useState(false);
-  const [libroEditar, setLibroEditar] = useState<Libro | null>(null);
-  const [libroRegistrar, setLibroRegistrar] = useState<Libro | null>(null);
-  const [libroCompletar, setLibroCompletar] = useState<Libro | null>(null);
-  const [libroEliminar, setLibroEliminar] = useState<Libro | null>(null);
-  const [sesionEditarCtx, setSesionEditarCtx] = useState<{
-    libro: Libro;
-    sesion: RegistroLectura;
-  } | null>(null);
-  const [sesionEliminarCtx, setSesionEliminarCtx] = useState<{
-    libro: Libro;
-    sesion: RegistroLectura;
-  } | null>(null);
+  const [rutaFondoFallida, setRutaFondoFallida] = useState<string | null>(null);
+  const [modalCrearLibroAbierto, setModalCrearLibroAbierto] = useState(false);
+  const [catalogoAbierto, setCatalogoAbierto] = useState(false);
+  const [detallesAbiertos, setDetallesAbiertos] = useState(false);
+  const [dialogoAbierto, setDialogoAbierto] = useState(false);
+
+  const cargando = datos === undefined;
+
+  useEffect(() => {
+    if (cargando) {
+      return;
+    }
+    const idCuadro = window.requestAnimationFrame(() => {
+      const el = refScroller.current;
+      if (!el) {
+        return;
+      }
+      el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2);
+    });
+    return () => window.cancelAnimationFrame(idCuadro);
+  }, [cargando]);
 
   const resumen = useMemo(() => {
     const registros = datos?.registros ?? [];
@@ -104,25 +123,11 @@ export function VistaBiblioteca() {
     };
   }, [datos]);
 
-  const librosFiltrados = useMemo(() => {
-    const lista = datos?.libros ?? [];
-    const consulta = busqueda.trim().toLowerCase();
-
-    return lista
-      .filter((libro) => {
-        if (filtroEstado !== 'todos' && libro.estado !== filtroEstado) {
-          return false;
-        }
-        if (!consulta) {
-          return true;
-        }
-        return (
-          libro.titulo.toLowerCase().includes(consulta) ||
-          (libro.autor?.toLowerCase().includes(consulta) ?? false)
-        );
-      })
-      .toSorted((a, b) => b.iniciadoEn - a.iniciadoEn);
-  }, [datos, filtroEstado, busqueda]);
+  const librosOrdenados = useMemo(
+    () =>
+      (datos?.libros ?? []).toSorted((a, b) => b.iniciadoEn - a.iniciadoEn),
+    [datos?.libros],
+  );
 
   const progresoVinculo = obtenerProgresoVinculo(
     datos?.bibliotecaria?.puntosVinculo ?? 0,
@@ -134,18 +139,15 @@ export function VistaBiblioteca() {
     ? obtenerInfoEstadoBiblioteca(resumen.estadoCalculado.siguienteEstado)
     : null;
 
+  const rutaFondo = resolverRutaFondo(infoEstado.fondo);
+  const mostrarFondo = Boolean(rutaFondo) && rutaFondoFallida !== rutaFondo;
+
   const saludoBibliotecaria = dialogosContenido.bienvenida.find(
     (item) => item.personajeId === 'bibliotecaria',
   );
   const nombreBibliotecaria =
     personajesContenido.find((pj) => pj.id === 'bibliotecaria')?.nombre ??
     'Bibliotecaria';
-
-  const claveModalLibro = libroEditar
-    ? `editar-${libroEditar.id}`
-    : modalLibroAbierto
-      ? 'crear-libro'
-      : 'cerrado';
 
   function emitirAvisoDespuesDeCerrar(
     cerrarModal: () => void,
@@ -157,50 +159,60 @@ export function VistaBiblioteca() {
     }, 0);
   }
 
-  async function manejarGuardarLibro(valores: DatosFormularioLibro) {
-    if (libroEditar?.id !== undefined) {
-      await editarLibro(libroEditar.id, valores);
-      emitirAvisoDespuesDeCerrar(
-        () => {
-          setModalLibroAbierto(false);
-          setLibroEditar(null);
-        },
-        {
-          titulo: 'Libro actualizado',
-          detalle: `Se guardaron los cambios de «${valores.titulo}».`,
-          tono: 'exito',
-        },
-      );
-    } else {
-      await crearLibro({
-        titulo: valores.titulo,
-        autor: valores.autor,
-        paginasTotales: valores.paginasTotales,
-        capituloActual: valores.capituloActual,
-        portada: valores.portada,
-      });
-      setFiltroEstado('leyendo');
-      emitirAvisoDespuesDeCerrar(
-        () => {
-          setModalLibroAbierto(false);
-          setLibroEditar(null);
-        },
-        {
-          titulo: 'Libro agregado',
-          detalle: `«${valores.titulo}» ya está en tu biblioteca.`,
-          tono: 'exito',
-        },
-      );
-    }
+  async function manejarCrearLibroDesdeHotspot(valores: DatosFormularioLibro) {
+    await crearLibro({
+      titulo: valores.titulo,
+      autor: valores.autor,
+      paginasTotales: valores.paginasTotales,
+      capituloActual: valores.capituloActual,
+      portada: valores.portada,
+    });
+    emitirAvisoDespuesDeCerrar(() => setModalCrearLibroAbierto(false), {
+      titulo: 'Libro agregado',
+      detalle: `«${valores.titulo}» ya está en tu biblioteca.`,
+      tono: 'exito',
+    });
   }
 
-  async function manejarRegistrarSesion(valores: DatosFormularioSesion) {
-    if (!libroRegistrar?.id) {
+  async function manejarCrearLibroCatalogo(valores: DatosFormularioLibro) {
+    await crearLibro({
+      titulo: valores.titulo,
+      autor: valores.autor,
+      paginasTotales: valores.paginasTotales,
+      capituloActual: valores.capituloActual,
+      portada: valores.portada,
+    });
+    mostrarAviso({
+      titulo: 'Libro agregado',
+      detalle: `«${valores.titulo}» ya está en tu biblioteca.`,
+      tono: 'exito',
+    });
+  }
+
+  async function manejarEditarLibroCatalogo(
+    libro: Libro,
+    valores: DatosFormularioLibro,
+  ) {
+    if (libro.id === undefined) {
       return;
     }
-    const tituloLibro = libroRegistrar.titulo;
+    await editarLibro(libro.id, valores);
+    mostrarAviso({
+      titulo: 'Libro actualizado',
+      detalle: `Se guardaron los cambios de «${valores.titulo}».`,
+      tono: 'exito',
+    });
+  }
+
+  async function manejarRegistrarSesionCatalogo(
+    libro: Libro,
+    valores: DatosFormularioSesion,
+  ) {
+    if (libro.id === undefined) {
+      return;
+    }
     const resultado = await registrarSesionLectura({
-      libroId: libroRegistrar.id,
+      libroId: libro.id,
       fecha: valores.fecha,
       minutos: valores.minutos,
       paginasLeidas: valores.paginasLeidas,
@@ -210,50 +222,56 @@ export function VistaBiblioteca() {
     const etiquetaNuevoEstado = obtenerInfoEstadoBiblioteca(
       resultado.estadoBiblioteca,
     ).etiqueta;
-    const detalleBase = `«${tituloLibro}» · +${resultado.puntosVinculoGanados} pts de vínculo con ${nombreBibliotecaria}.`;
-    const aviso: NuevoAviso = resultado.cambioEstado
-      ? {
-          titulo: `¡La Biblioteca avanzó a «${etiquetaNuevoEstado}»!`,
-          detalle: detalleBase,
-          tono: 'restauracion',
-        }
-      : {
-          titulo: 'Sesión de lectura registrada',
-          detalle: detalleBase,
-          tono: 'vinculo',
-        };
-    emitirAvisoDespuesDeCerrar(() => setLibroRegistrar(null), aviso);
+    const detalleBase = `«${libro.titulo}» · +${resultado.puntosVinculoGanados} pts de vínculo con ${nombreBibliotecaria}.`;
+    mostrarAviso(
+      resultado.cambioEstado
+        ? {
+            titulo: `¡La Biblioteca avanzó a «${etiquetaNuevoEstado}»!`,
+            detalle: detalleBase,
+            tono: 'restauracion',
+          }
+        : {
+            titulo: 'Sesión de lectura registrada',
+            detalle: detalleBase,
+            tono: 'vinculo',
+          },
+    );
   }
 
-  async function manejarEditarSesion(valores: DatosFormularioSesion) {
-    if (!sesionEditarCtx?.sesion.id) {
+  async function manejarEditarSesionCatalogo(
+    libro: Libro,
+    sesion: RegistroLectura,
+    valores: DatosFormularioSesion,
+  ) {
+    if (sesion.id === undefined) {
       return;
     }
-    const tituloLibro = sesionEditarCtx.libro.titulo;
-    await editarSesionLectura(sesionEditarCtx.sesion.id, {
+    await editarSesionLectura(sesion.id, {
       fecha: valores.fecha,
       minutos: valores.minutos,
       paginasLeidas: valores.paginasLeidas,
       capitulo: valores.capitulo,
       reflexion: valores.reflexion,
     });
-    emitirAvisoDespuesDeCerrar(() => setSesionEditarCtx(null), {
+    mostrarAviso({
       titulo: 'Sesión actualizada',
-      detalle: `Se editó el registro de «${tituloLibro}».`,
+      detalle: `Se editó el registro de «${libro.titulo}».`,
       tono: 'exito',
     });
   }
 
-  async function manejarCompletarLibro(notaFinal?: string) {
-    if (!libroCompletar?.id) {
+  async function manejarCompletarLibroCatalogo(
+    libro: Libro,
+    notaFinal?: string,
+  ) {
+    if (libro.id === undefined) {
       return;
     }
-    const tituloLibro = libroCompletar.titulo;
-    const resultado = await completarLibro(libroCompletar.id, notaFinal);
+    const resultado = await completarLibro(libro.id, notaFinal);
     if (resultado.yaCompletado) {
-      emitirAvisoDespuesDeCerrar(() => setLibroCompletar(null), {
+      mostrarAviso({
         titulo: 'Libro ya completado',
-        detalle: `«${tituloLibro}» ya figuraba en tu colección completada.`,
+        detalle: `«${libro.titulo}» ya figuraba en tu colección completada.`,
         tono: 'info',
       });
       return;
@@ -263,383 +281,366 @@ export function VistaBiblioteca() {
     ).etiqueta;
     const minutosBonoLibro =
       balance.biblioteca.bonificacionLibroCompletado.minutosEquivalentes;
-    const detalleBase = `«${tituloLibro}» · +${minutosBonoLibro} min equivalentes y +${resultado.bonificacionVinculo} pts de vínculo con ${nombreBibliotecaria}.`;
-    const aviso: NuevoAviso = resultado.cambioEstado
-      ? {
-          titulo: `¡Libro completado y Biblioteca «${etiquetaNuevoEstado}»!`,
-          detalle: detalleBase,
-          tono: 'restauracion',
-        }
-      : {
-          titulo: '¡Libro completado!',
-          detalle: detalleBase,
-          tono: 'restauracion',
-        };
-    emitirAvisoDespuesDeCerrar(() => setLibroCompletar(null), aviso);
+    const detalleBase = `«${libro.titulo}» · +${minutosBonoLibro} min equivalentes y +${resultado.bonificacionVinculo} pts de vínculo con ${nombreBibliotecaria}.`;
+    mostrarAviso(
+      resultado.cambioEstado
+        ? {
+            titulo: `¡Libro completado y Biblioteca «${etiquetaNuevoEstado}»!`,
+            detalle: detalleBase,
+            tono: 'restauracion',
+          }
+        : {
+            titulo: '¡Libro completado!',
+            detalle: detalleBase,
+            tono: 'restauracion',
+          },
+    );
   }
 
-  async function manejarEliminarLibro() {
-    if (!libroEliminar?.id) {
+  async function manejarEliminarLibroCatalogo(libro: Libro) {
+    if (libro.id === undefined) {
       return;
     }
-    const titulo = libroEliminar.titulo;
-    await eliminarLibro(libroEliminar.id);
-    emitirAvisoDespuesDeCerrar(() => setLibroEliminar(null), {
+    await eliminarLibro(libro.id);
+    mostrarAviso({
       titulo: 'Libro eliminado',
-      detalle: `Se eliminó «${titulo}» junto con sus sesiones asociadas.`,
+      detalle: `Se eliminó «${libro.titulo}» junto con sus sesiones asociadas.`,
       tono: 'info',
     });
   }
 
-  async function manejarEliminarSesion() {
-    if (!sesionEliminarCtx?.sesion.id) {
+  async function manejarEliminarSesionCatalogo(
+    libro: Libro,
+    sesion: RegistroLectura,
+  ) {
+    if (sesion.id === undefined) {
       return;
     }
-    const titulo = sesionEliminarCtx.libro.titulo;
-    await eliminarSesionLectura(sesionEliminarCtx.sesion.id);
-    emitirAvisoDespuesDeCerrar(() => setSesionEliminarCtx(null), {
+    await eliminarSesionLectura(sesion.id);
+    mostrarAviso({
       titulo: 'Sesión eliminada',
-      detalle: `Se eliminó la sesión de lectura de «${titulo}».`,
+      detalle: `Se eliminó la sesión de lectura de «${libro.titulo}».`,
       tono: 'info',
     });
   }
 
   return (
-    <section className="space-y-6">
-      <EncabezadoVista
-        titulo="Biblioteca"
-        descripcion="Gestioná tus libros, registrá sesiones de lectura y restaurá el edificio."
-        acciones={
-          <button
-            type="button"
-            onClick={() => {
-              setLibroEditar(null);
-              setModalLibroAbierto(true);
-            }}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-acento px-4 py-2 text-sm font-semibold text-acento-texto hover:opacity-95"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Nuevo libro
-          </button>
-        }
-      />
+    <section
+      aria-label="Biblioteca"
+      className="relative h-full w-full overflow-hidden select-none"
+    >
+      <h1 className="sr-only">Biblioteca</h1>
 
-      {datos === undefined ? (
-        <Tarjeta>
-          <p className="text-sm text-texto-secundario" role="status">
+      {cargando ? (
+        <div className="flex h-full w-full items-center justify-center bg-superficie-alt p-4">
+          <p className="text-sm font-medium text-texto-secundario" role="status">
             Cargando biblioteca…
           </p>
-        </Tarjeta>
+        </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <div className="space-y-4 lg:col-span-2">
-              <ContenedorEscena
-                titulo="Biblioteca"
-                estadoTexto={`Estado: ${infoEstado.etiqueta}`}
-                etapa={infoEstado.etapa}
-                fondo={infoEstado.fondo}
-              />
-
-              {saludoBibliotecaria ? (
-                <CajaDialogo
-                  hablante={nombreBibliotecaria}
-                  texto={saludoBibliotecaria.texto}
-                  abiertoPorDefecto={false}
-                  tituloResumen={`Mensaje de ${nombreBibliotecaria}`}
-                />
-              ) : null}
-            </div>
-
-            <Tarjeta className="flex flex-col justify-between gap-4">
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-semibold text-texto">
-                    Restauración y vínculo
-                  </h2>
-                  <Insignia tono="restauracion">
-                    {infoEstado.etiqueta} ({infoEstado.etapa})
-                  </Insignia>
-                </div>
-
-                <BarraProgreso
-                  valor={resumen.estadoCalculado.porcentajeProgreso}
-                  maximo={100}
-                  etiqueta={
-                    infoSiguiente
-                      ? `Progreso hacia «${infoSiguiente.etiqueta}»`
-                      : 'Biblioteca completamente recuperada'
-                  }
-                  variante="restauracion"
-                  detalle={`${resumen.estadoCalculado.porcentajeProgreso}%`}
-                />
-
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                  <IndicadorRecurso
-                    tipo="restauracion"
-                    etiqueta="Minutos efectivos"
-                    valor={resumen.estadoCalculado.minutosEfectivos}
-                    subtexto={`${resumen.minutosTotales} leídos + bono`}
+          <div
+            ref={refScroller}
+            className="escena-panoramica-scroller h-full w-full overflow-x-auto overflow-y-hidden"
+          >
+            <div className="escena-panoramica-lienzo">
+              {mostrarFondo && rutaFondo ? (
+                <AnimatePresence initial={false}>
+                  <motion.img
+                    key={rutaFondo}
+                    src={rutaFondo}
+                    alt={`Vista panorámica de la biblioteca (${infoEstado.etiqueta})`}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{
+                      duration: reducirMovimiento ? 0 : 0.45,
+                      ease: 'easeOut',
+                    }}
+                    className="absolute inset-0 h-full w-full object-cover"
+                    onError={() => setRutaFondoFallida(rutaFondo)}
                   />
-                  <IndicadorRecurso
-                    tipo="restauracion"
-                    etiqueta="Libros completados"
-                    valor={resumen.librosCompletados}
-                    subtexto={`+${balance.biblioteca.bonificacionLibroCompletado.minutosEquivalentes} min eq. c/u`}
-                  />
-                </div>
-
-                {infoSiguiente ? (
-                  <p className="text-xs text-texto-secundario">
-                    Próximo hito: alcanzar{' '}
-                    <strong className="text-texto tabular-nums">
-                      {resumen.estadoCalculado.minutosObjetivoSiguiente} min
-                      efectivos
-                    </strong>{' '}
-                    o{' '}
-                    <strong className="text-texto tabular-nums">
-                      {resumen.estadoCalculado.librosObjetivoSiguiente}{' '}
-                      {resumen.estadoCalculado.librosObjetivoSiguiente === 1
-                        ? 'libro completado'
-                        : 'libros completados'}
-                    </strong>
-                    .
-                  </p>
-                ) : (
-                  <p className="text-xs text-texto-secundario">
-                    ¡La biblioteca está en su esplendor! Cada nueva lectura sigue
-                    sumando vínculo y recuerdos.
-                  </p>
-                )}
-              </div>
-
-              <div className="space-y-2 border-t border-borde pt-3">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-texto">
-                    Bibliotecaria
-                  </span>
-                  <span className="tabular-nums text-texto-secundario">
-                    Vínculo nivel {progresoVinculo.nivelVinculo}
-                  </span>
-                </div>
-                <BarraProgreso
-                  valor={progresoVinculo.puntosEnNivelActual}
-                  maximo={progresoVinculo.puntosPorNivel}
-                  etiqueta="Vínculo con la Bibliotecaria"
-                  variante="vinculo"
-                  detalle={`${progresoVinculo.puntosEnNivelActual} / ${progresoVinculo.puntosPorNivel} pts`}
-                />
-              </div>
-            </Tarjeta>
-          </div>
-
-          <search className="rounded-xl border border-borde bg-superficie p-4">
-            <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-              <fieldset className="space-y-1.5">
-                <legend className="text-xs font-semibold text-texto-secundario">
-                  Mostrar libros
-                </legend>
-                <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      { valor: 'leyendo', etiqueta: 'En lectura' },
-                      {
-                        valor: 'completado',
-                        etiqueta: 'Colección completada',
-                      },
-                      { valor: 'todos', etiqueta: 'Todos' },
-                    ] as const
-                  ).map((opcion) => {
-                    const activo = filtroEstado === opcion.valor;
-                    return (
-                      <label
-                        key={opcion.valor}
-                        className={[
-                          'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors',
-                          activo
-                            ? 'border-acento bg-superficie-alt text-acento'
-                            : 'border-borde bg-superficie text-texto hover:border-acento/60',
-                        ].join(' ')}
-                      >
-                        <input
-                          type="radio"
-                          name={`${idFiltroGrupo}-filtro`}
-                          value={opcion.valor}
-                          checked={activo}
-                          onChange={() => setFiltroEstado(opcion.valor)}
-                          className="h-4 w-4 accent-acento"
-                        />
-                        <span>{opcion.etiqueta}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </fieldset>
-
-              <div className="w-full space-y-1.5 md:max-w-xs">
-                <label
-                  htmlFor={idBusqueda}
-                  className="block text-xs font-semibold text-texto-secundario"
-                >
-                  Buscar por título o autor
-                </label>
-                <div className="relative">
-                  <Search
-                    className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-texto-secundario"
+                </AnimatePresence>
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-superficie-alt p-6 text-center">
+                  <ImageOff
+                    className="h-8 w-8 text-texto-secundario"
                     aria-hidden="true"
                   />
-                  <input
-                    id={idBusqueda}
-                    type="search"
-                    value={busqueda}
-                    onChange={(e) => setBusqueda(e.target.value)}
-                    placeholder="Filtrar biblioteca…"
-                    className="min-h-11 w-full rounded-lg border border-borde bg-superficie pl-9 pr-3 py-2 text-base text-texto placeholder:text-texto-secundario/70"
-                  />
+                  <p className="text-base font-semibold text-texto">
+                    Biblioteca
+                  </p>
+                  <p className="text-sm text-texto-secundario">
+                    No se pudo cargar la ilustración panorámica de la
+                    biblioteca.
+                  </p>
+                </div>
+              )}
+
+              <button
+                type="button"
+                style={HOTSPOTS_BIBLIOTECA.anadirLibro}
+                onClick={() => setModalCrearLibroAbierto(true)}
+                className={CLASE_HOTSPOT}
+              >
+                <Plus
+                  className="h-4 w-4 shrink-0 text-acento"
+                  aria-hidden="true"
+                />
+                <span>Añadir libro</span>
+              </button>
+
+              <button
+                type="button"
+                style={HOTSPOTS_BIBLIOTECA.libros}
+                onClick={() => setCatalogoAbierto(true)}
+                className={CLASE_HOTSPOT}
+              >
+                <BookOpen
+                  className="h-4 w-4 shrink-0 text-restauracion"
+                  aria-hidden="true"
+                />
+                <span>Libros</span>
+                <span className="rounded bg-superficie-alt px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-texto-secundario">
+                  {datos.libros.length}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <header className="pointer-events-none absolute inset-x-0 top-0 z-20 px-2 pt-2 sm:px-4 sm:pt-3">
+            <div className="mx-auto grid max-w-4xl grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2.5">
+              <button
+                type="button"
+                onClick={() => setDetallesAbiertos(true)}
+                aria-label={`Estado de la biblioteca: ${infoEstado.etiqueta} (${infoEstado.etapa}), ${resumen.estadoCalculado.porcentajeProgreso}% de restauración. Ver detalles`}
+                className={`${CLASE_TARJETA_HUD} text-left transition-colors hover:border-acento hover:bg-superficie focus-visible:border-acento focus-visible:bg-superficie`}
+              >
+                <BookOpen
+                  className="h-4 w-4 shrink-0 text-restauracion"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 flex-1 leading-tight">
+                  <p className="truncate text-[11px] font-medium text-texto-secundario">
+                    {infoEstado.etiqueta} ({infoEstado.etapa})
+                  </p>
+                  <p className="text-sm font-bold tabular-nums text-texto sm:text-base">
+                    {resumen.estadoCalculado.porcentajeProgreso}%
+                  </p>
+                </div>
+                <Info
+                  className="h-3.5 w-3.5 shrink-0 text-texto-secundario"
+                  aria-hidden="true"
+                />
+              </button>
+
+              <div className={CLASE_TARJETA_HUD}>
+                <Clock
+                  className="h-4 w-4 shrink-0 text-acento"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 leading-tight">
+                  <p className="truncate text-[11px] font-medium text-texto-secundario">
+                    Minutos efectivos
+                  </p>
+                  <p className="text-sm font-bold tabular-nums text-texto sm:text-base">
+                    {resumen.estadoCalculado.minutosEfectivos}
+                  </p>
+                </div>
+              </div>
+
+              <div className={CLASE_TARJETA_HUD}>
+                <BookCheck
+                  className="h-4 w-4 shrink-0 text-restauracion"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 leading-tight">
+                  <p className="truncate text-[11px] font-medium text-texto-secundario">
+                    Libros completados
+                  </p>
+                  <p className="text-sm font-bold tabular-nums text-texto sm:text-base">
+                    {resumen.librosCompletados}
+                  </p>
+                </div>
+              </div>
+
+              <div className={CLASE_TARJETA_HUD}>
+                <Heart
+                  className="h-4 w-4 shrink-0 text-vinculo"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 leading-tight">
+                  <p className="truncate text-[11px] font-medium text-texto-secundario">
+                    Vínculo {nombreBibliotecaria}
+                  </p>
+                  <p className="truncate text-sm font-bold tabular-nums text-texto sm:text-base">
+                    Nv. {progresoVinculo.nivelVinculo}{' '}
+                    <span className="text-xs font-medium text-texto-secundario">
+                      ({progresoVinculo.puntosEnNivelActual}/
+                      {progresoVinculo.puntosPorNivel} pts)
+                    </span>
+                  </p>
                 </div>
               </div>
             </div>
-          </search>
+          </header>
 
-          <p className="flex items-center gap-1.5 text-xs text-texto-secundario">
-            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              Privacidad local: tus reflexiones de lectura se almacenan solo en
-              este dispositivo y no se envían a ningún servidor.
-            </span>
-          </p>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-end gap-2 px-2 pb-2 sm:px-4 sm:pb-3">
+            <button
+              type="button"
+              aria-label="Ver detalles de restauración y vínculo"
+              onClick={() => setDetallesAbiertos(true)}
+              className={CLASE_BOTON_FLOTANTE}
+            >
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </button>
 
-          {librosFiltrados.length === 0 ? (
-            <Tarjeta className="flex flex-col items-center gap-3 py-10 text-center">
-              <BookOpen
-                className="h-9 w-9 text-texto-secundario"
-                aria-hidden="true"
-              />
-              <div className="space-y-1">
-                <h3 className="text-base font-semibold text-texto">
-                  {datos.libros.length === 0
-                    ? 'Tu estantería está vacía'
-                    : 'No hay libros que coincidan con este filtro'}
-                </h3>
-                <p className="text-sm text-texto-secundario">
-                  {datos.libros.length === 0
-                    ? 'Agregá tu primer libro para registrar sesiones y restaurar la biblioteca.'
-                    : 'Probá cambiando el filtro o limpiando la búsqueda.'}
-                </p>
-              </div>
-              {datos.libros.length === 0 ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLibroEditar(null);
-                    setModalLibroAbierto(true);
-                  }}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-acento px-4 py-2 text-sm font-semibold text-acento-texto"
-                >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  Agregar primer libro
-                </button>
-              ) : null}
-            </Tarjeta>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-              {librosFiltrados.map((libro) => (
-                <TarjetaLibro
-                  key={libro.id}
-                  libro={libro}
-                  sesiones={
-                    libro.id !== undefined
-                      ? (resumen.sesionesPorLibro.get(libro.id) ?? [])
-                      : []
-                  }
-                  onRegistrarLectura={setLibroRegistrar}
-                  onEditarLibro={(seleccionado) => {
-                    setLibroEditar(seleccionado);
-                    setModalLibroAbierto(true);
-                  }}
-                  onCompletarLibro={setLibroCompletar}
-                  onEliminarLibro={setLibroEliminar}
-                  onEditarSesion={(libroCtx, sesion) =>
-                    setSesionEditarCtx({ libro: libroCtx, sesion })
-                  }
-                  onEliminarSesion={(libroCtx, sesion) =>
-                    setSesionEliminarCtx({ libro: libroCtx, sesion })
-                  }
-                />
-              ))}
-            </div>
-          )}
+            <button
+              type="button"
+              aria-label={`Abrir diálogo con ${nombreBibliotecaria}`}
+              onClick={() => setDialogoAbierto(true)}
+              className={CLASE_BOTON_FLOTANTE}
+            >
+              <MessageSquare className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
         </>
       )}
 
-      {modalLibroAbierto ? (
+      {modalCrearLibroAbierto ? (
         <DialogoFormularioLibro
-          key={claveModalLibro}
-          abierto={modalLibroAbierto}
-          libroEditar={libroEditar}
-          onCerrar={() => {
-            setModalLibroAbierto(false);
-            setLibroEditar(null);
-          }}
-          onGuardar={manejarGuardarLibro}
+          key="crear-libro-hotspot"
+          abierto={modalCrearLibroAbierto}
+          libroEditar={null}
+          onCerrar={() => setModalCrearLibroAbierto(false)}
+          onGuardar={manejarCrearLibroDesdeHotspot}
         />
       ) : null}
 
-      {libroRegistrar ? (
-        <DialogoSesionLectura
-          key={`registrar-${libroRegistrar.id}`}
-          abierto={Boolean(libroRegistrar)}
-          tituloLibro={libroRegistrar.titulo}
-          capituloSugerido={libroRegistrar.capituloActual}
-          onCerrar={() => setLibroRegistrar(null)}
-          onGuardar={manejarRegistrarSesion}
-        />
-      ) : null}
+      <ModalCatalogoLibros
+        abierto={catalogoAbierto}
+        libros={librosOrdenados}
+        sesionesPorLibro={resumen.sesionesPorLibro}
+        onCerrar={() => setCatalogoAbierto(false)}
+        onCrearLibro={manejarCrearLibroCatalogo}
+        onEditarLibro={manejarEditarLibroCatalogo}
+        onRegistrarSesion={manejarRegistrarSesionCatalogo}
+        onEditarSesion={manejarEditarSesionCatalogo}
+        onCompletarLibro={manejarCompletarLibroCatalogo}
+        onEliminarLibro={manejarEliminarLibroCatalogo}
+        onEliminarSesion={manejarEliminarSesionCatalogo}
+      />
 
-      {sesionEditarCtx ? (
-        <DialogoSesionLectura
-          key={`editar-sesion-${sesionEditarCtx.sesion.id}`}
-          abierto={Boolean(sesionEditarCtx)}
-          tituloLibro={sesionEditarCtx.libro.titulo}
-          sesionEditar={sesionEditarCtx.sesion}
-          onCerrar={() => setSesionEditarCtx(null)}
-          onGuardar={manejarEditarSesion}
-        />
-      ) : null}
+      <DialogoModal
+        abierto={detallesAbiertos}
+        titulo="Restauración y vínculo"
+        descripcion={`Estado actual: ${infoEstado.etiqueta} (${infoEstado.etapa})`}
+        onCerrar={() => setDetallesAbiertos(false)}
+        cerrarAlClickFuera
+      >
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-medium text-texto-secundario">
+              Etapa de restauración
+            </span>
+            <Insignia tono="restauracion">
+              {infoEstado.etiqueta} ({infoEstado.etapa})
+            </Insignia>
+          </div>
 
-      {libroCompletar ? (
-        <DialogoCompletarLibro
-          key={`completar-${libroCompletar.id}`}
-          abierto={Boolean(libroCompletar)}
-          libro={libroCompletar}
-          onCerrar={() => setLibroCompletar(null)}
-          onConfirmar={manejarCompletarLibro}
-        />
-      ) : null}
+          <BarraProgreso
+            valor={resumen.estadoCalculado.porcentajeProgreso}
+            maximo={100}
+            etiqueta={
+              infoSiguiente
+                ? `Progreso hacia «${infoSiguiente.etiqueta}»`
+                : 'Biblioteca completamente recuperada'
+            }
+            variante="restauracion"
+            detalle={`${resumen.estadoCalculado.porcentajeProgreso}%`}
+          />
 
-      {libroEliminar ? (
-        <DialogoConfirmarEliminacion
-          key={`eliminar-libro-${libroEliminar.id}`}
-          abierto={Boolean(libroEliminar)}
-          titulo="Eliminar libro"
-          mensaje={`¿Seguro que querés eliminar «${libroEliminar.titulo}»? También se borrarán sus sesiones de lectura asociadas y se recalculará el estado de la biblioteca.`}
-          etiquetaConfirmar="Eliminar libro"
-          onCerrar={() => setLibroEliminar(null)}
-          onConfirmar={manejarEliminarLibro}
-        />
-      ) : null}
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <IndicadorRecurso
+              tipo="restauracion"
+              etiqueta="Minutos efectivos"
+              valor={resumen.estadoCalculado.minutosEfectivos}
+              subtexto={`${resumen.minutosTotales} leídos + bono`}
+            />
+            <IndicadorRecurso
+              tipo="restauracion"
+              etiqueta="Libros completados"
+              valor={resumen.librosCompletados}
+              subtexto={`+${balance.biblioteca.bonificacionLibroCompletado.minutosEquivalentes} min eq. c/u`}
+            />
+          </div>
 
-      {sesionEliminarCtx ? (
-        <DialogoConfirmarEliminacion
-          key={`eliminar-sesion-${sesionEliminarCtx.sesion.id}`}
-          abierto={Boolean(sesionEliminarCtx)}
-          titulo="Eliminar sesión de lectura"
-          mensaje={`¿Seguro que querés eliminar la sesión del ${formatearFechaDDMMAAAA(sesionEliminarCtx.sesion.fecha) || sesionEliminarCtx.sesion.fecha} (${sesionEliminarCtx.sesion.minutos} min) en «${sesionEliminarCtx.libro.titulo}»?`}
-          etiquetaConfirmar="Eliminar sesión"
-          onCerrar={() => setSesionEliminarCtx(null)}
-          onConfirmar={manejarEliminarSesion}
+          {infoSiguiente ? (
+            <p className="text-xs text-texto-secundario">
+              Próximo hito: alcanzar{' '}
+              <strong className="tabular-nums text-texto">
+                {resumen.estadoCalculado.minutosObjetivoSiguiente} min efectivos
+              </strong>{' '}
+              o{' '}
+              <strong className="tabular-nums text-texto">
+                {resumen.estadoCalculado.librosObjetivoSiguiente}{' '}
+                {resumen.estadoCalculado.librosObjetivoSiguiente === 1
+                  ? 'libro completado'
+                  : 'libros completados'}
+              </strong>
+              .
+            </p>
+          ) : (
+            <p className="text-xs text-texto-secundario">
+              ¡La biblioteca está en su esplendor! Cada nueva lectura sigue
+              sumando vínculo y recuerdos.
+            </p>
+          )}
+
+          <div className="space-y-2 border-t border-borde pt-3">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-texto">
+                {nombreBibliotecaria}
+              </span>
+              <span className="tabular-nums text-texto-secundario">
+                Vínculo nivel {progresoVinculo.nivelVinculo}
+              </span>
+            </div>
+            <BarraProgreso
+              valor={progresoVinculo.puntosEnNivelActual}
+              maximo={progresoVinculo.puntosPorNivel}
+              etiqueta={`Vínculo con ${nombreBibliotecaria}`}
+              variante="vinculo"
+              detalle={`${progresoVinculo.puntosEnNivelActual} / ${progresoVinculo.puntosPorNivel} pts`}
+            />
+          </div>
+
+          <p className="flex items-center gap-1.5 border-t border-borde pt-3 text-xs text-texto-secundario">
+            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              Privacidad local: tus libros, sesiones y reflexiones se almacenan
+              solo en este dispositivo.
+            </span>
+          </p>
+        </div>
+      </DialogoModal>
+
+      <DialogoModal
+        abierto={dialogoAbierto}
+        titulo={`Mensaje de ${nombreBibliotecaria}`}
+        onCerrar={() => setDialogoAbierto(false)}
+        cerrarAlClickFuera
+      >
+        <CajaDialogo
+          hablante={nombreBibliotecaria}
+          texto={
+            saludoBibliotecaria?.texto ??
+            'La biblioteca guarda cada lectura como una semilla para reconstruir este lugar.'
+          }
+          abiertoPorDefecto={true}
+          tituloResumen={`Mensaje de ${nombreBibliotecaria}`}
         />
-      ) : null}
+      </DialogoModal>
     </section>
   );
 }

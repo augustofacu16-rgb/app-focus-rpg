@@ -281,6 +281,9 @@ export function ModalCatalogoLibros({
       titulo={tituloModal}
       descripcion={descripcionModal}
       onCerrar={manejarCerrar}
+      cerrarAlClickFuera={
+        vistaEfectiva.tipo === 'lista' || vistaEfectiva.tipo === 'detalle'
+      }
       className="w-[min(94vw,52rem)]"
     >
       {vistaEfectiva.tipo === 'lista' ? (
