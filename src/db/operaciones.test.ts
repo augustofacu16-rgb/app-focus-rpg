@@ -13,6 +13,7 @@ import {
   eliminarMision,
   eliminarSesionLectura,
   finalizarExpedicion,
+  guardarNombreJugador,
   iniciarExpedicion,
   marcarEventosVistos,
   posponerMisionParaManana,
@@ -75,6 +76,61 @@ describe('operaciones de misiones', () => {
 
     await eliminarMision(id, base);
     expect(await base.misiones.get(id)).toBeUndefined();
+  });
+
+  it('mantiene editables y eliminables las misiones pospuestas, y bloquea ambos en completadas (T-30)', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+
+    const pospuestaId = await crearMision(
+      {
+        titulo: 'Misión pospuesta',
+        prioridad: 'normal',
+        dificultad: 'media',
+        fecha: '2026-12-23',
+      },
+      base,
+    );
+    await posponerMisionParaManana(pospuestaId, '2026-12-23', base);
+    await editarMision(
+      pospuestaId,
+      { titulo: 'Misión pospuesta editada', dificultad: 'alta' },
+      base,
+    );
+    const pospuesta = await base.misiones.get(pospuestaId);
+    expect(pospuesta?.titulo).toBe('Misión pospuesta editada');
+    expect(pospuesta?.estado).toBe('pospuesta');
+
+    await eliminarMision(pospuestaId, base);
+    expect(await base.misiones.get(pospuestaId)).toBeUndefined();
+
+    // Eliminar un id inexistente no debe lanzar error.
+    await expect(eliminarMision(999_999, base)).resolves.toBeUndefined();
+
+    const completadaId = await crearMision(
+      {
+        titulo: 'Misión cerrada',
+        prioridad: 'del_dia',
+        dificultad: 'alta',
+        fecha: '2026-12-23',
+      },
+      base,
+    );
+    await completarMisionSinTemporizador(completadaId, base);
+
+    await expect(
+      editarMision(completadaId, { titulo: 'Intento de cambio' }, base),
+    ).rejects.toThrow(
+      'No se puede editar una misión completada porque sus recompensas ya fueron acreditadas.',
+    );
+
+    await expect(eliminarMision(completadaId, base)).rejects.toThrow(
+      'No se puede eliminar una misión completada para preservar la coherencia con las recompensas acreditadas.',
+    );
+
+    const intacta = await base.misiones.get(completadaId);
+    expect(intacta?.titulo).toBe('Misión cerrada');
+    expect(intacta?.estado).toBe('completada');
   });
 
   it('completa una misión de forma idempotente acreditando monedas, vínculo y XP', async () => {
@@ -334,6 +390,45 @@ describe('operaciones de biblioteca y estado diario', () => {
       ultimaBienvenidaFecha: '2026-12-23',
       eventosVistosIds: ['ev-1', 'ev-2', 'ev-3'],
     });
+  });
+
+  it('guarda y actualiza el nombre del protagonista preservando estado previo y validando formato (T-28)', async () => {
+    const base = crearBasePrueba();
+
+    // Alta cuando todavía no existe registro principal en estadoJugador.
+    const guardadoInicial = await guardarNombreJugador('  Lucía  ', base);
+    expect(guardadoInicial).toBe('Lucía');
+    expect(await base.estadoJugador.get('principal')).toEqual({
+      id: 'principal',
+      nombreJugador: 'Lucía',
+      eventosVistosIds: [],
+    });
+
+    await registrarBienvenidaDiaria('2026-12-24', base);
+    await marcarEventosVistos(['cinematica-intro-demo'], base);
+
+    // Edición posterior conserva ultimaBienvenidaFecha y eventosVistosIds.
+    const actualizado = await guardarNombreJugador('  Mateo Sol  ', base);
+    expect(actualizado).toBe('Mateo Sol');
+    expect(await base.estadoJugador.get('principal')).toEqual({
+      id: 'principal',
+      nombreJugador: 'Mateo Sol',
+      ultimaBienvenidaFecha: '2026-12-24',
+      eventosVistosIds: ['cinematica-intro-demo'],
+    });
+
+    await expect(guardarNombreJugador('   ', base)).rejects.toThrow(
+      'Ingresá tu nombre para continuar.',
+    );
+    await expect(guardarNombreJugador('a'.repeat(41), base)).rejects.toThrow(
+      /40 caracteres/i,
+    );
+    await expect(guardarNombreJugador('Ana\nBelén', base)).rejects.toThrow(
+      /caracteres de control/i,
+    );
+
+    const trasRechazos = await base.estadoJugador.get('principal');
+    expect(trasRechazos?.nombreJugador).toBe('Mateo Sol');
   });
 });
 

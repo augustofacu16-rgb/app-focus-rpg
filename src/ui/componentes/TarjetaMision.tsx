@@ -148,8 +148,8 @@ export function TarjetaMision({
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        {!esCompletada ? (
+      {!esCompletada ? (
+        <div className="flex flex-wrap items-center gap-2 pt-1">
           <button
             type="button"
             onClick={() => onCompletar(mision)}
@@ -158,58 +158,58 @@ export function TarjetaMision({
             <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Completar</span>
           </button>
-        ) : null}
 
-        {esPendiente && mision.id !== undefined ? (
-          <a
-            href={`#/expedicion?misionId=${mision.id}`}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-acento bg-superficie-alt px-3.5 text-sm font-medium text-acento hover:bg-superficie"
-          >
-            <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Iniciar expedición</span>
-          </a>
-        ) : null}
+          {esPendiente && mision.id !== undefined ? (
+            <a
+              href={`#/expedicion?misionId=${mision.id}`}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-acento bg-superficie-alt px-3.5 text-sm font-medium text-acento hover:bg-superficie"
+            >
+              <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Iniciar expedición</span>
+            </a>
+          ) : null}
 
-        <button
-          type="button"
-          onClick={() => onEditar(mision)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde bg-superficie-alt px-3.5 text-sm font-medium text-texto hover:border-acento"
-        >
-          <Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>Editar</span>
-        </button>
-
-        {esPendiente ? (
           <button
             type="button"
-            onClick={() => onPosponer(mision)}
+            onClick={() => onEditar(mision)}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde bg-superficie-alt px-3.5 text-sm font-medium text-texto hover:border-acento"
           >
-            <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Posponer para mañana</span>
+            <Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Editar</span>
           </button>
-        ) : null}
 
-        {esPospuesta ? (
+          {esPendiente ? (
+            <button
+              type="button"
+              onClick={() => onPosponer(mision)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde bg-superficie-alt px-3.5 text-sm font-medium text-texto hover:border-acento"
+            >
+              <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Posponer para mañana</span>
+            </button>
+          ) : null}
+
+          {esPospuesta ? (
+            <button
+              type="button"
+              onClick={() => onReactivar(mision)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde bg-superficie-alt px-3.5 text-sm font-medium text-texto hover:border-acento"
+            >
+              <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Traer a hoy</span>
+            </button>
+          ) : null}
+
           <button
             type="button"
-            onClick={() => onReactivar(mision)}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde bg-superficie-alt px-3.5 text-sm font-medium text-texto hover:border-acento"
+            onClick={() => onEliminar(mision)}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3.5 text-sm font-medium text-texto-secundario hover:border-vinculo hover:text-texto"
           >
-            <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Traer a hoy</span>
+            <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Eliminar</span>
           </button>
-        ) : null}
-
-        <button
-          type="button"
-          onClick={() => onEliminar(mision)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3.5 text-sm font-medium text-texto-secundario hover:border-vinculo hover:text-texto"
-        >
-          <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>Eliminar</span>
-        </button>
-      </div>
+        </div>
+      ) : null}
     </article>
   );
 }

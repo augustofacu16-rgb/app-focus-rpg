@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, MessageSquare } from 'lucide-react';
 import { useState } from 'react';
+import { interpolarNombreJugador } from '../../domain/interpolacionTexto';
 import { Insignia } from '../componentes/Insignia';
 
 /** Línea individual dentro de una secuencia de diálogo estilo novela visual. */
@@ -15,6 +16,7 @@ export interface PropiedadesCajaDialogo {
   hablante?: string;
   texto?: string;
   lineas?: readonly LineaDialogo[];
+  nombreJugador?: string;
   abiertoPorDefecto?: boolean;
   tituloResumen?: string;
   onFinalizar?: () => void;
@@ -36,6 +38,7 @@ export function CajaDialogo({
   hablante,
   texto,
   lineas,
+  nombreJugador,
   abiertoPorDefecto = true,
   tituloResumen,
   onFinalizar,
@@ -45,6 +48,10 @@ export function CajaDialogo({
   if (lineas && lineas.length > 0) {
     const indiceSeguro = Math.min(Math.max(indice, 0), lineas.length - 1);
     const lineaActual = lineas[indiceSeguro];
+    const textoLinea = interpolarNombreJugador(
+      lineaActual.texto,
+      nombreJugador,
+    );
     const esPrimera = indiceSeguro === 0;
     const esUltima = indiceSeguro === lineas.length - 1;
 
@@ -82,7 +89,7 @@ export function CajaDialogo({
         </div>
 
         <p className="min-h-[3.25rem] min-w-0 text-sm leading-relaxed text-texto break-words">
-          {lineaActual.texto}
+          {textoLinea}
         </p>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borde pt-3">
@@ -131,6 +138,8 @@ export function CajaDialogo({
     );
   }
 
+  const textoDetalle = interpolarNombreJugador(texto ?? '', nombreJugador);
+
   return (
     <details
       open={abiertoPorDefecto}
@@ -147,7 +156,7 @@ export function CajaDialogo({
       </summary>
       <div className="min-w-0 border-t border-borde px-4 py-3">
         <p className="min-w-0 text-sm leading-relaxed text-texto break-words">
-          {texto ?? ''}
+          {textoDetalle}
         </p>
       </div>
     </details>

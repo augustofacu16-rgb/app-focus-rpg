@@ -10,6 +10,7 @@ import {
   Lock,
   Search,
   Sparkles,
+  UserRoundPen,
 } from 'lucide-react';
 import { type ChangeEvent, useId, useMemo, useState } from 'react';
 import balance from '../../content/balance.json';
@@ -20,6 +21,7 @@ import {
   leerArchivoRespaldo,
 } from '../../db/respaldo';
 import { obtenerFechaLocalISO } from '../../domain/fechas';
+import { RESPALDO_NOMBRE_JUGADOR } from '../../domain/interpolacionTexto';
 import { calcularRachaFlexible } from '../../domain/rachas';
 import type { Respaldo } from '../../domain/tipos';
 import { DialogoModal } from '../../ui/componentes/DialogoModal';
@@ -28,6 +30,7 @@ import { IndicadorRecurso } from '../../ui/componentes/IndicadorRecurso';
 import { Insignia } from '../../ui/componentes/Insignia';
 import { Tarjeta } from '../../ui/componentes/Tarjeta';
 import { useAvisos } from '../../ui/componentes/sistemaAvisos';
+import { DialogoNombreJugador } from '../pueblo/DialogoNombreJugador';
 import {
   type TipoFiltroHistorial,
   construirEventosHistorial,
@@ -55,18 +58,26 @@ export function VistaHistorial() {
   const { mostrarAviso } = useAvisos();
 
   const datos = useLiveQuery(async () => {
-    const [misiones, expediciones, registrosLectura, libros] =
+    const [misiones, expediciones, registrosLectura, libros, estadoJugador] =
       await Promise.all([
         db.misiones.toArray(),
         db.expediciones.toArray(),
         db.registrosLectura.toArray(),
         db.libros.toArray(),
+        db.estadoJugador.get('principal'),
       ]);
-    return { misiones, expediciones, registrosLectura, libros };
+    return {
+      misiones,
+      expediciones,
+      registrosLectura,
+      libros,
+      estadoJugador,
+    };
   });
 
   const [filtroTipo, setFiltroTipo] = useState<TipoFiltroHistorial>('todas');
   const [busqueda, setBusqueda] = useState('');
+  const [dialogoNombreAbierto, setDialogoNombreAbierto] = useState(false);
   const [exportandoRespaldo, setExportandoRespaldo] = useState(false);
   const [leyendoRespaldo, setLeyendoRespaldo] = useState(false);
   const [importandoRespaldo, setImportandoRespaldo] = useState(false);
@@ -551,6 +562,47 @@ export function VistaHistorial() {
           )}
         </>
       )}
+
+      {datos !== undefined ? (
+        <Tarjeta className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-borde bg-superficie-alt">
+                <UserRoundPen
+                  className="h-5 w-5 text-acento"
+                  aria-hidden="true"
+                />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-lg font-semibold text-texto">
+                  Protagonista
+                </h2>
+                <p className="text-sm text-texto-secundario">
+                  Nombre actual:{' '}
+                  <strong className="font-semibold text-texto">
+                    {datos.estadoJugador?.nombreJugador?.trim() ||
+                      `Sin configurar (se usa ${RESPALDO_NOMBRE_JUGADOR})`}
+                  </strong>
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setDialogoNombreAbierto(true)}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-borde bg-superficie-alt px-4 py-2 text-sm font-semibold text-texto hover:border-acento"
+            >
+              <UserRoundPen className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {datos.estadoJugador?.nombreJugador?.trim()
+                  ? 'Cambiar nombre'
+                  : 'Configurar nombre'}
+              </span>
+            </button>
+          </div>
+        </Tarjeta>
+      ) : null}
+
       <details className="group rounded-xl border border-borde bg-superficie">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-texto select-none hover:bg-superficie-alt">
           <span className="inline-flex items-center gap-2">
@@ -685,6 +737,19 @@ export function VistaHistorial() {
           </div>
         </DialogoModal>
       ) : null}
+      <DialogoNombreJugador
+        abierto={dialogoNombreAbierto}
+        modo="edicion"
+        nombreActual={datos?.estadoJugador?.nombreJugador}
+        onCerrar={() => setDialogoNombreAbierto(false)}
+        onGuardado={(nombreLimpio) => {
+          mostrarAviso({
+            titulo: 'Nombre actualizado',
+            detalle: `Ahora tus compañeros te llamarán ${nombreLimpio}.`,
+            tono: 'exito',
+          });
+        }}
+      />
     </section>
   );
 }

@@ -157,10 +157,12 @@ export interface Recursos {
   materiales: number;
 }
 
-/** Estado diario y de avisos ya mostrados al jugador (OPEN-07). */
+/** Estado diario, perfil local y de avisos ya mostrados al jugador (OPEN-07, OPEN-22). */
 export interface EstadoJugador {
   /** Identificador del registro (p. ej. 'principal'). */
   id: string;
+  /** Nombre personalizado del protagonista elegido localmente (OPEN-22, T-28). */
+  nombreJugador?: string;
   /** Fecha local AAAA-MM-DD en que se mostró la bienvenida diaria. */
   ultimaBienvenidaFecha?: string;
   /** Identificadores de eventos/notificaciones ya vistos para no repetirlos. */

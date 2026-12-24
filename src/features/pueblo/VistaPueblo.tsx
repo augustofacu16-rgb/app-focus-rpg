@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Package,
   Sparkles,
+  UserRoundPen,
   Users,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -23,6 +24,7 @@ import {
 } from '../../db/operaciones';
 import { calcularEstadoBiblioteca } from '../../domain/biblioteca';
 import { obtenerFechaLocalISO } from '../../domain/fechas';
+import { interpolarNombreJugador } from '../../domain/interpolacionTexto';
 import { obtenerProgresoVinculo } from '../../domain/progresion';
 import type { Personaje } from '../../domain/tipos';
 import { DialogoModal } from '../../ui/componentes/DialogoModal';
@@ -42,6 +44,9 @@ import {
   useRelojReal,
 } from '../expediciones/relojExpedicion';
 import { ModalDetallePersonaje } from '../personajes/ModalDetallePersonaje';
+import { DialogoNombreJugador } from './DialogoNombreJugador';
+import { PanelMisionesDia } from './PanelMisionesDia';
+import { obtenerMisionesDelDia } from './misionesDelDia';
 
 const ETIQUETAS_ROL: Record<string, string> = {
   guia: 'Guía',
@@ -171,6 +176,10 @@ export function VistaPueblo() {
   const [fondoFallido, setFondoFallido] = useState(false);
   const [dialogoAbierto, setDialogoAbierto] = useState(false);
   const [notificacionesAbiertas, setNotificacionesAbiertas] = useState(false);
+  const [panelMisionesAbierto, setPanelMisionesAbierto] = useState(false);
+  const [nombreOmitidoSesion, setNombreOmitidoSesion] = useState(false);
+  const [dialogoEditarNombreAbierto, setDialogoEditarNombreAbierto] =
+    useState(false);
   const [personajeDetalleId, setPersonajeDetalleId] = useState<string | null>(
     null,
   );
@@ -238,6 +247,8 @@ export function VistaPueblo() {
     return personajesOrdenados.filter((pj) => idsEnExpedicion.has(pj.id));
   }, [expedicionActiva, personajesOrdenados]);
 
+  const nombreJugador = estadoJugador?.nombreJugador;
+
   const lineasBienvenida = useMemo<LineaDialogo[]>(() => {
     return dialogos.bienvenida.map((linea) => {
       const def = personajesContenido.find(
@@ -245,42 +256,21 @@ export function VistaPueblo() {
       );
       return {
         hablante: def?.nombre ?? linea.personajeId,
-        texto: linea.texto,
+        texto: interpolarNombreJugador(linea.texto, nombreJugador),
         rol: def ? (ETIQUETAS_ROL[def.rol] ?? def.rol) : undefined,
         expresion: EXPRESION_BIENVENIDA[linea.personajeId] ?? 'neutral',
       };
     });
-  }, []);
+  }, [nombreJugador]);
 
   const mostrarBienvenidaDiaria =
     estadoJugador !== undefined &&
     estadoJugador?.ultimaBienvenidaFecha !== hoyISO;
 
-  const resumenMisionesHoy = useMemo(() => {
-    if (!misiones) {
-      return { pendientes: 0, completadas: 0, pospuestas: 0 };
-    }
-    let pendientes = 0;
-    let completadas = 0;
-    let pospuestas = 0;
-
-    for (const mision of misiones) {
-      if (mision.estado === 'pendiente' && mision.fecha <= hoyISO) {
-        pendientes += 1;
-      } else if (mision.estado === 'pospuesta') {
-        pospuestas += 1;
-      } else if (mision.estado === 'completada') {
-        const fechaCierre = mision.completadaEn
-          ? obtenerFechaLocalISO(new Date(mision.completadaEn))
-          : mision.fecha;
-        if (fechaCierre === hoyISO) {
-          completadas += 1;
-        }
-      }
-    }
-
-    return { pendientes, completadas, pospuestas };
-  }, [misiones, hoyISO]);
+  const resumenMisionesHoy = useMemo(
+    () => obtenerMisionesDelDia(misiones ?? [], hoyISO),
+    [misiones, hoyISO],
+  );
 
   const avisosPendientes = useMemo<AvisoEvento[]>(() => {
     const vistos = new Set(estadoJugador?.eventosVistosIds ?? []);
@@ -410,6 +400,22 @@ export function VistaPueblo() {
     }
   }
 
+  const mostrarCapturaInicialNombre =
+    !cargando &&
+    !estadoJugador?.nombreJugador?.trim() &&
+    !nombreOmitidoSesion &&
+    !dialogoAbierto &&
+    !notificacionesAbiertas &&
+    !panelMisionesAbierto &&
+    !dialogoEditarNombreAbierto &&
+    personajeDetalleId === null;
+
+  const modoDialogoNombre: 'inicial' | 'edicion' = dialogoEditarNombreAbierto
+    ? 'edicion'
+    : 'inicial';
+  const dialogoNombreAbierto =
+    dialogoEditarNombreAbierto || mostrarCapturaInicialNombre;
+
   return (
     <section
       aria-label="Pueblo"
@@ -450,9 +456,15 @@ export function VistaPueblo() {
                 </div>
               )}
 
-              <a
-                href="#/misiones"
+              <button
+                type="button"
+                onClick={() => setPanelMisionesAbierto(true)}
                 style={{ left: '32%', top: '74%' }}
+                aria-label={
+                  resumenMisionesHoy.pendientes > 0
+                    ? `Misiones del día (${resumenMisionesHoy.pendientes} pendientes)`
+                    : `Misiones del día (${resumenMisionesHoy.completadas} de ${resumenMisionesHoy.completadas + resumenMisionesHoy.pendientes} completadas)`
+                }
                 className={CLASE_HOTSPOT}
               >
                 <ListTodo
@@ -460,7 +472,15 @@ export function VistaPueblo() {
                   aria-hidden="true"
                 />
                 <span>Misiones</span>
-              </a>
+                <span
+                  aria-hidden="true"
+                  className="rounded bg-superficie-alt px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-texto-secundario"
+                >
+                  {resumenMisionesHoy.pendientes > 0
+                    ? resumenMisionesHoy.pendientes
+                    : `${resumenMisionesHoy.completadas}/${resumenMisionesHoy.completadas + resumenMisionesHoy.pendientes}`}
+                </span>
+              </button>
 
               <a
                 href="#/aventureros"
@@ -593,6 +613,15 @@ export function VistaPueblo() {
             <div className="pointer-events-auto flex items-center gap-2">
               <button
                 type="button"
+                aria-label="Editar nombre del protagonista"
+                onClick={() => setDialogoEditarNombreAbierto(true)}
+                className="relative inline-flex min-h-11 min-w-11 h-11 w-11 items-center justify-center rounded-full border border-borde bg-superficie/85 text-texto shadow-md backdrop-blur-md transition-colors hover:border-acento hover:bg-superficie sm:h-12 sm:w-12"
+              >
+                <UserRoundPen className="h-5 w-5" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
                 aria-label="Abrir diálogos del pueblo"
                 onClick={() => setDialogoAbierto(true)}
                 className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-borde bg-superficie/85 text-texto shadow-md backdrop-blur-md transition-colors hover:border-acento hover:bg-superficie sm:h-12 sm:w-12"
@@ -700,6 +729,7 @@ export function VistaPueblo() {
           {lineasBienvenida.length > 0 ? (
             <CajaDialogo
               lineas={lineasBienvenida}
+              nombreJugador={nombreJugador}
               tituloResumen="Saludo diario del pueblo"
               onFinalizar={
                 mostrarBienvenidaDiaria
@@ -831,6 +861,38 @@ export function VistaPueblo() {
         abierto={personajeDetalle !== null}
         origen="pueblo"
         onCerrar={() => setPersonajeDetalleId(null)}
+      />
+
+      <PanelMisionesDia
+        abierto={panelMisionesAbierto}
+        misiones={misiones ?? []}
+        hoyISO={hoyISO}
+        onCerrar={() => setPanelMisionesAbierto(false)}
+      />
+
+      <DialogoNombreJugador
+        abierto={dialogoNombreAbierto}
+        modo={modoDialogoNombre}
+        nombreActual={estadoJugador?.nombreJugador}
+        onCerrar={() => {
+          if (modoDialogoNombre === 'inicial') {
+            setNombreOmitidoSesion(true);
+          }
+          setDialogoEditarNombreAbierto(false);
+        }}
+        onGuardado={(nombreLimpio) => {
+          mostrarAviso({
+            titulo:
+              modoDialogoNombre === 'inicial'
+                ? `¡Bienvenido/a, ${nombreLimpio}!`
+                : 'Nombre actualizado',
+            detalle:
+              modoDialogoNombre === 'inicial'
+                ? 'Tu nombre se guardó en este dispositivo.'
+                : `Ahora tus compañeros te llamarán ${nombreLimpio}.`,
+            tono: 'exito',
+          });
+        }}
       />
     </section>
   );
