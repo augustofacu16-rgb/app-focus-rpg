@@ -8,6 +8,7 @@ interface PropiedadesDialogoModal {
   onCerrar: () => void;
   children: ReactNode;
   className?: string;
+  cerrarAlClickFuera?: boolean;
 }
 
 /** Diálogo modal basado en el elemento `<dialog>` nativo de HTML. */
@@ -18,6 +19,7 @@ export function DialogoModal({
   onCerrar,
   children,
   className = '',
+  cerrarAlClickFuera = false,
 }: PropiedadesDialogoModal) {
   const refDialogo = useRef<HTMLDialogElement>(null);
   const idTitulo = useId();
@@ -36,6 +38,47 @@ export function DialogoModal({
     }
   }, [abierto]);
 
+  useEffect(() => {
+    const dialogo = refDialogo.current;
+    if (!dialogo || !abierto || !cerrarAlClickFuera) {
+      return;
+    }
+    if ('closedBy' in HTMLDialogElement.prototype) {
+      return;
+    }
+
+    let inicioFuera = false;
+
+    const estaFuera = (evento: PointerEvent) => {
+      const rect = dialogo.getBoundingClientRect();
+      return (
+        evento.clientX < rect.left ||
+        evento.clientX > rect.right ||
+        evento.clientY < rect.top ||
+        evento.clientY > rect.bottom
+      );
+    };
+
+    const manejarPointerDown = (evento: PointerEvent) => {
+      inicioFuera = estaFuera(evento);
+    };
+
+    const manejarPointerUp = (evento: PointerEvent) => {
+      if (inicioFuera && estaFuera(evento)) {
+        dialogo.close();
+      }
+      inicioFuera = false;
+    };
+
+    dialogo.addEventListener('pointerdown', manejarPointerDown);
+    dialogo.addEventListener('pointerup', manejarPointerUp);
+
+    return () => {
+      dialogo.removeEventListener('pointerdown', manejarPointerDown);
+      dialogo.removeEventListener('pointerup', manejarPointerUp);
+    };
+  }, [abierto, cerrarAlClickFuera]);
+
   function manejarCierre() {
     const dialogo = refDialogo.current;
     if (dialogo) {
@@ -52,6 +95,9 @@ export function DialogoModal({
       aria-labelledby={idTitulo}
       aria-describedby={descripcion ? idDescripcion : undefined}
       onClose={manejarCierre}
+      {...({
+        closedby: cerrarAlClickFuera ? 'any' : 'closerequest',
+      } as Record<string, string>)}
       className={[
         'm-auto w-[min(92vw,34rem)] max-h-[88dvh] overflow-y-auto rounded-2xl border border-borde bg-superficie p-0 text-texto shadow-xl',
         className,

@@ -163,17 +163,20 @@
   }
 }
 
-/* Utilidades para el lienzo panorámico inmersivo del Pueblo */
+/* Utilidades para el lienzo panorámico inmersivo */
+.escena-panoramica-scroller,
 .pueblo-scroller {
   container-type: size;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
 
+.escena-panoramica-scroller::-webkit-scrollbar,
 .pueblo-scroller::-webkit-scrollbar {
   display: none;
 }
 
+.escena-panoramica-lienzo,
 .pueblo-lienzo {
   position: relative;
   aspect-ratio: 16 / 9;
@@ -183,6 +186,7 @@
 }
 
 @container (min-aspect-ratio: 16/9) {
+  .escena-panoramica-lienzo,
   .pueblo-lienzo {
     width: 100%;
     height: auto;

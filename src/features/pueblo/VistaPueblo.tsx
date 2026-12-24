@@ -402,9 +402,9 @@ export function VistaPueblo() {
         <>
           <div
             ref={refScroller}
-            className="pueblo-scroller h-full w-full overflow-x-auto overflow-y-hidden"
+            className="escena-panoramica-scroller h-full w-full overflow-x-auto overflow-y-hidden"
           >
-            <div className="pueblo-lienzo">
+            <div className="escena-panoramica-lienzo">
               {!fondoFallido ? (
                 <img
                   src="/assets/fondos/pueblo_principal.webp"
