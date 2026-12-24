@@ -8,7 +8,7 @@ import {
   useRelojReal,
 } from '../../features/expediciones/relojExpedicion';
 import { IndicadorRecurso } from '../componentes/IndicadorRecurso';
-import { VISTAS, type VistaActiva } from './navegacion';
+import { esVistaInmersiva, VISTAS, type VistaActiva } from './navegacion';
 
 interface PropiedadesMarcoPrincipal {
   vistaActual: VistaActiva;
@@ -43,6 +43,8 @@ export function MarcoPrincipal({
       ? '¡Expedición lista!'
       : formatearDuracion(tiemposActiva.restanteMs, 'restante')
     : null;
+
+  const vistaInmersiva = esVistaInmersiva(vistaActual);
 
   return (
     <div className="min-h-dvh bg-app text-texto md:flex">
@@ -148,7 +150,7 @@ export function MarcoPrincipal({
       </aside>
 
       <div className="min-w-0 flex-1">
-        {vistaActual !== 'pueblo' ? (
+        {!vistaInmersiva ? (
           <div className="sticky top-0 z-30 border-b border-borde bg-superficie px-3 py-2 md:hidden">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div
@@ -198,7 +200,7 @@ export function MarcoPrincipal({
           id="contenido-principal"
           tabIndex={-1}
           className={
-            vistaActual === 'pueblo'
+            vistaInmersiva
               ? 'relative w-full h-[calc(100dvh-var(--barra-movil-alto)-env(safe-area-inset-bottom,0px))] overflow-hidden p-0 focus:outline-none md:h-dvh'
               : 'mx-auto w-full max-w-5xl px-4 pt-5 pb-24 focus:outline-none sm:px-6 md:py-8'
           }

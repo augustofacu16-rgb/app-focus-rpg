@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { resolverRuta } from './navegacion';
+import { esVistaInmersiva, resolverRuta } from './navegacion';
+
+describe('esVistaInmersiva', () => {
+  it('devuelve true para las vistas inmersivas pueblo y biblioteca', () => {
+    expect(esVistaInmersiva('pueblo')).toBe(true);
+    expect(esVistaInmersiva('biblioteca')).toBe(true);
+  });
+
+  it('devuelve false para el resto de las vistas principales y no-encontrada', () => {
+    expect(esVistaInmersiva('misiones')).toBe(false);
+    expect(esVistaInmersiva('expedicion')).toBe(false);
+    expect(esVistaInmersiva('aventureros')).toBe(false);
+    expect(esVistaInmersiva('historial')).toBe(false);
+    expect(esVistaInmersiva('no-encontrada')).toBe(false);
+  });
+});
 
 describe('resolverRuta', () => {
   it('devuelve pueblo cuando el hash está vacío o en la raíz', () => {

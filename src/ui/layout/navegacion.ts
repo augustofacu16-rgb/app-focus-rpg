@@ -51,6 +51,14 @@ const ETIQUETAS_POR_VISTA = new Map<IdVista, string>(
 const ANCLAS_INTERNAS = new Set<string>(['contenido-principal']);
 
 /**
+ * Indica si la vista actual debe mostrarse en modo inmersivo a pantalla completa
+ * (sin barra de cabecera móvil ni contenedor con ancho máximo).
+ */
+export function esVistaInmersiva(vista: VistaActiva): boolean {
+  return vista === 'pueblo' || vista === 'biblioteca';
+}
+
+/**
  * Resuelve un hash de URL en una vista válida o en el estado `'no-encontrada'`.
  * - Hash vacío, `#` o `#/` -> `'pueblo'`.
  * - Anclas internas (ej. `#contenido-principal`) -> `null` (no alteran la vista).
