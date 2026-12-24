@@ -1,6 +1,6 @@
 # TASKS — Inventario Global de Pendientes (App Focus RPG)
 
-*Última actualización: 2026-12-23*
+*Última actualización: 2026-12-24*
 *Estado base del repositorio:* **MVP v0.3** — Bloques 1 a 4 de [Plan_Inicializacion_Proyecto.md](./Plan_Inicializacion_Proyecto.md) completados (6 vistas operativas en español, persistencia local IndexedDB `Dexie.js` v2 + respaldo JSON, dominio puro en `src/domain/`, UI estructural y primeros assets `.webp` en `public/assets/`).
 
 Este documento centraliza **todas las tareas pendientes** del proyecto en el plano **funcional**, **UX/UI**, **técnico/stack**, **calidad/testing**, **definiciones con el cliente** y **evolución post-MVP**. El desglose técnico por subtareas (`T-XX.1`, `T-XX.2`, ...) para ejecutar cada ítem vive en [Plan_Implementacion_Tasks.md](./Plan_Implementacion_Tasks.md).
@@ -34,6 +34,7 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
 | **`OPEN-09`** | ⏳ Postergada | Definir sistema de progresión definitivo: utilidad del **nivel de XP**, reglas de expediciones, umbral mínimo ante interrupción, desbloqueos por vínculo y economía de recursos. | Condiciona `T-19`, `T-20`, `T-21`. |
 | **`OPEN-20`** | 🟡 Parcialmente resuelta | **Cantidad de acompañantes activos:** el cliente indicó que lo ideal sería **entre 1 y 5**. Falta cerrar el número exacto al ampliar el elenco y definir si aplica a equipo activo en pueblo, a expediciones o a ambos (hoy MVP tiene 3 PJ y `maxAventurerosPorExpedicion: 3`). | Condiciona `T-19` (y compatibilidad visual en `T-02`). |
 | **`OPEN-21`** | 🟡 Parcialmente resuelta | **Cinemáticas estilo novela visual:** el cliente imagina **pocas cinemáticas de entre 1 y 5 minutos**. Se propone paisaje de fondo, cuadro oscuro inferior de diálogo y transición dinámica entre hablantes. Pendiente validar con demo inicial. | Habilita esqueleto + demo en `T-27`; guiones/arte final en `T-21`/`T-22`. |
+| **`OPEN-23`** | ⏳ Pendiente activa | Definir con el cliente bajo qué criterios y condiciones se asigna experiencia (XP) al completar misiones —y cómo convive con expediciones vinculadas—. | Condiciona `T-19`. |
 | **`OPEN-10`** | ⏳ Postergada | Definir fórmula definitiva de **racha flexible** y tope saludable anti-exceso (`RN-05`). Hoy provisorio en `balance.json`. | Condiciona `T-19`. |
 | `OPEN-15`..`18` | ⚪ Descartadas | Proyecto unipersonal sin plazos ni modelo comercial definido. | Fuera de alcance (`T-26` solo referencia futura). |
 
@@ -60,7 +61,7 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
   - **Resumen:** Replicar en `VistaBiblioteca` la arquitectura panorámica inmersiva de `VistaPueblo` (el fondo de toda la pestaña es la ilustración del estado actual de la biblioteca: `danada`, `parcial` o `recuperada`), incorporar HUD superior de restauración y vínculo, colocar un botón **«Añadir libro»** sobre uno de los estantes que abra el modal de alta dentro de la biblioteca, y un botón **«Libros»** en otro apartado que abra una ventana emergente con los libros cargados donde al hacer clic sobre cualquier libro se pueda ver y actualizar su progreso (sesiones, páginas, capítulo, edición, completado y eliminación).
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-01](./Plan_Implementacion_Tasks.md#t-01--biblioteca-inmersiva-a-pantalla-completa-con-hotspots-y-modales-de-libros)
 
-- [ ] **`T-02` — Modal detallado de estadísticas por Aventurero / Personaje (desde Aventureros y Pueblo)**
+- [x] **`T-02` — Modal detallado de estadísticas por Aventurero / Personaje (desde Aventureros y Pueblo)**
   - **Prioridad:** `P0` | **Categoría:** Funcional + UX/UI | **Depende del cliente:** No *(diseño base aprobado como borrador sujeto a cambios; compatible con 1–5 personajes de `OPEN-20`)*
   - **Referencias:** `RF-03.1`, `RF-03.2`, `OPEN-09`, `OPEN-20`, `VistaAventureros.tsx`, `VistaPueblo.tsx`
   - **Resumen:** Crear un modal reutilizable de estadísticas detalladas para cada personaje (progresión de XP actual/acumulada, desglose de vínculo, métricas de expediciones —completadas, interrumpidas, tasa de éxito, tiempo total/promedio/máximo, recursos generados, últimas sesiones—, métricas específicas según rol y estado activo) accesible al hacer clic en cualquier ficha de `VistaAventureros` **y** al hacer clic en cualquier personaje de la barra inferior de `VistaPueblo`.
@@ -79,6 +80,18 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
   - **Referencias:** `OPEN-22`, `DEC-06`, `RF-06`, `estadoJugador`, `dialogos.json`, `T-06`, `T-07`, `T-27`
   - **Resumen:** Registrar únicamente el **nombre** del usuario como protagonista en la primera entrada (modal breve estilo novela visual, sin login ni campos extra), persistirlo en `estadoJugador.nombreJugador` con soporte en respaldo JSON y edición posterior, e interpolar `{{nombreJugador}}` en bienvenidas, diálogos y cinemáticas para que todos los personajes se dirijan directamente al usuario por su nombre.
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-28](./Plan_Implementacion_Tasks.md#t-28--registro-del-nombre-del-protagonista-estilo-novela-visual-y-personalización-de-diálogos)
+
+- [ ] **`T-29` — Panel desplegable / modal de misiones del día desde el tablón del Pueblo**
+  - **Prioridad:** `P1` | **Categoría:** Funcional + UX/UI | **Depende del cliente:** No
+  - **Referencias:** `RF-01`, `RF-04.1`, `VistaPueblo.tsx`, `VistaMisiones.tsx`
+  - **Resumen:** Cambiar el comportamiento del hotspot **«Misiones»** (tablón de misiones en `VistaPueblo`) para que, al hacer clic, **no redirija directamente** a `#/misiones`, sino que abra un panel desplegable / emergente in situ mostrando las misiones asignadas al día con sus respectivos estados (`Pendiente`, `Completada`, `Pospuesta`), manteniendo un enlace secundario opcional para gestionar el tablero completo en `#/misiones`.
+  - **Subtareas:** [Plan_Implementacion_Tasks.md — T-29](./Plan_Implementacion_Tasks.md#t-29--panel-desplegable--modal-de-misiones-del-día-desde-el-tablón-del-pueblo)
+
+- [ ] **`T-30` — Inmutabilidad de misiones completadas (bloquear edición y eliminación en dominio y UI)**
+  - **Prioridad:** `P1` | **Categoría:** Funcional + Integridad de Datos | **Depende del cliente:** No
+  - **Referencias:** `RF-01.3`, `RN-02`, `RNF-01`, `operaciones.ts`, `TarjetaMision.tsx`, `VistaMisiones.tsx`
+  - **Resumen:** Impedir la edición y eliminación de misiones cuyo estado ya sea `'completada'` (tanto en `editarMision`/`eliminarMision` de `src/db/operaciones.ts` como ocultando los botones **«Editar»** y **«Eliminar»** en `TarjetaMision.tsx`/`VistaMisiones.tsx`), evitando desbalances en IndexedDB entre el historial de misiones y las recompensas ya acreditadas; mantener edición, posposición y eliminación libre en misiones `pendiente` y `pospuesta`.
+  - **Subtareas:** [Plan_Implementacion_Tasks.md — T-30](./Plan_Implementacion_Tasks.md#t-30--inmutabilidad-de-misiones-completadas-bloquear-edición-y-eliminación-en-dominio-y-ui)
 
 - [ ] **`T-03` — Vigilancia y notificación global de expedición vencida en toda la SPA**
   - **Prioridad:** `P1` | **Categoría:** Funcional | **Depende del cliente:** No
@@ -187,9 +200,9 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-18](./Plan_Implementacion_Tasks.md#t-18--propuesta-validación-e-implementación-de-modo-rápido)
 
 - [ ] **`T-19` — Calibración definitiva de progresión, balance, cupo de acompañantes (1–5) y racha flexible**
-  - **Prioridad:** `P1` | **Categoría:** Auditoría Cliente + Dominio | **Depende del cliente:** Sí — **`OPEN-08`, `OPEN-09`, `OPEN-10`, `OPEN-20`**
+  - **Prioridad:** `P1` | **Categoría:** Auditoría Cliente + Dominio | **Depende del cliente:** Sí — **`OPEN-08`, `OPEN-09`, `OPEN-10`, `OPEN-20`, `OPEN-23`**
   - **Referencias:** `RF-02.1`, `RF-02.4`, `RF-03.1`, `RF-04.3`, `RF-05.2`, `RN-04`, `RN-05`, `balance.json`
-  - **Resumen:** Incorporar la definición final del cliente para: umbrales de restauración de Biblioteca (`OPEN-08`), utilidad real del **nivel de XP** y eventuales atributos/habilidades de aventureros (`OPEN-09`), umbral mínimo de recompensa parcial ante interrupción (`OPEN-09`), tope definitivo dentro del rango **1–5 acompañantes activos** y su alcance exacto en pueblo/expediciones (`OPEN-20`, adaptando el grid de la barra inferior de Pueblo y `maxAventurerosPorExpedicion`), y fórmula definitiva de racha flexible y tope anti-exceso (`OPEN-10`).
+  - **Resumen:** Incorporar la definición final del cliente para: umbrales de restauración de Biblioteca (`OPEN-08`), utilidad real del **nivel de XP** y eventuales atributos/habilidades de aventureros (`OPEN-09`), criterios definitivos de asignación de XP en misiones (`OPEN-23`), umbral mínimo de recompensa parcial ante interrupción (`OPEN-09`), tope definitivo dentro del rango **1–5 acompañantes activos** y su alcance exacto en pueblo/expediciones (`OPEN-20`, adaptando el grid de la barra inferior de Pueblo y `maxAventurerosPorExpedicion`), y fórmula definitiva de racha flexible y tope anti-exceso (`OPEN-10`).
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-19](./Plan_Implementacion_Tasks.md#t-19--calibración-definitiva-de-progresión-balance-cupo-de-acompañantes-15-y-racha-flexible)
 
 - [ ] **`T-20` — Economía de recursos: definición e implementación del gasto de `monedas` y `materiales`**
@@ -245,7 +258,7 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
 ## 6. Resumen Rápido de Orden Sugerido de Ejecución
 
 1. **Ola A (Rediseños clave y demo visual solicitados, sin bloqueo externo):** `T-10` *(base limpia de helpers compartidos, o en paralelo con `T-02`)* → **`T-01`** (Biblioteca inmersiva), **`T-02`** (Modal detallado de Aventurero), **`T-28`** (nombre del protagonista) y **`T-27`** (Esqueleto de cinemáticas estilo Novela Visual + demo inicial para mostrar al cliente) → `T-05` (preselección de personaje en expedición).
-2. **Ola B (Brechas funcionales y robustez del MVP, sin bloqueo externo):** `T-03` (notificación global) → `T-09` (integridad de respaldo/datos) → `T-04` (temporizador de lectura) → `T-06` (motor de diálogos + sprite en `CajaDialogo`) → `T-07` (planificación guiada) → `T-08` (historial/exportación MD-CSV).
+2. **Ola B (Brechas funcionales y robustez del MVP, sin bloqueo externo):** `T-29` (desplegable de misiones del día desde el tablón del Pueblo) → `T-30` (inmutabilidad de misiones completadas) → `T-03` (notificación global) → `T-09` (integridad de respaldo/datos) → `T-04` (temporizador de lectura) → `T-06` (motor de diálogos + sprite en `CajaDialogo`) → `T-07` (planificación guiada) → `T-08` (historial/exportación MD-CSV).
 3. **Ola C (Stack, rendimiento, PWA, testing y UX base, sin bloqueo externo):** `T-11` (code splitting) → `T-14` (tests UI + E2E + CI) → `T-12` (PWA offline) → `T-13` (`ErrorBoundary` + preferencias) → `T-15` (selector de tema) → `T-16` y `T-17` (pulido novela visual/hotspots y auditoría WCAG AA).
-4. **Ola D (Al cerrarse cada `OPEN-XX` con el cliente):** `T-18` (`OPEN-07`) · `T-19` (`OPEN-08`/`09`/`10`/`20`) · `T-20` (`OPEN-09`) · `T-21` (`OPEN-09`) · `T-22` (`OPEN-06`/`DEC-05`).
+4. **Ola D (Al cerrarse cada `OPEN-XX` con el cliente):** `T-18` (`OPEN-07`) · `T-19` (`OPEN-08`/`09`/`10`/`20`/`23`) · `T-20` (`OPEN-09`) · `T-21` (`OPEN-09`) · `T-22` (`OPEN-06`/`DEC-05`).
 5. **Ola E (Post-MVP):** `T-23` → `T-24` → `T-25` → `T-26`.

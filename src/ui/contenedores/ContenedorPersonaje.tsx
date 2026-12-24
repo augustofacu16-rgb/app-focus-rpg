@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Insignia } from '../componentes/Insignia';
 import { resolverCandidatosSprite } from './resolucionAssets';
@@ -11,6 +12,10 @@ interface PropiedadesContenedorPersonaje {
   expresion?: string;
   /** Muestra una insignia técnica discreta con la expresión activa. */
   mostrarEtiquetaExpresion?: boolean;
+  /** Acción opcional para mostrar el botón de acción al pie (no vuelve clicable toda la tarjeta). */
+  onSeleccionar?: () => void;
+  /** Etiqueta visible del botón de acción cuando `onSeleccionar` está definido. */
+  etiquetaAccion?: string;
   children?: ReactNode;
 }
 
@@ -31,6 +36,8 @@ export function ContenedorPersonaje({
   sprite,
   expresion,
   mostrarEtiquetaExpresion = false,
+  onSeleccionar,
+  etiquetaAccion = 'Ver estadísticas detalladas',
   children,
 }: PropiedadesContenedorPersonaje) {
   const candidatos = resolverCandidatosSprite(sprite, expresion);
@@ -79,6 +86,17 @@ export function ContenedorPersonaje({
         </div>
       </div>
       {children ? <div className="space-y-2.5">{children}</div> : null}
+      {onSeleccionar ? (
+        <button
+          type="button"
+          onClick={onSeleccionar}
+          aria-label={`${etiquetaAccion} de ${nombre}`}
+          className="mt-auto inline-flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-borde bg-superficie-alt px-3 py-2 text-sm font-medium text-texto transition-colors hover:border-acento hover:text-acento"
+        >
+          <span>{etiquetaAccion}</span>
+          <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+        </button>
+      ) : null}
     </article>
   );
 }

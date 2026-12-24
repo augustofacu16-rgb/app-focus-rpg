@@ -1,11 +1,11 @@
 # Plan de Implementación de TASKS — Desglose Técnico por Subtareas
 
-*Última actualización: 2026-12-23*
+*Última actualización: 2026-12-24*
 *Documento pareado 1:1 con:* [agents/TASKS.md](./TASKS.md)
 *Marco de referencia de decisiones y dudas:* [docs/Auditoria_Dudas_Cliente.md](../docs/Auditoria_Dudas_Cliente.md) · [docs/Analisis_Proyecto_Focus_RPG.md](../docs/Analisis_Proyecto_Focus_RPG.md) · [docs/Esquema_BD_Dbdiagram.md](../docs/Esquema_BD_Dbdiagram.md)
 
 > [!IMPORTANT]
-> **Documento de planificación pura (no ejecutado todavía):** Este archivo especifica paso a paso cómo implementar cada tarea (`T-01`..`T-28`) de [TASKS.md](./TASKS.md). Las tareas del **Bloque 1 (`T-01`..`T-17`, `T-27` y `T-28`)** son independientes de la aceptación del cliente y están listas para ejecutarse en iteraciones posteriores; las del **Bloque 2 (`T-18`..`T-22`)** quedan sujetas al cierre de las dudas abiertas en [docs/Auditoria_Dudas_Cliente.md](../docs/Auditoria_Dudas_Cliente.md); y las del **Bloque 3 (`T-23`..`T-26`)** corresponden a fases post-MVP.
+> **Documento de planificación pura (no ejecutado todavía):** Este archivo especifica paso a paso cómo implementar cada tarea (`T-01`..`T-30`) de [TASKS.md](./TASKS.md). Las tareas del **Bloque 1 (`T-01`..`T-17`, `T-27`..`T-30`)** son independientes de la aceptación del cliente y están listas para ejecutarse en iteraciones posteriores; las del **Bloque 2 (`T-18`..`T-22`)** quedan sujetas al cierre de las dudas abiertas en [docs/Auditoria_Dudas_Cliente.md](../docs/Auditoria_Dudas_Cliente.md); y las del **Bloque 3 (`T-23`..`T-26`)** corresponden a fases post-MVP.
 
 ---
 
@@ -22,9 +22,9 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 
 ---
 
-## Bloque 1 — Tareas Independientes del Cliente (`T-01`..`T-17`, `T-27`, `T-28`)
+## Bloque 1 — Tareas Independientes del Cliente (`T-01`..`T-17`, `T-27`..`T-30`)
 
-> Prioridad inicial: estas 19 tareas no dependen de aprobación externa del cliente; resuelven requerimientos ya definidos para la aplicación (incluyendo el esqueleto + demo de cinemáticas `T-27` para validar con el cliente), brechas funcionales verificadas en el código v0.3 y mejoras objetivas del stack técnico y UX/UI.
+> Prioridad inicial: estas 21 tareas no dependen de aprobación externa del cliente; resuelven requerimientos ya definidos para la aplicación (incluyendo el esqueleto + demo de cinemáticas `T-27` para validar con el cliente), brechas funcionales verificadas en el código v0.3 y mejoras objetivas del stack técnico y UX/UI.
 
 ---
 
@@ -111,7 +111,7 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 
 #### Subtareas
 
-- [ ] **`T-02.1` — Crear motor puro de cálculo de estadísticas detalladas por personaje**
+- [x] **`T-02.1` — Crear motor puro de cálculo de estadísticas detalladas por personaje**
   - **Archivos:** `[NUEVO] src/features/personajes/estadisticasPersonaje.ts`, `[NUEVO] src/features/personajes/estadisticasPersonaje.test.ts`
   - **Detalle:**
     - Definir contrato `EstadisticasDetalladasPersonaje`:
@@ -124,7 +124,7 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
         - `'aventurero'`: misiones completadas que acreditaron XP y porcentaje de participación sobre el total de expediciones cerradas del jugador.
     - Escribir pruebas unitarias en `estadisticasPersonaje.test.ts` cubriendo: personaje sin actividad (ceros seguros sin `NaN`), expediciones completadas + interrumpidas + activa, cálculo de `xpTotalHistorica` multinivel y métricas por cada rol (`guia`, `aventurero`, `bibliotecaria`).
 
-- [ ] **`T-02.2` — Construir el componente reutilizable `ModalDetallePersonaje.tsx`** *(Diseño sujeto a cambios)*
+- [x] **`T-02.2` — Construir el componente reutilizable `ModalDetallePersonaje.tsx`** *(Diseño sujeto a cambios)*
   - **Archivos:** `[NUEVO] src/features/personajes/ModalDetallePersonaje.tsx`
   - **Detalle:**
     - Recibe `{ personaje: Personaje | null; abierto: boolean; origen: 'aventureros' | 'pueblo'; onCerrar: () => void; }` y consulta reactivamente (o recibe) las colecciones necesarias (`expediciones`, `misiones`, `libros`, `registrosLectura`) + metadatos de `src/content/personajes.json`.
@@ -136,21 +136,21 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
       5. **Últimas expediciones del personaje:** lista compacta (hasta 5) con actividad, fecha, duración y estado.
       6. **Pie con acciones:** botón *«Enviar a expedición»* (`#/expedicion` — y `#/expedicion?personajeId=<id>` al completarse `T-05`) y, cuando `origen === 'pueblo'`, enlace secundario *«Ver todos en Aventureros»* (`#/aventureros`).
 
-- [ ] **`T-02.3` — Integrar el modal detallado en `VistaAventureros.tsx`**
+- [x] **`T-02.3` — Integrar el modal detallado en `VistaAventureros.tsx`**
   - **Archivos:** `src/features/personajes/VistaAventureros.tsx`, `src/ui/contenedores/ContenedorPersonaje.tsx`
   - **Detalle:**
     - Añadir estado `personajeSeleccionadoId: string | null` en `VistaAventureros.tsx` (resolviendo el objeto actualizado desde `personajesOrdenados` para mantener reactividad en vivo con `useLiveQuery`).
     - Permitir hacer clic en cada tarjeta de aventurero (usando un `<button type="button">` semántico de cobertura completa o cabecera/acción explícita *«Ver estadísticas detalladas»* con `cursor-pointer`, hover de borde `border-acento` y soporte completo de teclado `Enter`/`Space`, evitando anidar controles interactivos inválidos).
     - Montar `<ModalDetallePersonaje origen="aventureros" ... />` al final de la vista.
 
-- [ ] **`T-02.4` — Integrar el mismo modal desde la barra inferior de `VistaPueblo.tsx`**
+- [x] **`T-02.4` — Integrar el mismo modal desde la barra inferior de `VistaPueblo.tsx`**
   - **Archivos:** `src/features/pueblo/VistaPueblo.tsx`
   - **Detalle:**
     - En `<nav aria-label="Equipo en el pueblo">` (actualmente líneas 599–650 de `VistaPueblo.tsx`), reemplazar el enlace `<a href="#/aventureros">` de cada ítem de `personajesEnBarra` por un `<button type="button">` accesible (`aria-label={`Ver estadísticas detalladas de ${pj.nombre}`}`) que establezca `setPersonajeDetalleId(pj.id)` y abra `<ModalDetallePersonaje origen="pueblo" ... />`.
     - Mantener el hotspot **«Aventureros»** del mapa (`left: 14%, top: 54%`) apuntando a `#/aventureros` y el enlace dentro del modal para quien quiera ver la pestaña completa.
     - Verificar que la grilla de `personajesEnBarra` siga adaptándose limpiamente si en el futuro se muestran hasta 5 acompañantes activos (`OPEN-20`).
 
-- [ ] **`T-02.5` — Verificación de `T-02`**
+- [x] **`T-02.5` — Verificación de `T-02`**
   - **Criterios de aceptación:**
     - `estadisticasPersonaje.test.ts` pasa al 100% en Vitest.
     - Al hacer clic en cualquier personaje en `#/aventureros` se abre su modal detallado con datos consistentes con IndexedDB.
@@ -252,6 +252,43 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
   - **Detalle:** Aplicar `interpolarNombreJugador` en todas las líneas de bienvenida, diálogos de personajes y pasos de cinemáticas para que todos los personajes se dirijan directamente al usuario por su nombre.
 - [ ] **`T-28.5` — Verificación de `T-28`**
   - **Criterios de aceptación:** La primera entrada solicita solo el nombre, persiste en IndexedDB y en el respaldo JSON, todos los personajes se dirigen al usuario por su nombre, editar el nombre actualiza los diálogos inmediatamente sin afectar el progreso, y pasan `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`.
+
+---
+
+### `T-29` — Panel desplegable / modal de misiones del día desde el tablón del Pueblo
+
+- **Referencia:** [TASKS.md — T-29](./TASKS.md#32-funcionalidades-pendientes-del-producto-independientes-del-cliente) · `RF-01`, `RF-04.1`, `VistaPueblo.tsx`, `VistaMisiones.tsx`
+- **Objetivo:** Evitar que el clic sobre el hotspot **«Misiones»** del tablón en `VistaPueblo` redirija inmediatamente a `#/misiones`; en su lugar, mostrar un panel desplegable / emergente accesible con las misiones asignadas al día y sus respectivos estados.
+
+#### Subtareas
+
+- [ ] **`T-29.1` — Convertir el hotspot «Misiones» en disparador de panel emergente in situ**
+  - **Archivos:** `src/features/pueblo/VistaPueblo.tsx`
+  - **Detalle:** Reemplazar el enlace `<a href="#/misiones">` del hotspot **«Misiones»** por un `<button type="button">` que abra un desplegable/panel emergente accesible (`DialogoModal` con `cerrarAlClickFuera` o `popover` nativo con fallback, cierre por `Esc` y retorno de foco al hotspot) sin salir de la escena del Pueblo.
+- [ ] **`T-29.2` — Construir la vista de misiones asignadas al día dentro del panel**
+  - **Archivos:** `src/features/pueblo/VistaPueblo.tsx` (o componente dedicado reutilizable)
+  - **Detalle:** Listar las misiones del día actual y pendientes vencidas con insignias claras de estado (`Pendiente`, `Completada` y `Pospuesta`), prioridad `Del día`, resumen de conteo, estado vacío amigable y enlace secundario discreto *«Gestionar tablero completo»* hacia `#/misiones`.
+- [ ] **`T-29.3` — Verificación de `T-29`**
+  - **Criterios de aceptación:** Hacer clic en el tablón de misiones abre el desplegable/panel sin redirigir, muestra todas las misiones asignadas al día con su estado, funciona correctamente en escritorio (`1280×720`) y móvil (`390×844`) con teclado (`Enter`, `Space`, `Esc`), y pasan `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`.
+
+---
+
+### `T-30` — Inmutabilidad de misiones completadas (bloquear edición y eliminación en dominio y UI)
+
+- **Referencia:** [TASKS.md — T-30](./TASKS.md#32-funcionalidades-pendientes-del-producto-independientes-del-cliente) · `RF-01.3`, `RN-02`, `RNF-01`, `src/db/operaciones.ts`, `src/ui/componentes/TarjetaMision.tsx`, `src/features/misiones/VistaMisiones.tsx`
+- **Objetivo:** Proteger la integridad de IndexedDB impidiendo editar o eliminar misiones ya finalizadas (`estado === 'completada'`), evitando desbalances con la experiencia, monedas y vínculo ya acreditados.
+
+#### Subtareas
+
+- [ ] **`T-30.1` — Blindar `editarMision` y `eliminarMision` en `src/db/operaciones.ts`**
+  - **Archivos:** `src/db/operaciones.ts`
+  - **Detalle:** Validar antes de mutar que `existente.estado !== 'completada'`. Si la misión ya está completada, lanzar un error explícito en español explicando que no puede editarse ni eliminarse para preservar la coherencia con las recompensas acreditadas.
+- [ ] **`T-30.2` — Ocultar controles de edición y borrado en misiones completadas**
+  - **Archivos:** `src/ui/componentes/TarjetaMision.tsx`, `src/features/misiones/VistaMisiones.tsx`
+  - **Detalle:** Ocultar los botones **«Editar»** y **«Eliminar»** en `TarjetaMision.tsx` cuando `esCompletada` sea `true`, y agregar guarda defensiva en `VistaMisiones.tsx` (`abrirEdicion` y `setMisionAEliminar`) para impedir abrir modales de edición/eliminación sobre misiones completadas. Mantener disponibles las acciones de edición, posposición y eliminación en misiones `pendiente` y `pospuesta` (`RN-02`).
+- [ ] **`T-30.3` — Pruebas unitarias y verificación de `T-30`**
+  - **Archivos:** `src/db/operaciones.test.ts`
+  - **Detalle:** Agregar pruebas unitarias validando que `editarMision` y `eliminarMision` lanzan error y dejan intacta la base de datos ante misiones completadas, mientras siguen permitiendo editar y eliminar misiones `pendiente` y `pospuesta` (`RN-02`). Validar con `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`.
 
 ---
 
@@ -558,8 +595,8 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 
 ### `T-19` — Calibración definitiva de progresión, balance, cupo de acompañantes (1–5) y racha flexible
 
-- **Bloqueada por:** **`OPEN-08`**, **`OPEN-09`**, **`OPEN-10`** y cierre fino de **`OPEN-20`** *(avance actual en `OPEN-20`: el cliente indicó que lo ideal sería **entre 1 y 5 acompañantes activos**)*
-- **Referencia:** [Auditoria_Dudas_Cliente.md](../docs/Auditoria_Dudas_Cliente.md#L38-L55), `src/content/balance.json`
+- **Bloqueada por:** **`OPEN-08`**, **`OPEN-09`**, **`OPEN-10`**, **`OPEN-23`** y cierre fino de **`OPEN-20`** *(avance actual en `OPEN-20`: el cliente indicó que lo ideal sería **entre 1 y 5 acompañantes activos**)*
+- **Referencia:** [Auditoria_Dudas_Cliente.md](../docs/Auditoria_Dudas_Cliente.md#L38-L55), [Auditoria_Dudas_Cliente.md — OPEN-23](../docs/Auditoria_Dudas_Cliente.md), `src/content/balance.json`
 
 #### Subtareas
 
@@ -570,6 +607,7 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
     3. Umbral mínimo y proporcionalidad exacta en expediciones interrumpidas (`OPEN-09`).
     4. Número exacto dentro del rango **1–5** (`OPEN-20`) y aclaración de si aplica a: (a) equipo/party activo en el Pueblo, (b) participantes simultáneos por expedición, o (c) ambos.
     5. Regla definitiva de **racha flexible** y tope diario saludable (`OPEN-10`).
+    6. Reglas definitivas de **asignación de experiencia (XP) al completar misiones** —criterios, destinatarios y convivencia con expediciones vinculadas (`?misionId=`)— (`OPEN-23`).
 - [ ] **`T-19.2` — Actualizar `src/content/balance.json` y lógica pura en `src/domain/`**
   - **Archivos previstos:** `src/content/balance.json`, `src/domain/recompensas.ts`, `src/domain/progresion.ts`, `src/domain/biblioteca.ts`, `src/domain/rachas.ts` y sus respectivos `*.test.ts`.
 - [ ] **`T-19.3` — Soportar selección de acompañantes activos (1–5) si se distingue de la lista total de personajes**

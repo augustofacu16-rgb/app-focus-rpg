@@ -1,19 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Clock, Compass, Heart, Sparkles } from 'lucide-react';
-import { useMemo } from 'react';
+import { Compass, Heart, Sparkles } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import personajesContenido from '../../content/personajes.json';
 import { db } from '../../db/baseDatos';
-import {
-  calcularXpRequeridaNivel,
-  obtenerProgresoVinculo,
-} from '../../domain/progresion';
-import type { Expedicion, Personaje, RolPersonaje } from '../../domain/tipos';
-import { BarraProgreso } from '../../ui/componentes/BarraProgreso';
+import { obtenerProgresoVinculo } from '../../domain/progresion';
+import type { Personaje, RolPersonaje } from '../../domain/tipos';
 import { EncabezadoVista } from '../../ui/componentes/EncabezadoVista';
-import { IndicadorRecurso } from '../../ui/componentes/IndicadorRecurso';
 import { Insignia } from '../../ui/componentes/Insignia';
 import { Tarjeta } from '../../ui/componentes/Tarjeta';
 import { ContenedorPersonaje } from '../../ui/contenedores/ContenedorPersonaje';
+import { ModalDetallePersonaje } from './ModalDetallePersonaje';
 
 const ETIQUETAS_ROL: Record<RolPersonaje, string> = {
   guia: 'Guía',
@@ -22,11 +18,9 @@ const ETIQUETAS_ROL: Record<RolPersonaje, string> = {
 };
 
 const RESUMEN_ROL: Record<RolPersonaje, string> = {
-  guia: 'Coordina la bienvenida diaria y el tablero de objetivos. Gana vínculo al completar misiones y al participar en expediciones.',
-  aventurero:
-    'Protagonista principal de las expediciones de enfoque. Gana experiencia al completar misiones y al cerrar expediciones, además de vínculo por participar.',
-  bibliotecaria:
-    'Custodia la restauración de la Biblioteca. Gana vínculo con cada sesión y libro completado, y también experiencia y vínculo si la incluís en una expedición.',
+  guia: 'Bienvenida diaria y tablero de objetivos.',
+  aventurero: 'Protagonista de las expediciones de enfoque.',
+  bibliotecaria: 'Custodia la restauración de la Biblioteca.',
 };
 
 const ORDEN_PERSONAJES: Record<string, number> = {
@@ -34,37 +28,6 @@ const ORDEN_PERSONAJES: Record<string, number> = {
   aventurera: 1,
   bibliotecaria: 2,
 };
-
-interface EstadisticasParticipacion {
-  total: number;
-  cerradas: number;
-  activas: number;
-  tiempoAcumuladoMs: number;
-}
-
-function duracionExpedicionMs(expedicion: Expedicion): number {
-  if (expedicion.estado === 'activa') {
-    return 0;
-  }
-  const planificada = Math.max(0, expedicion.duracionPlanificadaMs);
-  if (expedicion.estado === 'interrumpida') {
-    return Math.min(Math.max(0, expedicion.duracionRealMs), planificada);
-  }
-  return planificada;
-}
-
-function formatearDuracion(ms: number): string {
-  const minutosTotales = Math.floor(Math.max(0, ms) / 60_000);
-  const horas = Math.floor(minutosTotales / 60);
-  const minutos = minutosTotales % 60;
-  if (horas === 0) {
-    return `${minutos} min`;
-  }
-  if (minutos === 0) {
-    return `${horas} h`;
-  }
-  return `${horas} h ${minutos} min`;
-}
 
 function ordenarPersonajes(lista: Personaje[]): Personaje[] {
   return lista.toSorted(
@@ -84,77 +47,36 @@ function obtenerExpresionPersonaje(pj: Personaje): string {
   return 'neutral';
 }
 
-/** Vista detallada de aventureros con doble eje de progresión (XP y vínculo, OPEN-09). */
+/** Vista previa compacta de aventureros con acceso al modal detallado (OPEN-09). */
 export function VistaAventureros() {
   const personajes = useLiveQuery(() => db.personajes.toArray());
-  const expediciones = useLiveQuery(() => db.expediciones.toArray());
+  const expedicionActiva = useLiveQuery(() =>
+    db.expediciones.where('estado').equals('activa').first(),
+  );
+  const [personajeSeleccionadoId, setPersonajeSeleccionadoId] = useState<
+    string | null
+  >(null);
 
-  const cargando = personajes === undefined || expediciones === undefined;
+  const cargando = personajes === undefined;
 
   const personajesOrdenados = useMemo(
     () => (personajes ? ordenarPersonajes(personajes) : []),
     [personajes],
   );
 
-  const estadisticasPorId = useMemo(() => {
-    const mapa = new Map<string, EstadisticasParticipacion>();
-    if (!expediciones) {
-      return mapa;
-    }
-
-    for (const expedicion of expediciones) {
-      const unicos = Array.from(new Set(expedicion.personajesIds));
-      const duracion = duracionExpedicionMs(expedicion);
-      for (const idPersonaje of unicos) {
-        const previo = mapa.get(idPersonaje) ?? {
-          total: 0,
-          cerradas: 0,
-          activas: 0,
-          tiempoAcumuladoMs: 0,
-        };
-        previo.total += 1;
-        if (expedicion.estado === 'activa') {
-          previo.activas += 1;
-        } else {
-          previo.cerradas += 1;
-          previo.tiempoAcumuladoMs += duracion;
-        }
-        mapa.set(idPersonaje, previo);
-      }
-    }
-
-    return mapa;
-  }, [expediciones]);
+  const personajeSeleccionado = useMemo(
+    () =>
+      personajesOrdenados.find((pj) => pj.id === personajeSeleccionadoId) ??
+      null,
+    [personajesOrdenados, personajeSeleccionadoId],
+  );
 
   return (
     <section className="space-y-6">
       <EncabezadoVista
         titulo="Aventureros"
-        descripcion="Fichas de tu equipo diferenciando experiencia de campaña y vínculo afectivo."
+        descripcion="Vista previa de tu equipo. Abrí las estadísticas detalladas de cada personaje para consultar su progresión e historial."
       />
-
-      <Tarjeta className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1">
-          <p className="inline-flex items-center gap-2 text-sm font-semibold text-texto">
-            <Sparkles className="h-4 w-4 text-xp" aria-hidden="true" />
-            Nivel de experiencia (XP)
-          </p>
-          <p className="text-sm text-texto-secundario">
-            Escala con cada nivel según la curva de progresión. Refleja el
-            desempeño acumulado en misiones y expediciones.
-          </p>
-        </div>
-        <div className="space-y-1">
-          <p className="inline-flex items-center gap-2 text-sm font-semibold text-texto">
-            <Heart className="h-4 w-4 text-vinculo" aria-hidden="true" />
-            Nivel afectivo / Vínculo
-          </p>
-          <p className="text-sm text-texto-secundario">
-            Disponible para todos los personajes. Crece de forma continua con
-            tus interacciones diarias, expediciones y lecturas.
-          </p>
-        </div>
-      </Tarjeta>
 
       {cargando ? (
         <Tarjeta>
@@ -168,14 +90,10 @@ export function VistaAventureros() {
             const definicion = personajesContenido.find(
               (def) => def.id === pj.id,
             );
-            const xpSiguienteNivel = calcularXpRequeridaNivel(pj.nivel);
             const progresoVinculo = obtenerProgresoVinculo(pj.puntosVinculo);
-            const stats = estadisticasPorId.get(pj.id) ?? {
-              total: 0,
-              cerradas: 0,
-              activas: 0,
-              tiempoAcumuladoMs: 0,
-            };
+            const enExpedicion = Boolean(
+              expedicionActiva?.personajesIds.includes(pj.id),
+            );
 
             return (
               <ContenedorPersonaje
@@ -184,89 +102,46 @@ export function VistaAventureros() {
                 rol={ETIQUETAS_ROL[pj.rol] ?? pj.rol}
                 sprite={definicion?.sprite}
                 expresion={obtenerExpresionPersonaje(pj)}
+                onSeleccionar={() => setPersonajeSeleccionadoId(pj.id)}
               >
-                <div className="flex flex-wrap gap-2">
-                  <IndicadorRecurso
-                    tipo="xp"
-                    etiqueta="nivel"
-                    valor={pj.nivel}
-                    compacto
-                  />
-                  <IndicadorRecurso
-                    tipo="vinculo"
-                    etiqueta="pts vínculo"
-                    valor={pj.puntosVinculo}
-                    compacto
-                  />
-                </div>
-
-                <div className="space-y-3 rounded-lg border border-borde bg-superficie-alt p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-texto-secundario">
-                      Experiencia
-                    </span>
-                    <Insignia tono="xp">Nivel {pj.nivel}</Insignia>
-                  </div>
-                  <BarraProgreso
-                    etiqueta="XP hacia el próximo nivel"
-                    valor={pj.xp}
-                    maximo={xpSiguienteNivel}
-                    variante="xp"
-                    detalle={`${pj.xp} / ${xpSiguienteNivel} XP`}
-                  />
-                </div>
-
-                <div className="space-y-3 rounded-lg border border-borde bg-superficie-alt p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-texto-secundario">
-                      Vínculo afectivo
-                    </span>
-                    <Insignia tono="vinculo">
-                      Nivel {progresoVinculo.nivelVinculo}
+                {enExpedicion ? (
+                  <div>
+                    <Insignia tono="acento" className="gap-1">
+                      <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                      En expedición
                     </Insignia>
                   </div>
-                  <BarraProgreso
-                    etiqueta="Progreso de vínculo"
-                    valor={progresoVinculo.puntosEnNivelActual}
-                    maximo={progresoVinculo.puntosPorNivel}
-                    variante="vinculo"
-                    detalle={`${progresoVinculo.puntosEnNivelActual} / ${progresoVinculo.puntosPorNivel} pts`}
-                  />
-                  <p className="text-xs text-texto-secundario tabular-nums">
-                    Total acumulado: {pj.puntosVinculo} pts
-                  </p>
-                </div>
+                ) : null}
 
-                <dl className="grid grid-cols-2 gap-3 text-sm">
-                  <div className="rounded-lg border border-borde p-2.5">
+                <dl className="grid grid-cols-2 gap-2">
+                  <div className="rounded-lg border border-borde bg-superficie-alt p-2.5">
                     <dt className="inline-flex items-center gap-1.5 text-xs text-texto-secundario">
-                      <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-                      Expediciones
+                      <Sparkles
+                        className="h-3.5 w-3.5 text-xp"
+                        aria-hidden="true"
+                      />
+                      Experiencia
                     </dt>
-                    <dd className="mt-1 text-lg font-bold tabular-nums text-texto">
-                      {stats.total}
-                    </dd>
-                    <dd className="text-xs text-texto-secundario">
-                      {stats.cerradas} cerradas
-                      {stats.activas > 0 ? ` · ${stats.activas} activa` : ''}
+                    <dd className="mt-1 text-sm font-bold tabular-nums text-texto">
+                      Nivel {pj.nivel}
                     </dd>
                   </div>
 
-                  <div className="rounded-lg border border-borde p-2.5">
+                  <div className="rounded-lg border border-borde bg-superficie-alt p-2.5">
                     <dt className="inline-flex items-center gap-1.5 text-xs text-texto-secundario">
-                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                      Tiempo total
+                      <Heart
+                        className="h-3.5 w-3.5 text-vinculo"
+                        aria-hidden="true"
+                      />
+                      Vínculo
                     </dt>
-                    <dd className="mt-1 text-lg font-bold tabular-nums text-texto">
-                      {formatearDuracion(stats.tiempoAcumuladoMs)}
-                    </dd>
-                    <dd className="text-xs text-texto-secundario">
-                      En expediciones cerradas
+                    <dd className="mt-1 text-sm font-bold tabular-nums text-texto">
+                      Nivel {progresoVinculo.nivelVinculo}
                     </dd>
                   </div>
                 </dl>
 
-                <p className="border-t border-borde pt-3 text-sm text-texto-secundario">
+                <p className="text-sm text-texto-secundario">
                   {RESUMEN_ROL[pj.rol]}
                 </p>
               </ContenedorPersonaje>
@@ -274,6 +149,13 @@ export function VistaAventureros() {
           })}
         </div>
       )}
+
+      <ModalDetallePersonaje
+        personaje={personajeSeleccionado}
+        abierto={personajeSeleccionado !== null}
+        origen="aventureros"
+        onCerrar={() => setPersonajeSeleccionadoId(null)}
+      />
     </section>
   );
 }

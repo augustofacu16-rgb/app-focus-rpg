@@ -29,6 +29,12 @@ Registro vivo de dudas, preguntas abiertas y definiciones pendientes con el clie
   - *Propuesta visual/técnica para validar con demo:* paisaje ilustrado de fondo a pantalla completa, cuadro de diálogo inferior oscuro (gris/negro semitransparente) con el texto y nombre del hablante, aparición en pantalla del personaje que habla y transición dinámica entre personajes cuando participan varios en la misma escena.
   - *Pendiente de cierre:* armar el esqueleto reutilizable del motor con una **cinemática básica inicial de prueba** (`T-27`), mostrársela al cliente para validar formato visual, ritmo, transiciones entre hablantes y definir disparadores y guiones definitivos.
 
+- [ ] **OPEN-23 — Asignación de experiencia (XP) en misiones:** ¿Bajo qué criterios y condiciones debería asignarse la experiencia (XP) al completar misiones? (Por ejemplo: si depende solo de dificultad/prioridad, si requiere condiciones adicionales o vínculo con tiempo/expediciones, qué personajes la reciben —todos los aventureros, solo equipo activo o según tipo de misión—, y cómo convive con la XP otorgada por expediciones vinculadas a una misión).
+  - *Contexto / módulo:* Misiones (`VistaMisiones`, `calcularRecompensaMision`, `completarMisionSinTemporizador`, `balance.json`; relacionado con `OPEN-09` y `T-19`).
+  - *Fecha:* 2026-12-24
+  - *Nota actual:* En el MVP se usa una fórmula provisional configurable en `balance.json` (`xpPorDificultad` × `multiplicadorPrioridadDelDia`) acreditada a personajes con rol `'aventurero'`.
+  - *Respuesta:* *(pendiente — a conversar con el cliente)*
+
 ---
 
 ## 2. Postergadas (para cuando el proyecto avance)
