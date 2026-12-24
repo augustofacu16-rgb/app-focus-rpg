@@ -112,6 +112,11 @@ Registro vivo de dudas, preguntas abiertas y definiciones pendientes con el clie
   - *Estado:* Resuelta (2026-12-23).
   - *Respuesta:* Principalmente para la **finalización de sesiones**. Eventualmente (a futuro): alertas de distracciones, novedades, eventos y recordatorios.
 
+- [x] ~~**OPEN-22 — Protagonista e interacción estilo novela visual (nombre del usuario):** ¿La interacción de todos los personajes es directamente con el usuario como protagonista (estilo novela visual), registrando únicamente su nombre?~~
+  - *Contexto / módulo:* Identidad del jugador (`estadoJugador`), bienvenida inicial, diálogos contextuales (`T-06`) y cinemáticas (`T-27` / `OPEN-21`).
+  - *Estado:* Resuelta (2026-12-23).
+  - *Respuesta:* Confirmado por el cliente: el usuario es el protagonista (enfoque novela visual), solo se registra su **nombre** (sin cuentas, login ni perfil complejo en el MVP) y todos los personajes se dirigen a él por ese nombre en diálogos, bienvenidas y cinemáticas.
+
 ---
 
 ## 4. Registro de nuevas dudas (durante el desarrollo)

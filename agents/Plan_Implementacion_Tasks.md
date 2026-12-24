@@ -5,7 +5,7 @@
 *Marco de referencia de decisiones y dudas:* [docs/Auditoria_Dudas_Cliente.md](../docs/Auditoria_Dudas_Cliente.md) · [docs/Analisis_Proyecto_Focus_RPG.md](../docs/Analisis_Proyecto_Focus_RPG.md) · [docs/Esquema_BD_Dbdiagram.md](../docs/Esquema_BD_Dbdiagram.md)
 
 > [!IMPORTANT]
-> **Documento de planificación pura (no ejecutado todavía):** Este archivo especifica paso a paso cómo implementar cada tarea (`T-01`..`T-27`) de [TASKS.md](./TASKS.md). Las tareas del **Bloque 1 (`T-01`..`T-17` y `T-27`)** son independientes de la aceptación del cliente y están listas para ejecutarse en iteraciones posteriores; las del **Bloque 2 (`T-18`..`T-22`)** quedan sujetas al cierre de las dudas abiertas en [docs/Auditoria_Dudas_Cliente.md](../docs/Auditoria_Dudas_Cliente.md); y las del **Bloque 3 (`T-23`..`T-26`)** corresponden a fases post-MVP.
+> **Documento de planificación pura (no ejecutado todavía):** Este archivo especifica paso a paso cómo implementar cada tarea (`T-01`..`T-28`) de [TASKS.md](./TASKS.md). Las tareas del **Bloque 1 (`T-01`..`T-17`, `T-27` y `T-28`)** son independientes de la aceptación del cliente y están listas para ejecutarse en iteraciones posteriores; las del **Bloque 2 (`T-18`..`T-22`)** quedan sujetas al cierre de las dudas abiertas en [docs/Auditoria_Dudas_Cliente.md](../docs/Auditoria_Dudas_Cliente.md); y las del **Bloque 3 (`T-23`..`T-26`)** corresponden a fases post-MVP.
 
 ---
 
@@ -18,12 +18,13 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 - **Separación motor vs. arte (`DEC-05`):** no acoplar la lógica a guiones ni arte definitivo; leer siempre metadatos desde `src/content/*.json` y assets desde `public/assets/`.
 - **Persistencia local y atómica (`DEC-06`, `RNF-01`):** toda operación de cierre o mutación compuesta se implementa en `src/db/operaciones.ts` mediante transacciones `rw` atómicas e idempotentes y se refleja en `src/db/respaldo.ts` y [docs/Esquema_BD_Dbdiagram.md](../docs/Esquema_BD_Dbdiagram.md) si cambia el esquema Dexie.
 - **Comandos de verificación obligatorios tras cada entrega de código:** `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`.
+- **Control de versiones (sin `git commit` ni `git push` automáticos):** al terminar una funcionalidad o subtarea **no está permitido ejecutar `git commit` ni `git push`**. Los cambios deben quedar verificados en el árbol de trabajo local para revisión manual del usuario; no se realiza ningún commit ni push sin su solicitud explícita.
 
 ---
 
-## Bloque 1 — Tareas Independientes del Cliente (`T-01`..`T-17`, `T-27`)
+## Bloque 1 — Tareas Independientes del Cliente (`T-01`..`T-17`, `T-27`, `T-28`)
 
-> Prioridad inicial: estas 18 tareas no dependen de aprobación externa del cliente; resuelven requerimientos ya definidos para la aplicación (incluyendo el esqueleto + demo de cinemáticas `T-27` para validar con el cliente), brechas funcionales verificadas en el código v0.3 y mejoras objetivas del stack técnico y UX/UI.
+> Prioridad inicial: estas 19 tareas no dependen de aprobación externa del cliente; resuelven requerimientos ya definidos para la aplicación (incluyendo el esqueleto + demo de cinemáticas `T-27` para validar con el cliente), brechas funcionales verificadas en el código v0.3 y mejoras objetivas del stack técnico y UX/UI.
 
 ---
 
@@ -179,6 +180,7 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
       - `obtenerFondoEfectivoPaso(pasos, indice)`: hereda el último `fondo` declarado en pasos anteriores para evitar repetirlo en cada línea del guion.
       - `resolverActoresPaso(paso)`: marca qué personaje(s) en pantalla están activos (`personajeId === paso.hablanteId`), aplica `expresionHablante` si corresponde y garantiza un orden estable de render para animaciones.
       - `validarCinematica(cinematica)`: comprueba que tenga al menos 1 paso con texto válido y posiciones válidas.
+      - Compatibilidad con el marcador `{{nombreJugador}}` (`OPEN-22` / `T-28`) en `texto` para que los personajes se dirijan al protagonista por su nombre.
     - Cubrir todo con pruebas unitarias en `src/domain/cinematicas.test.ts`.
 
 - [ ] **`T-27.2` — Construir el componente reutilizable `ReproductorCinematica.tsx` (escena + personajes dinámicos + caja oscura inferior)**
@@ -211,7 +213,7 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 - [ ] **`T-27.5` — Crear el catálogo `src/content/cinematicas.json` con la cinemática básica inicial de prueba**
   - **Archivos:** `[NUEVO] src/content/cinematicas.json`
   - **Detalle:**
-    - Definir la cinemática de prueba `id: "intro-demo"` (*«Llegada al pueblo (Demo)»*, `categoria: "demo"`, `repetible: true`) de ~8–10 pasos con textos provisionales claros para evaluación del cliente, ejercitando todos los pilares del esqueleto usando únicamente assets ya presentes en el repositorio:
+    - Definir la cinemática de prueba `id: "intro-demo"` (*«Llegada al pueblo (Demo)»*, `categoria: "demo"`, `repetible: true`) de ~8–10 pasos con textos provisionales claros para evaluación del cliente (compatibles con `{{nombreJugador}}` de `OPEN-22` / `T-28` para dirigirse al protagonista por su nombre), ejercitando todos los pilares del esqueleto usando únicamente assets ya presentes en el repositorio:
       1. Apertura sobre `pueblo_principal.webp` con texto breve de narrador (`hablanteId: null`).
       2. Entrada de la **Guía** (`guia.webp`, posición `centro`) presentando el pueblo.
       3. Entrada de la **Aventurera** (`aventurera.webp`, posición `derecha`) desplazando a la Guía hacia `izquierda` y mostrando **alternancia dinámica entre dos hablantes**.
@@ -227,6 +229,29 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
     - La cinemática `intro-demo` se abre desde el Pueblo, ocupa toda la pantalla con el paisaje ilustrado, muestra el cuadro oscuro inferior legible y realiza transiciones dinámicas fluidas al entrar personajes, cambiar de hablante (activo vs. atenuado) y cambiar de fondo (`pueblo_principal.webp` → `biblioteca_danada.webp`).
     - Funciona tanto en PC (`1280×720`) como en móvil (`390×844`), con teclado (`Enter`, `Space`, `ArrowLeft`, `ArrowRight`, `Escape`), botón *Saltar* y respeto total a `prefers-reduced-motion`.
     - `npm run typecheck`, `npm run lint`, `npm test` y `npm run build` finalizan sin errores.
+
+---
+
+### `T-28` — Registro del nombre del protagonista (estilo novela visual) y personalización de diálogos
+
+- **Referencia:** [TASKS.md — T-28](./TASKS.md#32-funcionalidades-pendientes-del-producto-independientes-del-cliente) · [Auditoria_Dudas_Cliente.md — OPEN-22](../docs/Auditoria_Dudas_Cliente.md) · `DEC-06`, `RF-06`, `T-06`, `T-07`, `T-27`
+
+#### Subtareas
+
+- [ ] **`T-28.1` — Persistir `nombreJugador?: string` en `EstadoJugador` y validación en dominio**
+  - **Archivos:** `src/domain/tipos.ts`, `src/domain/validacion.ts`, `src/domain/validacion.test.ts`, `src/db/operaciones.ts`, `src/db/operaciones.test.ts`, `src/db/respaldo.ts`, `src/db/respaldo.test.ts`, `docs/Esquema_BD_Dbdiagram.md`
+  - **Detalle:** Agregar `nombreJugador?: string` a `EstadoJugador` (retrocompatible, sin requerir nueva versión de índices en Dexie al no indexarse el campo; actualizar [docs/Esquema_BD_Dbdiagram.md](../docs/Esquema_BD_Dbdiagram.md) al implementar). Agregar `validarNombreJugador` en `src/domain/validacion.ts` (`trim`, no vacío, 1–40 caracteres, sin caracteres de control), implementar `guardarNombreJugador(nombre: string, base = db)` en `src/db/operaciones.ts` y asegurar preservación/validación opcional en `src/db/respaldo.ts`.
+- [ ] **`T-28.2` — Helper puro de interpolación de diálogos con el nombre del protagonista**
+  - **Archivos:** `[NUEVO] src/domain/interpolacionTexto.ts`, `[NUEVO] src/domain/interpolacionTexto.test.ts`, `src/content/dialogos.json`
+  - **Detalle:** Implementar `interpolarNombreJugador(texto: string, nombreJugador?: string, respaldo = 'Aventurero/a'): string` reemplazando `{{nombreJugador}}` como texto plano seguro (con pruebas unitarias) y actualizar los textos provisionales de `src/content/dialogos.json` para dirigirse al protagonista con `{{nombreJugador}}`.
+- [ ] **`T-28.3` — Captura inicial sin fricción del nombre y edición posterior**
+  - **Archivos:** `[NUEVO] src/features/pueblo/DialogoNombreJugador.tsx`, `src/features/pueblo/VistaPueblo.tsx`, `src/features/historial/VistaHistorial.tsx`
+  - **Detalle:** Al iniciar por primera vez sin `nombreJugador`, abrir un `DialogoModal` accesible estilo novela visual (con saludo breve de la Guía) que pida únicamente el nombre (`<label htmlFor>`, `min-h-11`, sin campos extra ni login), y ofrecer edición posterior del nombre desde el panel de ajustes/respaldo o cabecera del Pueblo sin perder progreso.
+- [ ] **`T-28.4` — Integrar personalización en bienvenidas, diálogos y cinemáticas**
+  - **Archivos:** `src/features/pueblo/VistaPueblo.tsx`, `src/features/biblioteca/VistaBiblioteca.tsx`, `src/ui/contenedores/CajaDialogo.tsx` (y `ReproductorCinematica.tsx` en `T-27`)
+  - **Detalle:** Aplicar `interpolarNombreJugador` en todas las líneas de bienvenida, diálogos de personajes y pasos de cinemáticas para que todos los personajes se dirijan directamente al usuario por su nombre.
+- [ ] **`T-28.5` — Verificación de `T-28`**
+  - **Criterios de aceptación:** La primera entrada solicita solo el nombre, persiste en IndexedDB y en el respaldo JSON, todos los personajes se dirigen al usuario por su nombre, editar el nombre actualiza los diálogos inmediatamente sin afectar el progreso, y pasan `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`.
 
 ---
 
@@ -293,7 +318,7 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 
 - [ ] **`T-06.1` — Extender el esquema de `src/content/dialogos.json` de forma retrocompatible**
   - **Archivos:** `src/content/dialogos.json`, `[NUEVO] src/domain/dialogos.ts`, `[NUEVO] src/domain/dialogos.test.ts`
-  - **Detalle:** Mantener la clave `bienvenida` intacta y sumar secciones opcionales indexadas por evento (`misionCompletada`, `expedicionIniciada`, `expedicionCompletada`, `expedicionInterrumpida`, `lecturaRegistrada`, `libroCompletado`, `bibliotecaRestaurada`, `subidaNivel`, `subidaVinculo`), cada una con arreglos de `{ personajeId, expresion?, texto }` (textos provisionales marcados como editables por el cliente bajo `DEC-05`). Crear selector puro `obtenerDialogoEvento(evento, contexto)` con rotación determinista o aleatoria segura y fallback.
+  - **Detalle:** Mantener la clave `bienvenida` intacta y sumar secciones opcionales indexadas por evento (`misionCompletada`, `expedicionIniciada`, `expedicionCompletada`, `expedicionInterrumpida`, `lecturaRegistrada`, `libroCompletado`, `bibliotecaRestaurada`, `subidaNivel`, `subidaVinculo`), cada una con arreglos de `{ personajeId, expresion?, texto }` (textos provisionales marcados como editables por el cliente bajo `DEC-05` y compatibles con el marcador `{{nombreJugador}}` de `T-28`). Crear selector puro `obtenerDialogoEvento(evento, contexto)` con rotación determinista o aleatoria segura y fallback.
 - [ ] **`T-06.2` — Renderizar sprite real del hablante en `CajaDialogo.tsx`**
   - **Archivos:** `src/ui/contenedores/CajaDialogo.tsx`
   - **Detalle:** Extender `LineaDialogo` con `sprite?: string` y usar `resolverCandidatosSprite(lineaActual.sprite, lineaActual.expresion)` para mostrar el retrato real del personaje dentro del recuadro de avatar (líneas 58–63 de `CajaDialogo.tsx`, hoy solo iniciales), cayendo a iniciales únicamente si falta o falla el archivo.

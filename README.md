@@ -78,6 +78,13 @@ npm run preview
 
 ---
 
+## Flujo de trabajo y control de versiones
+
+- **Verificación local obligatoria:** al finalizar una funcionalidad o tarea, ejecutar `npm run typecheck`, `npm run lint`, `npm test` y `npm run build` para validar los cambios.
+- **Sin `git commit` ni `git push` al terminar una funcionalidad:** no está permitido realizar `git commit` ni `git push` de forma automática al concluir una funcionalidad o tarea. Los cambios deben permanecer sin confirmar en el árbol de trabajo local para revisión manual del usuario, quien decide y ejecuta los commits y pushes (salvo indicación explícita suya).
+
+---
+
 ## Estructura del repositorio
 
 ```text

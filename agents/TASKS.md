@@ -27,6 +27,7 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
 | `DEC-06` / `OPEN-12`..`13` | ✅ Resuelta | Sin cuentas ni servidor en MVP; persistencia *local-first* en IndexedDB con exportación/importación JSON. | Refuerzo en `T-08`/`T-09`; nube diferida a `T-25`. |
 | `OPEN-11` | ✅ Resuelta | Carga manual obligatoria de libros con portada y páginas siempre editables; ISBN/biblioteca colectiva solo a futuro. | Respetada en `T-01` y `T-04`; ISBN diferido a `T-26`. |
 | `OPEN-19` | ✅ Resuelta | Notificaciones centradas en finalización de sesiones; alertas de distracciones/eventos/recordatorios a futuro. | Habilita `T-03`; alertas avanzadas en `T-23`. |
+| `OPEN-22` | ✅ Resuelta | El usuario es el protagonista estilo novela visual: solo se registra su **nombre** y los personajes se dirigen a él por ese nombre. | Habilita `T-28` y la personalización de diálogos/cinemáticas (`T-06`, `T-07`, `T-27`). |
 | **`OPEN-06`** | ⏳ Pendiente activa | Definir nivel de animaciones (novela visual con sprites/transiciones vs. Live2D/Rive/cuadro a cuadro). | Condiciona `T-22` (no bloquea Bloque 1). |
 | **`OPEN-07`** | 🟡 Parcialmente resuelta | Primera sesión única diaria y no repetición de avisos **confirmadas e implementadas**. Pendiente definir propuesta de **«modo rápido»** con el cliente. | Condiciona `T-18` (no bloquea `T-07`). |
 | **`OPEN-08`** | ⏳ Postergada | Definir horas de lectura / libros definitivos para transiciones de la Biblioteca (`danada` → `parcial` → `recuperada`). Hoy provisorio en `balance.json`. | Condiciona `T-19`. |
@@ -43,6 +44,7 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
 - **Estados:** `[ ]` Pendiente · `[~]` En progreso · `[x]` Completada · `[!]` Bloqueada por decisión externa
 - **Prioridades:** `P0` (Inmediata / solicitada explícitamente) · `P1` (Alta — cierra brechas funcionales o deuda técnica clave) · `P2` (Media — enriquece experiencia, resiliencia o calidad) · `P3` (Futura / Fase 2–3)
 - **Regla de orden:** Se presentan **en primera instancia** todas las tareas que **NO dependen de la aceptación del cliente** (Bloque 1: requerimientos ya definidos por el equipo/usuario, capacidades funcionales del producto y mejoras propias del stack tecnológico), seguidas por las **condicionadas a la auditoría con el cliente** (Bloque 2) y el **horizonte post-MVP** (Bloque 3).
+- **Regla de cierre y control de versiones (Git):** al terminar una funcionalidad o tarea **no se pueden hacer `git commit` ni `git push`**. Los cambios deben quedar en local tras validar con `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`, esperando revisión y confirmación manual del usuario.
 
 ---
 
@@ -66,11 +68,17 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
 
 - [ ] **`T-27` — Esqueleto reutilizable de cinemáticas estilo Novela Visual y cinemática básica inicial de prueba**
   - **Prioridad:** `P0` | **Categoría:** Funcional + UX/UI | **Depende del cliente:** No para el esqueleto y la demo *(sirve precisamente para validar `OPEN-21` y `OPEN-06` con el cliente)*
-  - **Referencias:** `RF-06`, `SRC-01 [P57]`, `OPEN-21`, `OPEN-06`, `DEC-05`
-  - **Resumen:** Construir la arquitectura reutilizable de cinemáticas estilo novela visual para toda la aplicación (paisaje ilustrado de fondo a pantalla completa, cuadro de diálogo inferior oscuro gris/negro con nombre y texto del hablante, aparición en pantalla del personaje que habla y transición dinámica al alternar entre múltiples personajes, todo dirigido por datos en JSON) e incluir una **cinemática básica inicial de prueba** con los assets existentes para mostrársela al cliente y validar estilo y ritmo (orientado a pocas cinemáticas de 1 a 5 minutos).
+  - **Referencias:** `RF-06`, `SRC-01 [P57]`, `OPEN-21`, `OPEN-22`, `OPEN-06`, `DEC-05`
+  - **Resumen:** Construir la arquitectura reutilizable de cinemáticas estilo novela visual para toda la aplicación (paisaje ilustrado de fondo a pantalla completa, cuadro de diálogo inferior oscuro gris/negro con nombre y texto del hablante, aparición en pantalla del personaje que habla y transición dinámica al alternar entre múltiples personajes, todo dirigido por datos en JSON y compatible con el nombre del protagonista `T-28`) e incluir una **cinemática básica inicial de prueba** con los assets existentes para mostrársela al cliente y validar estilo y ritmo (orientado a pocas cinemáticas de 1 a 5 minutos).
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-27](./Plan_Implementacion_Tasks.md#t-27--esqueleto-reutilizable-de-cinemáticas-estilo-novela-visual-y-cinemática-básica-inicial-de-prueba)
 
 ### 3.2 Funcionalidades Pendientes del Producto (Independientes del Cliente)
+
+- [ ] **`T-28` — Registro del nombre del protagonista (estilo novela visual) y personalización de diálogos**
+  - **Prioridad:** `P1` | **Categoría:** Funcional + UX/UI | **Depende del cliente:** No *(confirmada en `OPEN-22`)*
+  - **Referencias:** `OPEN-22`, `DEC-06`, `RF-06`, `estadoJugador`, `dialogos.json`, `T-06`, `T-07`, `T-27`
+  - **Resumen:** Registrar únicamente el **nombre** del usuario como protagonista en la primera entrada (modal breve estilo novela visual, sin login ni campos extra), persistirlo en `estadoJugador.nombreJugador` con soporte en respaldo JSON y edición posterior, e interpolar `{{nombreJugador}}` en bienvenidas, diálogos y cinemáticas para que todos los personajes se dirijan directamente al usuario por su nombre.
+  - **Subtareas:** [Plan_Implementacion_Tasks.md — T-28](./Plan_Implementacion_Tasks.md#t-28--registro-del-nombre-del-protagonista-estilo-novela-visual-y-personalización-de-diálogos)
 
 - [ ] **`T-03` — Vigilancia y notificación global de expedición vencida en toda la SPA**
   - **Prioridad:** `P1` | **Categoría:** Funcional | **Depende del cliente:** No
@@ -92,7 +100,7 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
 
 - [ ] **`T-06` — Motor extensible de diálogos contextuales (`dialogos.json`) y retrato real en `CajaDialogo`**
   - **Prioridad:** `P1` | **Categoría:** Funcional + UX/UI | **Depende del cliente:** No *(usa textos provisionales editables por el cliente bajo `DEC-05`)*
-  - **Referencias:** `RF-01.3`, `RF-02.3`, `RF-06`, `DEC-04`, `DEC-05`, `CajaDialogo.tsx`
+  - **Referencias:** `RF-01.3`, `RF-02.3`, `RF-06`, `DEC-04`, `DEC-05`, `OPEN-22`, `T-28`, `CajaDialogo.tsx`
   - **Resumen:** Ampliar el esquema de `src/content/dialogos.json` de forma retrocompatible para soportar líneas reactivas por evento (misión completada, partida/regreso/interrupción de expedición, subida de nivel o vínculo, lectura registrada, libro completado, cambio de estado de biblioteca) y actualizar `CajaDialogo` para renderizar el sprite real del hablante con su expresión (reemplazando las iniciales actuales).
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-06](./Plan_Implementacion_Tasks.md#t-06--motor-extensible-de-diálogos-contextuales-dialogosjson-y-retrato-real-en-cajadialogo)
 
@@ -236,7 +244,7 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
 
 ## 6. Resumen Rápido de Orden Sugerido de Ejecución
 
-1. **Ola A (Rediseños clave y demo visual solicitados, sin bloqueo externo):** `T-10` *(base limpia de helpers compartidos, o en paralelo con `T-02`)* → **`T-01`** (Biblioteca inmersiva), **`T-02`** (Modal detallado de Aventurero) y **`T-27`** (Esqueleto de cinemáticas estilo Novela Visual + demo inicial para mostrar al cliente) → `T-05` (preselección de personaje en expedición).
+1. **Ola A (Rediseños clave y demo visual solicitados, sin bloqueo externo):** `T-10` *(base limpia de helpers compartidos, o en paralelo con `T-02`)* → **`T-01`** (Biblioteca inmersiva), **`T-02`** (Modal detallado de Aventurero), **`T-28`** (nombre del protagonista) y **`T-27`** (Esqueleto de cinemáticas estilo Novela Visual + demo inicial para mostrar al cliente) → `T-05` (preselección de personaje en expedición).
 2. **Ola B (Brechas funcionales y robustez del MVP, sin bloqueo externo):** `T-03` (notificación global) → `T-09` (integridad de respaldo/datos) → `T-04` (temporizador de lectura) → `T-06` (motor de diálogos + sprite en `CajaDialogo`) → `T-07` (planificación guiada) → `T-08` (historial/exportación MD-CSV).
 3. **Ola C (Stack, rendimiento, PWA, testing y UX base, sin bloqueo externo):** `T-11` (code splitting) → `T-14` (tests UI + E2E + CI) → `T-12` (PWA offline) → `T-13` (`ErrorBoundary` + preferencias) → `T-15` (selector de tema) → `T-16` y `T-17` (pulido novela visual/hotspots y auditoría WCAG AA).
 4. **Ola D (Al cerrarse cada `OPEN-XX` con el cliente):** `T-18` (`OPEN-07`) · `T-19` (`OPEN-08`/`09`/`10`/`20`) · `T-20` (`OPEN-09`) · `T-21` (`OPEN-09`) · `T-22` (`OPEN-06`/`DEC-05`).
