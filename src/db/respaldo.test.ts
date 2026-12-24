@@ -76,10 +76,17 @@ describe('respaldo JSON', () => {
     });
 
     await base.recursos.update('principal', { monedas: 25, materiales: 3 });
+    await base.estadoJugador.put({
+      id: 'principal',
+      nombreJugador: 'Sofía',
+      ultimaBienvenidaFecha: '2026-12-23',
+      eventosVistosIds: ['cinematica-intro-demo'],
+    });
 
     const respaldo = await exportarRespaldo(base);
     expect(respaldo.version).toBe(1);
     expect(respaldo.datos.expediciones[0].id).toBe(expedicionId);
+    expect(respaldo.datos.estadoJugador?.[0]?.nombreJugador).toBe('Sofía');
 
     // Modificamos y borramos datos para comprobar la restauración completa.
     await base.misiones.clear();
@@ -89,6 +96,7 @@ describe('respaldo JSON', () => {
     await base.personajes.update('guia', { nivel: 99, xp: 999 });
     await base.recursos.update('principal', { monedas: 0, materiales: 0 });
     await base.edificios.update('biblioteca', { estadoVisual: 'recuperada' });
+    await base.estadoJugador.clear();
 
     await importarRespaldo(respaldo, base);
 
@@ -156,6 +164,39 @@ describe('respaldo JSON', () => {
       id: 'principal',
       monedas: 15,
       materiales: 2,
+    });
+  });
+
+  it('importa respaldos v2 con estadoJugador sin nombreJugador de forma retrocompatible', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+
+    const respaldoSinNombre: Respaldo = {
+      version: 1,
+      exportadoEn: '2026-12-23T12:00:00.000Z',
+      datos: {
+        misiones: [],
+        expediciones: [],
+        personajes: [],
+        libros: [],
+        registrosLectura: [],
+        edificios: [],
+        recursos: [{ id: 'principal', monedas: 10, materiales: 1 }],
+        estadoJugador: [
+          {
+            id: 'principal',
+            ultimaBienvenidaFecha: '2026-12-23',
+            eventosVistosIds: ['ev-1'],
+          },
+        ],
+      },
+    };
+
+    await importarRespaldo(respaldoSinNombre, base);
+    expect(await base.estadoJugador.get('principal')).toEqual({
+      id: 'principal',
+      ultimaBienvenidaFecha: '2026-12-23',
+      eventosVistosIds: ['ev-1'],
     });
   });
 
@@ -227,5 +268,35 @@ describe('respaldo JSON', () => {
     await expect(importarRespaldo(conLecturaNegativa, base)).rejects.toThrow(
       /minutos/i,
     );
+  });
+
+  it('rechaza respaldos con nombreJugador inválido en estadoJugador', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+
+    const respaldoBase = await exportarRespaldo(base);
+
+    for (const nombreInvalido of [
+      '',
+      '   ',
+      'a'.repeat(41),
+      'Ana\nBelén',
+      'Ana\x00',
+      123 as unknown as string,
+      null as unknown as string,
+    ]) {
+      const conNombreInvalido = structuredClone(respaldoBase);
+      conNombreInvalido.datos.estadoJugador = [
+        {
+          id: 'principal',
+          nombreJugador: nombreInvalido,
+          eventosVistosIds: [],
+        },
+      ];
+
+      await expect(importarRespaldo(conNombreInvalido, base)).rejects.toThrow(
+        /"nombreJugador" en "estadoJugador" \(#1\)/,
+      );
+    }
   });
 });

@@ -7,6 +7,7 @@ import {
 } from '../domain/fechas';
 import {
   LIMITES_TEXTO,
+  validarNombreJugador,
   validarNumeroCampo,
   validarTextoCampo,
 } from '../domain/validacion';
@@ -271,30 +272,37 @@ export async function editarMision(
   >,
   base: BaseDatosFocus = db,
 ): Promise<void> {
-  const existente = await base.misiones.get(id);
-  if (!existente) {
-    throw new Error('No se encontró la misión solicitada.');
-  }
+  await base.transaction('rw', [base.misiones], async () => {
+    const existente = await base.misiones.get(id);
+    if (!existente) {
+      throw new Error('No se encontró la misión solicitada.');
+    }
+    if (existente.estado === 'completada') {
+      throw new Error(
+        'No se puede editar una misión completada porque sus recompensas ya fueron acreditadas.',
+      );
+    }
 
-  const actualizacion: Partial<Mision> = {};
-  if (cambios.titulo !== undefined) {
-    actualizacion.titulo = exigirTextoValido(cambios.titulo, {
-      max: LIMITES_TEXTO.tituloMision,
-      etiqueta: 'título de la misión',
-      requerido: true,
-    });
-  }
-  if (cambios.prioridad !== undefined) {
-    actualizacion.prioridad = cambios.prioridad;
-  }
-  if (cambios.dificultad !== undefined) {
-    actualizacion.dificultad = cambios.dificultad;
-  }
-  if (cambios.fecha !== undefined) {
-    actualizacion.fecha = exigirFechaISOValida(cambios.fecha, 'la misión');
-  }
+    const actualizacion: Partial<Mision> = {};
+    if (cambios.titulo !== undefined) {
+      actualizacion.titulo = exigirTextoValido(cambios.titulo, {
+        max: LIMITES_TEXTO.tituloMision,
+        etiqueta: 'título de la misión',
+        requerido: true,
+      });
+    }
+    if (cambios.prioridad !== undefined) {
+      actualizacion.prioridad = cambios.prioridad;
+    }
+    if (cambios.dificultad !== undefined) {
+      actualizacion.dificultad = cambios.dificultad;
+    }
+    if (cambios.fecha !== undefined) {
+      actualizacion.fecha = exigirFechaISOValida(cambios.fecha, 'la misión');
+    }
 
-  await base.misiones.update(id, actualizacion);
+    await base.misiones.update(id, actualizacion);
+  });
 }
 
 /** Pospone una misión para el día siguiente sin aplicar penalizaciones. */
@@ -339,12 +347,24 @@ export async function reactivarMisionHoy(
   });
 }
 
-/** Elimina una misión de la base local. */
+/** Elimina una misión de la base local si no fue completada. */
 export async function eliminarMision(
   id: number,
   base: BaseDatosFocus = db,
 ): Promise<void> {
-  await base.misiones.delete(id);
+  await base.transaction('rw', [base.misiones], async () => {
+    const existente = await base.misiones.get(id);
+    if (!existente) {
+      return;
+    }
+    if (existente.estado === 'completada') {
+      throw new Error(
+        'No se puede eliminar una misión completada para preservar la coherencia con las recompensas acreditadas.',
+      );
+    }
+
+    await base.misiones.delete(id);
+  });
 }
 
 /**
@@ -1171,4 +1191,36 @@ export async function marcarEventosVistos(
       eventosVistosIds: combinados,
     });
   });
+}
+
+/**
+ * Registra o actualiza el nombre local del protagonista conservando `ultimaBienvenidaFecha`
+ * y `eventosVistosIds` existentes (OPEN-22, T-28).
+ */
+export async function guardarNombreJugador(
+  nombre: string,
+  base: BaseDatosFocus = db,
+): Promise<string> {
+  const validacion = validarNombreJugador(nombre);
+  if (!validacion.ok) {
+    throw new Error(validacion.error);
+  }
+
+  await base.transaction('rw', [base.estadoJugador], async () => {
+    const actual = await base.estadoJugador.get('principal');
+    if (!actual) {
+      await base.estadoJugador.add({
+        id: 'principal',
+        nombreJugador: validacion.valorLimpio,
+        eventosVistosIds: [],
+      });
+      return;
+    }
+
+    await base.estadoJugador.update('principal', {
+      nombreJugador: validacion.valorLimpio,
+    });
+  });
+
+  return validacion.valorLimpio;
 }

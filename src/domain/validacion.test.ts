@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   LIMITES_TEXTO,
+  validarNombreJugador,
   validarNumeroCampo,
   validarTextoCampo,
 } from './validacion';
@@ -8,6 +9,7 @@ import {
 describe('LIMITES_TEXTO', () => {
   it('define los topes esperados para todos los campos de texto', () => {
     expect(LIMITES_TEXTO).toEqual({
+      nombreJugador: 40,
       tituloMision: 120,
       actividadExpedicion: 120,
       tituloLibro: 120,
@@ -170,5 +172,57 @@ describe('validarNumeroCampo', () => {
     });
     expect(vacioCeroMin1.ok).toBe(false);
     expect(vacioCeroMin1.error).toMatch(/al menos 1/i);
+  });
+});
+
+describe('validarNombreJugador', () => {
+  it('recorta espacios y acepta nombres válidos hasta 40 caracteres', () => {
+    expect(validarNombreJugador('  Lucía Vega  ')).toEqual({
+      ok: true,
+      valorLimpio: 'Lucía Vega',
+    });
+
+    const limiteExacto = 'a'.repeat(40);
+    expect(validarNombreJugador(limiteExacto)).toEqual({
+      ok: true,
+      valorLimpio: limiteExacto,
+    });
+  });
+
+  it('rechaza valores vacíos, solo espacios o que no son string', () => {
+    for (const vacio of ['', '   ', null as unknown as string, 123 as unknown as string]) {
+      const res = validarNombreJugador(vacio);
+      expect(res).toEqual({
+        ok: false,
+        valorLimpio: '',
+        error: 'Ingresá tu nombre para continuar.',
+      });
+    }
+  });
+
+  it('rechaza nombres que superan los 40 caracteres tras recortar espacios', () => {
+    const demasiadoLargo = 'a'.repeat(41);
+    const res = validarNombreJugador(`  ${demasiadoLargo}  `);
+    expect(res).toEqual({
+      ok: false,
+      valorLimpio: demasiadoLargo,
+      error: 'El nombre del protagonista no puede superar los 40 caracteres (tiene 41).',
+    });
+  });
+
+  it('rechaza cualquier carácter de control ASCII incluyendo \\n, \\r, \\t y \\x00', () => {
+    for (const conControl of [
+      'Ana\nBelén',
+      'Ana\rBelén',
+      'Ana\tBelén',
+      'Ana\x00',
+      'Ana\x7F',
+    ]) {
+      const res = validarNombreJugador(conControl);
+      expect(res.ok).toBe(false);
+      expect(res.error).toBe(
+        'El nombre del protagonista contiene caracteres de control no permitidos.',
+      );
+    }
   });
 });

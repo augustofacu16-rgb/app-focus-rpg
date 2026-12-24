@@ -238,19 +238,19 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 
 #### Subtareas
 
-- [ ] **`T-28.1` — Persistir `nombreJugador?: string` en `EstadoJugador` y validación en dominio**
+- [x] **`T-28.1` — Persistir `nombreJugador?: string` en `EstadoJugador` y validación en dominio**
   - **Archivos:** `src/domain/tipos.ts`, `src/domain/validacion.ts`, `src/domain/validacion.test.ts`, `src/db/operaciones.ts`, `src/db/operaciones.test.ts`, `src/db/respaldo.ts`, `src/db/respaldo.test.ts`, `docs/Esquema_BD_Dbdiagram.md`
   - **Detalle:** Agregar `nombreJugador?: string` a `EstadoJugador` (retrocompatible, sin requerir nueva versión de índices en Dexie al no indexarse el campo; actualizar [docs/Esquema_BD_Dbdiagram.md](../docs/Esquema_BD_Dbdiagram.md) al implementar). Agregar `validarNombreJugador` en `src/domain/validacion.ts` (`trim`, no vacío, 1–40 caracteres, sin caracteres de control), implementar `guardarNombreJugador(nombre: string, base = db)` en `src/db/operaciones.ts` y asegurar preservación/validación opcional en `src/db/respaldo.ts`.
-- [ ] **`T-28.2` — Helper puro de interpolación de diálogos con el nombre del protagonista**
+- [x] **`T-28.2` — Helper puro de interpolación de diálogos con el nombre del protagonista**
   - **Archivos:** `[NUEVO] src/domain/interpolacionTexto.ts`, `[NUEVO] src/domain/interpolacionTexto.test.ts`, `src/content/dialogos.json`
   - **Detalle:** Implementar `interpolarNombreJugador(texto: string, nombreJugador?: string, respaldo = 'Aventurero/a'): string` reemplazando `{{nombreJugador}}` como texto plano seguro (con pruebas unitarias) y actualizar los textos provisionales de `src/content/dialogos.json` para dirigirse al protagonista con `{{nombreJugador}}`.
-- [ ] **`T-28.3` — Captura inicial sin fricción del nombre y edición posterior**
+- [x] **`T-28.3` — Captura inicial sin fricción del nombre y edición posterior**
   - **Archivos:** `[NUEVO] src/features/pueblo/DialogoNombreJugador.tsx`, `src/features/pueblo/VistaPueblo.tsx`, `src/features/historial/VistaHistorial.tsx`
   - **Detalle:** Al iniciar por primera vez sin `nombreJugador`, abrir un `DialogoModal` accesible estilo novela visual (con saludo breve de la Guía) que pida únicamente el nombre (`<label htmlFor>`, `min-h-11`, sin campos extra ni login), y ofrecer edición posterior del nombre desde el panel de ajustes/respaldo o cabecera del Pueblo sin perder progreso.
-- [ ] **`T-28.4` — Integrar personalización en bienvenidas, diálogos y cinemáticas**
+- [x] **`T-28.4` — Integrar personalización en bienvenidas, diálogos y cinemáticas**
   - **Archivos:** `src/features/pueblo/VistaPueblo.tsx`, `src/features/biblioteca/VistaBiblioteca.tsx`, `src/ui/contenedores/CajaDialogo.tsx` (y `ReproductorCinematica.tsx` en `T-27`)
   - **Detalle:** Aplicar `interpolarNombreJugador` en todas las líneas de bienvenida, diálogos de personajes y pasos de cinemáticas para que todos los personajes se dirijan directamente al usuario por su nombre.
-- [ ] **`T-28.5` — Verificación de `T-28`**
+- [x] **`T-28.5` — Verificación de `T-28`**
   - **Criterios de aceptación:** La primera entrada solicita solo el nombre, persiste en IndexedDB y en el respaldo JSON, todos los personajes se dirigen al usuario por su nombre, editar el nombre actualiza los diálogos inmediatamente sin afectar el progreso, y pasan `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`.
 
 ---
@@ -262,13 +262,13 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 
 #### Subtareas
 
-- [ ] **`T-29.1` — Convertir el hotspot «Misiones» en disparador de panel emergente in situ**
+- [x] **`T-29.1` — Convertir el hotspot «Misiones» en disparador de panel emergente in situ**
   - **Archivos:** `src/features/pueblo/VistaPueblo.tsx`
   - **Detalle:** Reemplazar el enlace `<a href="#/misiones">` del hotspot **«Misiones»** por un `<button type="button">` que abra un desplegable/panel emergente accesible (`DialogoModal` con `cerrarAlClickFuera` o `popover` nativo con fallback, cierre por `Esc` y retorno de foco al hotspot) sin salir de la escena del Pueblo.
-- [ ] **`T-29.2` — Construir la vista de misiones asignadas al día dentro del panel**
+- [x] **`T-29.2` — Construir la vista de misiones asignadas al día dentro del panel**
   - **Archivos:** `src/features/pueblo/VistaPueblo.tsx` (o componente dedicado reutilizable)
   - **Detalle:** Listar las misiones del día actual y pendientes vencidas con insignias claras de estado (`Pendiente`, `Completada` y `Pospuesta`), prioridad `Del día`, resumen de conteo, estado vacío amigable y enlace secundario discreto *«Gestionar tablero completo»* hacia `#/misiones`.
-- [ ] **`T-29.3` — Verificación de `T-29`**
+- [x] **`T-29.3` — Verificación de `T-29`**
   - **Criterios de aceptación:** Hacer clic en el tablón de misiones abre el desplegable/panel sin redirigir, muestra todas las misiones asignadas al día con su estado, funciona correctamente en escritorio (`1280×720`) y móvil (`390×844`) con teclado (`Enter`, `Space`, `Esc`), y pasan `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`.
 
 ---
@@ -280,13 +280,13 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 
 #### Subtareas
 
-- [ ] **`T-30.1` — Blindar `editarMision` y `eliminarMision` en `src/db/operaciones.ts`**
+- [x] **`T-30.1` — Blindar `editarMision` y `eliminarMision` en `src/db/operaciones.ts`**
   - **Archivos:** `src/db/operaciones.ts`
   - **Detalle:** Validar antes de mutar que `existente.estado !== 'completada'`. Si la misión ya está completada, lanzar un error explícito en español explicando que no puede editarse ni eliminarse para preservar la coherencia con las recompensas acreditadas.
-- [ ] **`T-30.2` — Ocultar controles de edición y borrado en misiones completadas**
+- [x] **`T-30.2` — Ocultar controles de edición y borrado en misiones completadas**
   - **Archivos:** `src/ui/componentes/TarjetaMision.tsx`, `src/features/misiones/VistaMisiones.tsx`
   - **Detalle:** Ocultar los botones **«Editar»** y **«Eliminar»** en `TarjetaMision.tsx` cuando `esCompletada` sea `true`, y agregar guarda defensiva en `VistaMisiones.tsx` (`abrirEdicion` y `setMisionAEliminar`) para impedir abrir modales de edición/eliminación sobre misiones completadas. Mantener disponibles las acciones de edición, posposición y eliminación en misiones `pendiente` y `pospuesta` (`RN-02`).
-- [ ] **`T-30.3` — Pruebas unitarias y verificación de `T-30`**
+- [x] **`T-30.3` — Pruebas unitarias y verificación de `T-30`**
   - **Archivos:** `src/db/operaciones.test.ts`
   - **Detalle:** Agregar pruebas unitarias validando que `editarMision` y `eliminarMision` lanzan error y dejan intacta la base de datos ante misiones completadas, mientras siguen permitiendo editar y eliminar misiones `pendiente` y `pospuesta` (`RN-02`). Validar con `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`.
 

@@ -64,9 +64,7 @@ export function ProveedorCinematica({
     ((motivo: MotivoCierreCinematica) => void) | undefined
   >(undefined);
 
-  const nombreJugador = (
-    estadoJugador as { nombreJugador?: string } | undefined
-  )?.nombreJugador;
+  const nombreJugador = estadoJugador?.nombreJugador;
   const eventosVistosIds = estadoJugador?.eventosVistosIds;
 
   const reproducirCinematica = useCallback(

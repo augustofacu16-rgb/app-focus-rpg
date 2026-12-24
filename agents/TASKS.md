@@ -75,19 +75,19 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
 
 ### 3.2 Funcionalidades Pendientes del Producto (Independientes del Cliente)
 
-- [ ] **`T-28` — Registro del nombre del protagonista (estilo novela visual) y personalización de diálogos**
+- [x] **`T-28` — Registro del nombre del protagonista (estilo novela visual) y personalización de diálogos**
   - **Prioridad:** `P1` | **Categoría:** Funcional + UX/UI | **Depende del cliente:** No *(confirmada en `OPEN-22`)*
   - **Referencias:** `OPEN-22`, `DEC-06`, `RF-06`, `estadoJugador`, `dialogos.json`, `T-06`, `T-07`, `T-27`
   - **Resumen:** Registrar únicamente el **nombre** del usuario como protagonista en la primera entrada (modal breve estilo novela visual, sin login ni campos extra), persistirlo en `estadoJugador.nombreJugador` con soporte en respaldo JSON y edición posterior, e interpolar `{{nombreJugador}}` en bienvenidas, diálogos y cinemáticas para que todos los personajes se dirijan directamente al usuario por su nombre.
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-28](./Plan_Implementacion_Tasks.md#t-28--registro-del-nombre-del-protagonista-estilo-novela-visual-y-personalización-de-diálogos)
 
-- [ ] **`T-29` — Panel desplegable / modal de misiones del día desde el tablón del Pueblo**
+- [x] **`T-29` — Panel desplegable / modal de misiones del día desde el tablón del Pueblo**
   - **Prioridad:** `P1` | **Categoría:** Funcional + UX/UI | **Depende del cliente:** No
   - **Referencias:** `RF-01`, `RF-04.1`, `VistaPueblo.tsx`, `VistaMisiones.tsx`
   - **Resumen:** Cambiar el comportamiento del hotspot **«Misiones»** (tablón de misiones en `VistaPueblo`) para que, al hacer clic, **no redirija directamente** a `#/misiones`, sino que abra un panel desplegable / emergente in situ mostrando las misiones asignadas al día con sus respectivos estados (`Pendiente`, `Completada`, `Pospuesta`), manteniendo un enlace secundario opcional para gestionar el tablero completo en `#/misiones`.
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-29](./Plan_Implementacion_Tasks.md#t-29--panel-desplegable--modal-de-misiones-del-día-desde-el-tablón-del-pueblo)
 
-- [ ] **`T-30` — Inmutabilidad de misiones completadas (bloquear edición y eliminación en dominio y UI)**
+- [x] **`T-30` — Inmutabilidad de misiones completadas (bloquear edición y eliminación en dominio y UI)**
   - **Prioridad:** `P1` | **Categoría:** Funcional + Integridad de Datos | **Depende del cliente:** No
   - **Referencias:** `RF-01.3`, `RN-02`, `RNF-01`, `operaciones.ts`, `TarjetaMision.tsx`, `VistaMisiones.tsx`
   - **Resumen:** Impedir la edición y eliminación de misiones cuyo estado ya sea `'completada'` (tanto en `editarMision`/`eliminarMision` de `src/db/operaciones.ts` como ocultando los botones **«Editar»** y **«Eliminar»** en `TarjetaMision.tsx`/`VistaMisiones.tsx`), evitando desbalances en IndexedDB entre el historial de misiones y las recompensas ya acreditadas; mantener edición, posposición y eliminación libre en misiones `pendiente` y `pospuesta`.

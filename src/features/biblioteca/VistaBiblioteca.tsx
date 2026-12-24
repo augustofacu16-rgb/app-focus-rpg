@@ -27,6 +27,7 @@ import {
   registrarSesionLectura,
 } from '../../db/operaciones';
 import { calcularEstadoBiblioteca } from '../../domain/biblioteca';
+import { interpolarNombreJugador } from '../../domain/interpolacionTexto';
 import { obtenerProgresoVinculo } from '../../domain/progresion';
 import type { Libro, RegistroLectura } from '../../domain/tipos';
 import { BarraProgreso } from '../../ui/componentes/BarraProgreso';
@@ -59,13 +60,15 @@ const CLASE_BOTON_FLOTANTE =
 /** Vista inmersiva a pantalla completa de la Biblioteca con HUD flotante y hotspots interactivos. */
 export function VistaBiblioteca() {
   const datos = useLiveQuery(async () => {
-    const [edificio, libros, registros, bibliotecaria] = await Promise.all([
-      db.edificios.get('biblioteca'),
-      db.libros.toArray(),
-      db.registrosLectura.toArray(),
-      db.personajes.get('bibliotecaria'),
-    ]);
-    return { edificio, libros, registros, bibliotecaria };
+    const [edificio, libros, registros, bibliotecaria, estadoJugador] =
+      await Promise.all([
+        db.edificios.get('biblioteca'),
+        db.libros.toArray(),
+        db.registrosLectura.toArray(),
+        db.personajes.get('bibliotecaria'),
+        db.estadoJugador.get('principal'),
+      ]);
+    return { edificio, libros, registros, bibliotecaria, estadoJugador };
   });
 
   const { mostrarAviso } = useAvisos();
@@ -148,6 +151,12 @@ export function VistaBiblioteca() {
   const nombreBibliotecaria =
     personajesContenido.find((pj) => pj.id === 'bibliotecaria')?.nombre ??
     'Bibliotecaria';
+  const nombreJugador = datos?.estadoJugador?.nombreJugador;
+  const textoSaludoBibliotecaria = interpolarNombreJugador(
+    saludoBibliotecaria?.texto ??
+      'La biblioteca guarda cada lectura como una semilla para reconstruir este lugar.',
+    nombreJugador,
+  );
 
   function emitirAvisoDespuesDeCerrar(
     cerrarModal: () => void,
@@ -633,10 +642,8 @@ export function VistaBiblioteca() {
       >
         <CajaDialogo
           hablante={nombreBibliotecaria}
-          texto={
-            saludoBibliotecaria?.texto ??
-            'La biblioteca guarda cada lectura como una semilla para reconstruir este lugar.'
-          }
+          texto={textoSaludoBibliotecaria}
+          nombreJugador={nombreJugador}
           abiertoPorDefecto={true}
           tituloResumen={`Mensaje de ${nombreBibliotecaria}`}
         />

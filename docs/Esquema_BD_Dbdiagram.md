@@ -13,7 +13,7 @@ Documentación canónica del modelo de datos de **App Focus RPG**, alineada 1:1 
 
 | Tabla SQL (`snake_case`) | Store / Tipo Dexie (`camelCase`) | Versión Dexie | Clave Primaria (PK) | Índices Dexie actuales | Relaciones / FKs en modelo relacional | Trazabilidad (`RF` / `RN` / `OPEN` / `DEC`) |
 | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| `estado_jugador` | `estadoJugador` (`EstadoJugador`) | **v2** | `id` (`varchar`, ej. `'principal'`) | `id` | Ninguna (registro singleton en MVP) | `OPEN-07`, `RNF-02` |
+| `estado_jugador` | `estadoJugador` (`EstadoJugador`) | **v2** | `id` (`varchar`, ej. `'principal'`) | `id` | Ninguna (registro singleton en MVP) | `OPEN-07`, `OPEN-22`, `RNF-02`, `T-28` |
 | `recursos_jugador` | `recursos` (`Recursos`) | v1 | `id` (`varchar`, ej. `'principal'`) | `id` | Ninguna (registro singleton en MVP) | `RF-02.3`, `RNF-01`, `OPEN-09` |
 | `personajes` | `personajes` (`Personaje`) | v1 | `id` (`varchar`, `'guia'` / `'aventurera'` / `'bibliotecaria'`) | `id` | 1:N hacia `expedicion_personajes.personaje_id` | `RF-03`, `OPEN-09`, `DEC-05` |
 | `misiones` | `misiones` (`Mision`) | v1 | `id` (`int`, autoincremental) | `++id, fecha, estado` | 1:N opcional hacia `expediciones.mision_id` | `RF-01`, `RN-02`, `RN-03`, `RNF-01` |
@@ -24,6 +24,7 @@ Documentación canónica del modelo de datos de **App Focus RPG**, alineada 1:1 
 | `edificios` | `edificios` (`Edificio`) | v1 | `id` (`varchar`, ej. `'biblioteca'`) | `id, tipo` | Ninguna en MVP (agregado recalculado desde `libros` y `registros_lectura`) | `RF-04.3`, `RN-06`, `OPEN-08` |
 
 > **Notas sobre consistencia con `src/db/operaciones.ts`:**
+> - En `estado_jugador`, la columna `nombre_jugador` (`Dexie: nombreJugador`, `varchar(40) nullable`, trazabilidad `OPEN-22`, `T-28`) almacena el nombre local del protagonista; se valida con `validarNombreJugador` en `guardarNombreJugador` y en la importación de respaldos JSON sin alterar los índices de `BaseDatosFocus` v2.
 > - Al eliminar un libro (`eliminarLibro`), se borran en cascada sus sesiones en `registrosLectura` y se recalcula el estado de `edificios` (`biblioteca`).
 > - En `expediciones`, `materialesGanados` y `puntosVinculoGanados` son opcionales en la interfaz TypeScript por compatibilidad con registros heredados, aunque `iniciarExpedicion` y `finalizarExpedicion` siempre persisten valores numéricos (`0` o el monto acreditado).
 > - En `registros_lectura`, `creadoEn` es opcional en la interfaz TypeScript por compatibilidad con registros previos, aunque `registrarSesionLectura` siempre persiste `Date.now()`.
@@ -86,6 +87,7 @@ Creá exactamente estas 9 tablas con PK, nulabilidad, defaults, índices y notas
 
 1. estado_jugador (Dexie: estadoJugador, v2):
    - id varchar PK (ej. 'principal')
+   - nombre_jugador varchar(40) nullable (Dexie: nombreJugador; nombre local del protagonista; OPEN-22, T-28)
    - ultima_bienvenida_fecha varchar(10) nullable (formato AAAA-MM-DD local; OPEN-07)
    - eventos_vistos_ids jsonb NOT NULL default '[]' (lista de IDs de novedades ya vistas; en nube futura conviene normalizar en tabla eventos_vistos)
 
@@ -249,10 +251,11 @@ Enum tipo_edificio {
 
 Table estado_jugador {
   id varchar [pk, note: 'Dexie: estadoJugador.id (registro singleton "principal", agregado en v2)']
+  nombre_jugador varchar(40) [note: 'Dexie: nombreJugador (nullable; máximo 40 caracteres sin controles ni saltos; OPEN-22, T-28)']
   ultima_bienvenida_fecha varchar(10) [note: 'Dexie: ultimaBienvenidaFecha (AAAA-MM-DD local). Controla bienvenida diaria única (OPEN-07)']
   eventos_vistos_ids jsonb [not null, default: '[]', note: 'Dexie: eventosVistosIds (string[]). En nube futura se recomienda normalizar en tabla eventos_vistos']
 
-  Note: 'Store Dexie: estadoJugador (esquema v2). Trazabilidad: OPEN-07, RNF-02.'
+  Note: 'Store Dexie: estadoJugador (esquema v2). Trazabilidad: OPEN-07, OPEN-22, RNF-02, T-28.'
 }
 
 Table recursos_jugador {

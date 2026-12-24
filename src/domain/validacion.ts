@@ -1,5 +1,6 @@
 /** Límites máximos de caracteres permitidos por campo de texto en la aplicación. */
 export const LIMITES_TEXTO = {
+  nombreJugador: 40,
   tituloMision: 120,
   actividadExpedicion: 120,
   tituloLibro: 120,
@@ -13,6 +14,10 @@ export const LIMITES_TEXTO = {
 /** Caracteres de control ASCII excepto tabulación (\t) y salto de línea (\n). */
 // eslint-disable-next-line no-control-regex
 const PATRON_CARACTERES_CONTROL = /[\x00-\x08\x0B-\x1F\x7F]/;
+
+/** Todos los caracteres de control ASCII, incluidos tabulación, retorno de carro y salto de línea. */
+// eslint-disable-next-line no-control-regex
+const PATRON_CARACTERES_CONTROL_ESTRICTO = /[\x00-\x1F\x7F]/;
 
 export interface OpcionesValidacionTexto {
   max: number;
@@ -58,6 +63,45 @@ export function validarTextoCampo(
       ok: false,
       valorLimpio,
       error: `El campo ${opciones.etiqueta} no puede superar los ${opciones.max} caracteres (tiene ${valorLimpio.length}).`,
+    };
+  }
+
+  return {
+    ok: true,
+    valorLimpio,
+  };
+}
+
+/**
+ * Normaliza con `.trim()` y valida el nombre del protagonista (una línea,
+ * sin caracteres de control ASCII, no vacío y hasta `LIMITES_TEXTO.nombreJugador`).
+ */
+export function validarNombreJugador(valor: string): ResultadoValidacionTexto {
+  const textoCrudo = typeof valor === 'string' ? valor : '';
+  const valorLimpio = textoCrudo.trim();
+
+  if (PATRON_CARACTERES_CONTROL_ESTRICTO.test(valorLimpio)) {
+    return {
+      ok: false,
+      valorLimpio,
+      error:
+        'El nombre del protagonista contiene caracteres de control no permitidos.',
+    };
+  }
+
+  if (valorLimpio.length === 0) {
+    return {
+      ok: false,
+      valorLimpio,
+      error: 'Ingresá tu nombre para continuar.',
+    };
+  }
+
+  if (valorLimpio.length > LIMITES_TEXTO.nombreJugador) {
+    return {
+      ok: false,
+      valorLimpio,
+      error: `El nombre del protagonista no puede superar los ${LIMITES_TEXTO.nombreJugador} caracteres (tiene ${valorLimpio.length}).`,
     };
   }
 

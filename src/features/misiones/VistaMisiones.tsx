@@ -325,6 +325,15 @@ export function VistaMisiones() {
   }
 
   function abrirEdicion(mision: Mision) {
+    if (mision.estado === 'completada') {
+      mostrarAviso({
+        titulo: 'Misión completada',
+        detalle:
+          'Las misiones completadas no se pueden editar para preservar tus recompensas.',
+        tono: 'alerta',
+      });
+      return;
+    }
     setMisionEnEdicion(mision);
     setTituloEdicion(mision.titulo);
     setPrioridadEdicion(mision.prioridad);
@@ -332,6 +341,19 @@ export function VistaMisiones() {
     setFechaEdicion(formatearFechaDDMMAAAA(mision.fecha));
     setErrorEdicion(null);
     setErrorFechaEdicion(null);
+  }
+
+  function solicitarEliminacion(mision: Mision) {
+    if (mision.estado === 'completada') {
+      mostrarAviso({
+        titulo: 'Misión completada',
+        detalle:
+          'Las misiones completadas no se pueden eliminar para preservar tus recompensas.',
+        tono: 'alerta',
+      });
+      return;
+    }
+    setMisionAEliminar(mision);
   }
 
   function cerrarEdicion() {
@@ -343,6 +365,16 @@ export function VistaMisiones() {
   async function manejarGuardarEdicion(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (!misionEnEdicion || misionEnEdicion.id === undefined) {
+      return;
+    }
+    if (misionEnEdicion.estado === 'completada') {
+      cerrarEdicion();
+      mostrarAviso({
+        titulo: 'Misión completada',
+        detalle:
+          'Las misiones completadas no se pueden editar para preservar tus recompensas.',
+        tono: 'alerta',
+      });
       return;
     }
 
@@ -393,6 +425,16 @@ export function VistaMisiones() {
 
   async function confirmarEliminacion() {
     if (!misionAEliminar || misionAEliminar.id === undefined) {
+      return;
+    }
+    if (misionAEliminar.estado === 'completada') {
+      setMisionAEliminar(null);
+      mostrarAviso({
+        titulo: 'Misión completada',
+        detalle:
+          'Las misiones completadas no se pueden eliminar para preservar tus recompensas.',
+        tono: 'alerta',
+      });
       return;
     }
     const titulo = misionAEliminar.titulo;
@@ -631,7 +673,7 @@ export function VistaMisiones() {
                   onEditar={abrirEdicion}
                   onPosponer={(item) => void manejarPosponer(item)}
                   onReactivar={(item) => void manejarReactivar(item)}
-                  onEliminar={setMisionAEliminar}
+                  onEliminar={solicitarEliminacion}
                 />
               </li>
             );

@@ -1,3 +1,10 @@
+import {
+  RESPALDO_NOMBRE_JUGADOR,
+  interpolarNombreJugador,
+} from './interpolacionTexto';
+
+export { RESPALDO_NOMBRE_JUGADOR };
+
 /** Posición horizontal disponible para ubicar un personaje en escena. */
 export type PosicionEscenaCinematica = 'izquierda' | 'centro' | 'derecha';
 
@@ -55,9 +62,6 @@ export interface ResultadoValidacionCinematica {
   errores: string[];
 }
 
-/** Nombre por defecto cuando el jugador aún no configuró un nombre propio. */
-export const RESPALDO_NOMBRE_JUGADOR = 'Aventurero/a';
-
 /** Posiciones válidas admitidas por el escenario de cinemáticas. */
 export const POSICIONES_ESCENA_VALIDAS: readonly PosicionEscenaCinematica[] = [
   'izquierda',
@@ -76,31 +80,21 @@ const ORDEN_POSICION_ESCENA: Record<PosicionEscenaCinematica, number> = {
   derecha: 2,
 };
 
-const MARCADOR_NOMBRE_JUGADOR = '{{nombreJugador}}';
-
 /** Construye el identificador de evento persistido cuando se completa una cinemática. */
 export function obtenerIdEventoCinematica(cinematicaId: string): string {
   return `cinematica-${cinematicaId.trim()}`;
 }
 
 /**
- * Reemplaza todas las apariciones de `{{nombreJugador}}` usando reemplazo literal
- * seguro (sin interpretar patrones `$` especiales) y respaldo ante nombres vacíos.
+ * Reemplaza todas las apariciones de `{{nombreJugador}}` delegando en
+ * `interpolarNombreJugador` para mantener un único contrato de interpolación.
  */
 export function interpolarTextoCinematica(
   texto: string,
   nombreJugador?: string,
   respaldo = RESPALDO_NOMBRE_JUGADOR,
 ): string {
-  const nombreLimpio = typeof nombreJugador === 'string' ? nombreJugador.trim() : '';
-  const respaldoLimpio =
-    typeof respaldo === 'string' && respaldo.trim().length > 0
-      ? respaldo.trim()
-      : RESPALDO_NOMBRE_JUGADOR;
-  const nombreSeguro = nombreLimpio.length > 0 ? nombreLimpio : respaldoLimpio;
-
-  // Se pasa función de reemplazo para evitar que secuencias como `$&` o `$$` se interpreten como patrones.
-  return texto.replaceAll(MARCADOR_NOMBRE_JUGADOR, () => nombreSeguro);
+  return interpolarNombreJugador(texto, nombreJugador, respaldo);
 }
 
 /**

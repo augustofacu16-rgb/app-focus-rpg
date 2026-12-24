@@ -3,15 +3,15 @@
   "bienvenida": [
     {
       "personajeId": "guia",
-      "texto": "¡Bienvenido al pueblo! (texto de prueba: el cliente entregará los guiones definitivos)"
+      "texto": "¡Te doy la bienvenida al pueblo, {{nombreJugador}}! (texto de prueba: el cliente entregará los guiones definitivos)"
     },
     {
       "personajeId": "aventurera",
-      "texto": "Cuando estés listo, podemos salir de expedición para avanzar en tus objetivos."
+      "texto": "{{nombreJugador}}, cuando estés listo/a podemos salir de expedición para avanzar en tus objetivos."
     },
     {
       "personajeId": "bibliotecaria",
-      "texto": "La biblioteca espera por tus lecturas. Cada sesión ayuda a restaurarla."
+      "texto": "La biblioteca espera por tus lecturas, {{nombreJugador}}. Cada sesión ayuda a restaurarla."
     }
   ]
 }

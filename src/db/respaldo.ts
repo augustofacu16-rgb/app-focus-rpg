@@ -1,5 +1,6 @@
 import { esFechaISOValida, obtenerFechaLocalISO } from '../domain/fechas';
 import type { Respaldo } from '../domain/tipos';
+import { validarNombreJugador } from '../domain/validacion';
 import { type BaseDatosFocus, db } from './baseDatos';
 
 const TAMANO_MAXIMO_RESPALDO_BYTES = 5 * 1024 * 1024;
@@ -219,6 +220,19 @@ function validarRespaldo(respaldo: unknown): asserts respaldo is Respaldo {
   if (Array.isArray(datos.estadoJugador)) {
     (datos.estadoJugador as unknown[]).forEach((item, i) => {
       const reg = exigirRegistroObjeto(item, 'estadoJugador', i);
+      if (reg.nombreJugador !== undefined) {
+        if (typeof reg.nombreJugador !== 'string') {
+          throw new Error(
+            `El respaldo es inválido: "nombreJugador" en "estadoJugador" (#${i + 1}) debe ser un texto válido.`,
+          );
+        }
+        const validacionNombre = validarNombreJugador(reg.nombreJugador);
+        if (!validacionNombre.ok) {
+          throw new Error(
+            `El respaldo es inválido: "nombreJugador" en "estadoJugador" (#${i + 1}) no es válido: ${validacionNombre.error}`,
+          );
+        }
+      }
       if (reg.ultimaBienvenidaFecha !== undefined) {
         exigirFechaISORegistro(
           reg.ultimaBienvenidaFecha,
