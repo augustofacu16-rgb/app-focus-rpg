@@ -1,12 +1,14 @@
 import {
   formatearFechaDDMMAAAA,
   obtenerFechaLocalISO,
+  sumarDiasFechaISO,
 } from '../../domain/fechas';
 import { calcularRecompensaMision } from '../../domain/recompensas';
 import type {
   Expedicion,
   Libro,
   Mision,
+  Personaje,
   RegistroLectura,
 } from '../../domain/tipos';
 
@@ -16,7 +18,35 @@ export type TipoFiltroHistorial =
   | 'expediciones'
   | 'lecturas';
 
+export type PeriodoFiltroHistorial = '7d' | '30d' | 'mes' | 'todo';
+
+export const ETIQUETAS_PERIODO: Record<PeriodoFiltroHistorial, string> = {
+  '7d': 'Últimos 7 días',
+  '30d': 'Últimos 30 días',
+  mes: 'Este mes',
+  todo: 'Todo',
+};
+
 export type TipoEventoHistorial = 'mision' | 'expedicion' | 'lectura';
+
+/** Resumen numérico agregado de los eventos incluidos en un período. */
+export interface ResumenPeriodoHistorial {
+  minutosTotales: number;
+  minutosExpediciones: number;
+  minutosLectura: number;
+  misionesCompletadas: number;
+  sesionesLectura: number;
+  expedicionesCerradas: number;
+}
+
+/** Opciones de filtrado para la línea de tiempo unificada del historial. */
+export interface OpcionesFiltroHistorial {
+  tipo: TipoFiltroHistorial;
+  periodo: PeriodoFiltroHistorial;
+  soloConReflexion: boolean;
+  busqueda: string;
+  hoyISO: string;
+}
 
 /** Evento normalizado para la línea de tiempo unificada del historial. */
 export interface EventoHistorial {
@@ -90,12 +120,18 @@ export function construirEventosHistorial(params: {
   expediciones: Expedicion[];
   registrosLectura: RegistroLectura[];
   libros: Libro[];
+  personajes?: Personaje[];
 }): EventoHistorial[] {
   const librosPorId = new Map<number, Libro>();
   for (const libro of params.libros) {
     if (libro.id !== undefined) {
       librosPorId.set(libro.id, libro);
     }
+  }
+
+  const nombresPersonajesPorId = new Map<string, string>();
+  for (const personaje of params.personajes ?? []) {
+    nombresPersonajesPorId.set(personaje.id, personaje.nombre);
   }
 
   const eventos: EventoHistorial[] = [];
@@ -155,6 +191,10 @@ export function construirEventosHistorial(params: {
       recompensas.push(`+${expedicion.puntosVinculoGanados} vínculo`);
     }
 
+    const participantes = expedicion.personajesIds.map(
+      (id) => nombresPersonajesPorId.get(id) ?? id,
+    );
+
     eventos.push({
       id: `expedicion-${expedicion.id ?? expedicion.iniciadaEn}`,
       tipo: 'expedicion',
@@ -164,8 +204,8 @@ export function construirEventosHistorial(params: {
       ordenTiempo: referenciaMs,
       titulo: expedicion.actividad,
       subtitulo:
-        expedicion.personajesIds.length > 0
-          ? `Participantes: ${expedicion.personajesIds.length}`
+        participantes.length > 0
+          ? `Participantes: ${participantes.join(', ')}`
           : undefined,
       duracionMin,
       estadoEtiqueta:
@@ -212,6 +252,97 @@ export function construirEventosHistorial(params: {
     }
     return b.ordenTiempo - a.ordenTiempo;
   });
+}
+
+/** Indica si una fecha local `AAAA-MM-DD` pertenece al período seleccionado. */
+export function perteneceAPeriodo(
+  fechaISO: string,
+  periodo: PeriodoFiltroHistorial,
+  hoyISO: string,
+): boolean {
+  if (periodo === 'todo') {
+    return true;
+  }
+  if (periodo === 'mes') {
+    return fechaISO.length >= 7 && fechaISO.slice(0, 7) === hoyISO.slice(0, 7);
+  }
+  const diasAtras = periodo === '7d' ? -6 : -29;
+  const inicioISO = sumarDiasFechaISO(hoyISO, diasAtras);
+  return fechaISO >= inicioISO && fechaISO <= hoyISO;
+}
+
+/** Filtra y ordena (más reciente primero) la línea de tiempo unificada del historial. */
+export function filtrarEventosHistorial(
+  eventos: readonly EventoHistorial[],
+  opciones: OpcionesFiltroHistorial,
+): EventoHistorial[] {
+  const consulta = opciones.busqueda.trim().toLowerCase();
+
+  return eventos
+    .filter((evento) => {
+      if (opciones.tipo === 'misiones' && evento.tipo !== 'mision') {
+        return false;
+      }
+      if (opciones.tipo === 'expediciones' && evento.tipo !== 'expedicion') {
+        return false;
+      }
+      if (opciones.tipo === 'lecturas' && evento.tipo !== 'lectura') {
+        return false;
+      }
+      if (!perteneceAPeriodo(evento.fechaISO, opciones.periodo, opciones.hoyISO)) {
+        return false;
+      }
+      if (opciones.soloConReflexion && !evento.reflexion?.trim()) {
+        return false;
+      }
+      if (!consulta) {
+        return true;
+      }
+      return (
+        evento.titulo.toLowerCase().includes(consulta) ||
+        (evento.subtitulo?.toLowerCase().includes(consulta) ?? false) ||
+        evento.etiquetaTipo.toLowerCase().includes(consulta) ||
+        (evento.reflexion?.toLowerCase().includes(consulta) ?? false)
+      );
+    })
+    .toSorted((a, b) => {
+      if (a.fechaISO !== b.fechaISO) {
+        return b.fechaISO.localeCompare(a.fechaISO);
+      }
+      return b.ordenTiempo - a.ordenTiempo;
+    });
+}
+
+/** Calcula los totales agregados de un conjunto de eventos del historial. */
+export function calcularResumenPeriodo(
+  eventos: readonly EventoHistorial[],
+): ResumenPeriodoHistorial {
+  let minutosExpediciones = 0;
+  let minutosLectura = 0;
+  let misionesCompletadas = 0;
+  let sesionesLectura = 0;
+  let expedicionesCerradas = 0;
+
+  for (const evento of eventos) {
+    if (evento.tipo === 'mision') {
+      misionesCompletadas += 1;
+    } else if (evento.tipo === 'expedicion') {
+      expedicionesCerradas += 1;
+      minutosExpediciones += Math.max(0, evento.duracionMin ?? 0);
+    } else if (evento.tipo === 'lectura') {
+      sesionesLectura += 1;
+      minutosLectura += Math.max(0, evento.duracionMin ?? 0);
+    }
+  }
+
+  return {
+    minutosTotales: minutosExpediciones + minutosLectura,
+    minutosExpediciones,
+    minutosLectura,
+    misionesCompletadas,
+    sesionesLectura,
+    expedicionesCerradas,
+  };
 }
 
 /** Formatea una cantidad de minutos en un texto legible (ej. `1 h 25 min`). */

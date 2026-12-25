@@ -93,43 +93,43 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
   - **Resumen:** Impedir la edición y eliminación de misiones cuyo estado ya sea `'completada'` (tanto en `editarMision`/`eliminarMision` de `src/db/operaciones.ts` como ocultando los botones **«Editar»** y **«Eliminar»** en `TarjetaMision.tsx`/`VistaMisiones.tsx`), evitando desbalances en IndexedDB entre el historial de misiones y las recompensas ya acreditadas; mantener edición, posposición y eliminación libre en misiones `pendiente` y `pospuesta`.
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-30](./Plan_Implementacion_Tasks.md#t-30--inmutabilidad-de-misiones-completadas-bloquear-edición-y-eliminación-en-dominio-y-ui)
 
-- [ ] **`T-03` — Vigilancia y notificación global de expedición vencida en toda la SPA**
+- [x] **`T-03` — Vigilancia y notificación global de expedición vencida en toda la SPA**
   - **Prioridad:** `P1` | **Categoría:** Funcional | **Depende del cliente:** No
   - **Referencias:** `RF-02.2`, `RNF-03`, `OPEN-03`, `OPEN-19`, `VistaExpedicion.tsx`
   - **Resumen:** Resolver la brecha actual donde el disparo de la notificación Web (`Notification API`) y la detección automática de cierre solo se ejecutan cuando `VistaExpedicion` está montada. Elevar el observador de vencimiento a nivel global (`MarcoPrincipal` / hook dedicado) garantizando aviso inmediato y cierre o reclamo idempotente sin importar en qué pestaña esté el usuario.
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-03](./Plan_Implementacion_Tasks.md#t-03--vigilancia-y-notificación-global-de-expedición-vencida-en-toda-la-spa)
 
-- [ ] **`T-04` — Temporizador opcional de sesión de lectura integrado en Biblioteca**
+- [x] **`T-04` — Temporizador opcional de sesión de lectura integrado en Biblioteca**
   - **Prioridad:** `P1` | **Categoría:** Funcional | **Depende del cliente:** No
   - **Referencias:** `SRC-01 [P46]`, `RF-04.2`, `RN-03`, `RNF-03`
   - **Resumen:** Permitir elegir un libro y una duración opcional antes de leer fuera de la app (reutilizando el motor de reloj real `Date.now() - iniciadaEn` sin obligación de usarlo) para que, al regresar, los minutos reales se precarguen automáticamente en `DialogoSesionLectura`.
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-04](./Plan_Implementacion_Tasks.md#t-04--temporizador-opcional-de-sesión-de-lectura-integrado-en-biblioteca)
 
-- [ ] **`T-05` — Preselección de personaje en Expediciones (`?personajeId=`) y parámetros de ruta consistentes**
+- [x] **`T-05` — Preselección de personaje en Expediciones (`?personajeId=`) y parámetros de ruta consistentes**
   - **Prioridad:** `P2` | **Categoría:** Funcional | **Depende del cliente:** No
   - **Referencias:** `RF-02.1`, `navegacion.ts`, `relojExpedicion.ts`, `T-02`
   - **Resumen:** Extender el parser de query strings en hash para soportar `#/expedicion?personajeId=<id>` (en paralelo a `?misionId=`), habilitando el acceso directo *«Enviar a expedición»* desde el modal detallado de un personaje (`T-02`) con validación contra el catálogo local.
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-05](./Plan_Implementacion_Tasks.md#t-05--preselección-de-personaje-en-expediciones-personajeid-y-parámetros-de-ruta-consistentes)
 
-- [ ] **`T-06` — Motor extensible de diálogos contextuales (`dialogos.json`) y retrato real en `CajaDialogo`**
+- [x] **`T-06` — Motor extensible de diálogos contextuales (`dialogos.json`) y retrato real en `CajaDialogo`**
   - **Prioridad:** `P1` | **Categoría:** Funcional + UX/UI | **Depende del cliente:** No *(usa textos provisionales editables por el cliente bajo `DEC-05`)*
   - **Referencias:** `RF-01.3`, `RF-02.3`, `RF-06`, `DEC-04`, `DEC-05`, `OPEN-22`, `T-28`, `CajaDialogo.tsx`
   - **Resumen:** Ampliar el esquema de `src/content/dialogos.json` de forma retrocompatible para soportar líneas reactivas por evento (misión completada, partida/regreso/interrupción de expedición, subida de nivel o vínculo, lectura registrada, libro completado, cambio de estado de biblioteca) y actualizar `CajaDialogo` para renderizar el sprite real del hablante con su expresión (reemplazando las iniciales actuales).
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-06](./Plan_Implementacion_Tasks.md#t-06--motor-extensible-de-diálogos-contextuales-dialogosjson-y-retrato-real-en-cajadialogo)
 
-- [ ] **`T-07` — Flujo conversacional guiado de planificación diaria con la Guía**
+- [x] **`T-07` — Flujo conversacional guiado de planificación diaria con la Guía**
   - **Prioridad:** `P2` | **Categoría:** Funcional + UX/UI | **Depende del cliente:** No *(el «modo rápido» queda separado en `T-18` / `OPEN-07`)*
   - **Referencias:** `RF-01.1`, `RF-01.2`, `SRC-01 [P15]`–`[P17]`, `OPEN-07`
   - **Resumen:** Implementar un asistente conversacional paso a paso con la Guía (captura de lista de objetivos → selección de prioridad del día → asignación de dificultad → generación en lote en el tablero) lanzable desde la bienvenida diaria única o desde `VistaMisiones`, conviviendo sin fricción con el alta rápida actual.
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-07](./Plan_Implementacion_Tasks.md#t-07--flujo-conversacional-guiado-de-planificación-diaria-con-la-guía)
 
-- [ ] **`T-08` — Enriquecimiento del Historial, estadísticas periódicas y exportación legible del Diario**
+- [x] **`T-08` — Enriquecimiento del Historial, estadísticas periódicas y exportación legible del Diario**
   - **Prioridad:** `P2` | **Categoría:** Funcional | **Depende del cliente:** No
   - **Referencias:** `RF-05.1`, `RF-05.2`, `OPEN-13`, `RNF-06`, `VistaHistorial.tsx`
   - **Resumen:** Mostrar nombres reales de los personajes participantes en expediciones (en lugar de solo el conteo), sumar filtro por rango de fechas / período (7 días, 30 días, mes actual, todo), resúmenes semanales/mensuales, filtro dedicado a reflexiones del diario y exportación legible a **Markdown** y **CSV** (complementando el respaldo técnico JSON).
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-08](./Plan_Implementacion_Tasks.md#t-08--enriquecimiento-del-historial-estadísticas-periódicas-y-exportación-legible-del-diario)
 
-- [ ] **`T-09` — Robustecimiento de `respaldo.ts`, integridad referencial y gestión segura de almacenamiento local**
+- [x] **`T-09` — Robustecimiento de `respaldo.ts`, integridad referencial y gestión segura de almacenamiento local**
   - **Prioridad:** `P1` | **Categoría:** Funcional + Datos | **Depende del cliente:** No
   - **Referencias:** `RNF-01`, `DEC-06`, `OPEN-12`, `OPEN-13`, `respaldo.ts`
   - **Resumen:** Ampliar `validarRespaldo` para verificar enums (`estado`, `prioridad`, `dificultad`, `rol`, `estadoVisual`), referencias válidas (`registrosLectura.libroId`, `expediciones.personajesIds`, `expediciones.misionId`), manejo amigable de errores de cuota IndexedDB (`QuotaExceededError`), indicador de espacio estimado y opción protegida (doble confirmación + recomendación de exportar) para reiniciar los datos locales.

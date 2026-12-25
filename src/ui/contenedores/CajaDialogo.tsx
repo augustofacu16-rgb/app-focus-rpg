@@ -2,12 +2,14 @@ import { ChevronLeft, ChevronRight, MessageSquare } from 'lucide-react';
 import { useState } from 'react';
 import { interpolarNombreJugador } from '../../domain/interpolacionTexto';
 import { Insignia } from '../componentes/Insignia';
+import { resolverCandidatosSprite } from './resolucionAssets';
 
 /** Línea individual dentro de una secuencia de diálogo estilo novela visual. */
 export interface LineaDialogo {
   hablante: string;
   texto: string;
   rol?: string;
+  sprite?: string;
   expresion?: string;
 }
 
@@ -15,6 +17,8 @@ export interface LineaDialogo {
 export interface PropiedadesCajaDialogo {
   hablante?: string;
   texto?: string;
+  sprite?: string;
+  expresion?: string;
   lineas?: readonly LineaDialogo[];
   nombreJugador?: string;
   abiertoPorDefecto?: boolean;
@@ -29,6 +33,51 @@ function obtenerIniciales(nombre: string): string {
   return `${partes[0][0]}${partes[1][0]}`.toUpperCase();
 }
 
+interface PropiedadesAvatarDialogo {
+  hablante: string;
+  sprite?: string;
+  expresion?: string;
+}
+
+function AvatarDialogo({
+  hablante,
+  sprite,
+  expresion,
+}: PropiedadesAvatarDialogo) {
+  const candidatos = resolverCandidatosSprite(sprite, expresion);
+  const claveCandidatos = candidatos.join('|');
+  const [estadoFallo, setEstadoFallo] = useState<{
+    clave: string;
+    indice: number;
+  }>({ clave: claveCandidatos, indice: 0 });
+
+  const indiceActual =
+    estadoFallo.clave === claveCandidatos ? estadoFallo.indice : 0;
+  const rutaActual = candidatos[indiceActual] ?? null;
+
+  function manejarErrorSprite() {
+    setEstadoFallo({
+      clave: claveCandidatos,
+      indice: indiceActual + 1,
+    });
+  }
+
+  return (
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-borde bg-superficie-alt text-sm font-bold text-texto">
+      {rutaActual ? (
+        <img
+          src={rutaActual}
+          alt={expresion ? `${hablante} (${expresion})` : hablante}
+          className="h-full w-full object-cover"
+          onError={manejarErrorSprite}
+        />
+      ) : (
+        <span aria-hidden="true">{obtenerIniciales(hablante)}</span>
+      )}
+    </div>
+  );
+}
+
 /**
  * Contenedor estructural para diálogos y guiones futuros.
  * - Con `lineas`: ofrece flujo secuencial con navegación Anterior / Siguiente / Saltar (RNF-02).
@@ -37,6 +86,8 @@ function obtenerIniciales(nombre: string): string {
 export function CajaDialogo({
   hablante,
   texto,
+  sprite,
+  expresion,
   lineas,
   nombreJugador,
   abiertoPorDefecto = true,
@@ -62,12 +113,11 @@ export function CajaDialogo({
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div
-              aria-hidden="true"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-borde bg-superficie-alt text-sm font-bold text-texto"
-            >
-              {obtenerIniciales(lineaActual.hablante)}
-            </div>
+            <AvatarDialogo
+              hablante={lineaActual.hablante}
+              sprite={lineaActual.sprite}
+              expresion={lineaActual.expresion}
+            />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
                 <p className="min-w-0 text-sm font-semibold text-texto break-words">
@@ -155,9 +205,22 @@ export function CajaDialogo({
         </span>
       </summary>
       <div className="min-w-0 border-t border-borde px-4 py-3">
-        <p className="min-w-0 text-sm leading-relaxed text-texto break-words">
-          {textoDetalle}
-        </p>
+        {sprite ? (
+          <div className="flex min-w-0 items-start gap-3">
+            <AvatarDialogo
+              hablante={hablante ?? 'Personaje'}
+              sprite={sprite}
+              expresion={expresion}
+            />
+            <p className="min-w-0 flex-1 text-sm leading-relaxed text-texto break-words">
+              {textoDetalle}
+            </p>
+          </div>
+        ) : (
+          <p className="min-w-0 text-sm leading-relaxed text-texto break-words">
+            {textoDetalle}
+          </p>
+        )}
       </div>
     </details>
   );

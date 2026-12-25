@@ -299,13 +299,13 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 
 #### Subtareas
 
-- [ ] **`T-03.1` — Extraer hook global `useVigilanciaExpedicionActiva`**
+- [x] **`T-03.1` — Extraer hook global `useVigilanciaExpedicionActiva`**
   - **Archivos:** `[NUEVO] src/features/expediciones/useVigilanciaExpedicionActiva.ts`, `src/features/expediciones/relojExpedicion.ts`
   - **Detalle:** Observar la expedición `'activa'` y el reloj real (`useRelojReal`). Cuando `tiemposActiva.finalizada === true`, disparar **una sola vez por `expedicionId`** (deduplicado por `Set` en memoria + estado en BD): la notificación Web (`notificarExpedicionLista`), un `AvisoFlotante` persistente (*«¡Expedición lista! Volvé a Expedición para ver tu recompensa»*) y, según política elegida, dejar la expedición cerrada de forma idempotente (guardando un indicador de resumen pendiente de ver) o lista para reclamo sin perder datos.
-- [ ] **`T-03.2` — Montar el observador en `MarcoPrincipal.tsx` (o `App.tsx`) y evitar duplicidad con `VistaExpedicion.tsx`**
+- [x] **`T-03.2` — Montar el observador en `MarcoPrincipal.tsx` (o `App.tsx`) y evitar duplicidad con `VistaExpedicion.tsx`**
   - **Archivos:** `src/ui/layout/MarcoPrincipal.tsx`, `src/features/expediciones/VistaExpedicion.tsx`
   - **Detalle:** Garantizar que el cierre automático y la notificación ocurran incluso si el usuario está navegando en Pueblo, Misiones, Biblioteca, Aventureros o Historial, y que al entrar a `VistaExpedicion` se muestre el resumen de recompensas recién obtenidas sin duplicar avisos ni acreditar dos veces (`finalizarExpedicion` ya es idempotente).
-- [ ] **`T-03.3` — Pruebas de escenario multi-vista y pestaña en segundo plano**
+- [x] **`T-03.3` — Pruebas de escenario multi-vista y pestaña en segundo plano**
   - **Criterio de aceptación:** Iniciar expedición de 1 min, cambiar a `#/biblioteca` o `#/pueblo`, esperar el vencimiento y comprobar que se dispara la notificación Web (si está permitida) y aparece el aviso flotante inmediato sin duplicación al volver a `#/expedicion`.
 
 ---
@@ -316,16 +316,16 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 
 #### Subtareas
 
-- [ ] **`T-04.1` — Modelar sesión de lectura cronometrada en curso**
+- [x] **`T-04.1` — Modelar sesión de lectura cronometrada en curso**
   - **Archivos:** `src/domain/tipos.ts`, `src/db/baseDatos.ts` (o persistencia ligera en `estadoJugador` / `localStorage` tipado si no requiere tabla nueva; si se persiste en Dexie, incrementar a v3 + actualizar `docs/Esquema_BD_Dbdiagram.md` y `respaldo.ts`)
   - **Detalle:** Persistir `{ libroId, iniciadaEn, duracionObjetivoMs? }` para que sobrevivir a recargas o pantalla bloqueada funcione exactamente igual que las expediciones (`Date.now() - iniciadaEn`), manteniendo el temporizador 100% **opcional** (`RN-03`).
-- [ ] **`T-04.2` — Integrar inicio/finalización de temporizador de lectura en la Biblioteca**
+- [x] **`T-04.2` — Integrar inicio/finalización de temporizador de lectura en la Biblioteca**
   - **Archivos:** `src/features/biblioteca/ModalCatalogoLibros.tsx` (o `VistaBiblioteca.tsx`), `src/features/biblioteca/DialogosBiblioteca.tsx`
   - **Detalle:** Dentro del detalle de un libro en lectura (`T-01.6`), ofrecer *«Iniciar sesión de lectura con reloj»* (duración sugerida o libre). Mientras corre, mostrar una píldora discreta en el HUD superior de la Biblioteca con tiempo transcurrido y botón *«Terminar y registrar»*.
-- [ ] **`T-04.3` — Precargar los minutos reales en `DialogoSesionLectura`**
+- [x] **`T-04.3` — Precargar los minutos reales en `DialogoSesionLectura`**
   - **Archivos:** `src/features/biblioteca/DialogosBiblioteca.tsx`
   - **Detalle:** Al detener o finalizar el temporizador, abrir `DialogoSesionLectura` con `minutosIniciales` redondeados (mínimo 1 min) y el libro/capítulo ya seleccionados para que el usuario solo complete páginas y reflexión opcional.
-- [ ] **`T-04.4` — Verificación unitaria y manual**
+- [x] **`T-04.4` — Verificación unitaria y manual**
   - **Criterio de aceptación:** Iniciar lectura con reloj, recargar la página (`F5`), detener y verificar que el tiempo real se conserva y precarga correctamente sin impedir el registro manual directo.
 
 ---
@@ -336,13 +336,13 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 
 #### Subtareas
 
-- [ ] **`T-05.1` — Extender el parser de parámetros en hash**
+- [x] **`T-05.1` — Extender el parser de parámetros en hash**
   - **Archivos:** `src/features/expediciones/relojExpedicion.ts`, `src/ui/layout/navegacion.ts`, `src/ui/layout/navegacion.test.ts`
   - **Detalle:** Agregar `extraerPersonajeIdDesdeHash(hash: string): string | null` (o generalizar un lector de parámetros de hash reutilizable) junto a `extraerMisionIdDesdeHash`, validando cadenas seguras no vacías.
-- [ ] **`T-05.2` — Conectar preselección en `VistaExpedicion.tsx`**
+- [x] **`T-05.2` — Conectar preselección en `VistaExpedicion.tsx`**
   - **Archivos:** `src/features/expediciones/VistaExpedicion.tsx`
   - **Detalle:** Al abrir `#/expedicion?personajeId=<id>`, validar que el personaje existe en `db.personajes` y preseleccionarlo en `participantesIds` (respetando `MAX_PARTICIPANTES`) si no hay selección manual previa.
-- [ ] **`T-05.3` — Enlazar desde `ModalDetallePersonaje` (`T-02`) y probar casos borde**
+- [x] **`T-05.3` — Enlazar desde `ModalDetallePersonaje` (`T-02`) y probar casos borde**
   - **Criterio de aceptación:** Hacer clic en *«Enviar a expedición»* desde el modal de cualquier personaje preselecciona automáticamente a ese personaje en `#/expedicion`; un `personajeId` inexistente se ignora sin error.
 
 ---
@@ -353,13 +353,13 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 
 #### Subtareas
 
-- [ ] **`T-06.1` — Extender el esquema de `src/content/dialogos.json` de forma retrocompatible**
+- [x] **`T-06.1` — Extender el esquema de `src/content/dialogos.json` de forma retrocompatible**
   - **Archivos:** `src/content/dialogos.json`, `[NUEVO] src/domain/dialogos.ts`, `[NUEVO] src/domain/dialogos.test.ts`
   - **Detalle:** Mantener la clave `bienvenida` intacta y sumar secciones opcionales indexadas por evento (`misionCompletada`, `expedicionIniciada`, `expedicionCompletada`, `expedicionInterrumpida`, `lecturaRegistrada`, `libroCompletado`, `bibliotecaRestaurada`, `subidaNivel`, `subidaVinculo`), cada una con arreglos de `{ personajeId, expresion?, texto }` (textos provisionales marcados como editables por el cliente bajo `DEC-05` y compatibles con el marcador `{{nombreJugador}}` de `T-28`). Crear selector puro `obtenerDialogoEvento(evento, contexto)` con rotación determinista o aleatoria segura y fallback.
-- [ ] **`T-06.2` — Renderizar sprite real del hablante en `CajaDialogo.tsx`**
+- [x] **`T-06.2` — Renderizar sprite real del hablante en `CajaDialogo.tsx`**
   - **Archivos:** `src/ui/contenedores/CajaDialogo.tsx`
   - **Detalle:** Extender `LineaDialogo` con `sprite?: string` y usar `resolverCandidatosSprite(lineaActual.sprite, lineaActual.expresion)` para mostrar el retrato real del personaje dentro del recuadro de avatar (líneas 58–63 de `CajaDialogo.tsx`, hoy solo iniciales), cayendo a iniciales únicamente si falta o falla el archivo.
-- [ ] **`T-06.3` — Conectar diálogos contextuales en resultados clave**
+- [x] **`T-06.3` — Conectar diálogos contextuales en resultados clave**
   - **Archivos:** `src/features/pueblo/VistaPueblo.tsx`, `src/features/expediciones/VistaExpedicion.tsx`, `src/features/biblioteca/VistaBiblioteca.tsx`, `src/features/misiones/VistaMisiones.tsx`
   - **Detalle:** Mostrar la línea reactiva correspondiente en la tarjeta de regreso de expedición (`VistaExpedicion`), en el diálogo de la Bibliotecaria (`VistaBiblioteca`) y opcionalmente al completar misiones, sin agregar clics bloqueantes (`RNF-02`).
 
@@ -371,17 +371,17 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 
 #### Subtareas
 
-- [ ] **`T-07.1` — Diseñar máquina de pasos del asistente de planificación**
+- [x] **`T-07.1` — Diseñar máquina de pasos del asistente de planificación**
   - **Archivos:** `[NUEVO] src/features/misiones/AsistentePlanificacion.tsx`
   - **Detalle:** Modal guiado por la Guía (usando `DialogoModal` + retrato/diálogo de la Guía en 4 pasos breves y saltables):
     1. **Objetivos del día:** añadir 1..N títulos rápidos con `Enter`.
     2. **Prioridad del día:** marcar cuál(es) serán `prioridad: 'del_dia'` (×1,5).
     3. **Dificultad estimada:** asignar `baja` / `media` / `alta` viendo la recompensa estimada en vivo (`calcularRecompensaMision`).
     4. **Confirmación:** creación en lote en IndexedDB (`crearMisionesEnLote` en `operaciones.ts` dentro de una única transacción `rw`).
-- [ ] **`T-07.2` — Integrar puntos de entrada sin romper la bienvenida única diaria (`OPEN-07`)**
+- [x] **`T-07.2` — Integrar puntos de entrada sin romper la bienvenida única diaria (`OPEN-07`)**
   - **Archivos:** `src/features/pueblo/VistaPueblo.tsx`, `src/features/misiones/VistaMisiones.tsx`, `src/db/operaciones.ts`
   - **Detalle:** Conectar el botón *«Planificar misiones»* de la bienvenida diaria en `VistaPueblo` y un botón secundario *«Planificar con la Guía»* en `VistaMisiones` (manteniendo siempre visible el formulario de alta rápida actual).
-- [ ] **`T-07.3` — Verificación transaccional y UX**
+- [x] **`T-07.3` — Verificación transaccional y UX**
   - **Criterio de aceptación:** Completar el asistente crea todas las misiones atómicamente, registra la bienvenida diaria si corresponde y permite cancelar o editar cualquier objetivo sin penalización (`RN-02`).
 
 ---
@@ -392,13 +392,13 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 
 #### Subtareas
 
-- [ ] **`T-08.1` — Mostrar nombres reales de participantes en expediciones del Historial**
+- [x] **`T-08.1` — Mostrar nombres reales de participantes en expediciones del Historial**
   - **Archivos:** `src/features/historial/eventosHistorial.ts`, `src/features/historial/VistaHistorial.tsx`
   - **Detalle:** Pasar `personajes` a `construirEventosHistorial` para resolver `expedicion.personajesIds` a sus nombres visibles (ej. *«Participantes: Aventurera, Guía»*) en lugar de `Participantes: 2` (líneas 167–168 actuales).
-- [ ] **`T-08.2` — Agregar filtros por período y filtro exclusivo de reflexiones**
+- [x] **`T-08.2` — Agregar filtros por período y filtro exclusivo de reflexiones**
   - **Archivos:** `src/features/historial/VistaHistorial.tsx`, `src/features/historial/eventosHistorial.ts`
   - **Detalle:** Sumar selector de período (`7 días`, `30 días`, `Este mes`, `Todo`), interruptor *«Solo con reflexión privada»* (que también busque dentro del texto de `evento.reflexion`) y tarjetas de resumen para el período filtrado (minutos enfocados, misiones y sesiones).
-- [ ] **`T-08.3` — Exportación legible del diario e historial a Markdown y CSV**
+- [x] **`T-08.3` — Exportación legible del diario e historial a Markdown y CSV**
   - **Archivos:** `[NUEVO] src/features/historial/exportacionLegible.ts`, `[NUEVO] src/features/historial/exportacionLegible.test.ts`, `src/features/historial/VistaHistorial.tsx`
   - **Detalle:** Generar descargas locales en **Markdown** (diario de libros completados, reflexiones ordenadas por fecha y resumen de logros) y **CSV** (tabla plana con escapado RFC 4180 de comillas/saltos de línea) complementando el respaldo técnico JSON existente en `respaldo.ts`.
 
@@ -410,13 +410,13 @@ Toda implementación derivada de este plan debe respetar las decisiones confirma
 
 #### Subtareas
 
-- [ ] **`T-09.1` — Endurecer `validarRespaldo` con enums e integridad referencial**
+- [x] **`T-09.1` — Endurecer `validarRespaldo` con enums e integridad referencial**
   - **Archivos:** `src/db/respaldo.ts`, `src/db/respaldo.test.ts`
   - **Detalle:** Validar dominios cerrados (`prioridad`, `dificultad`, `estado` de misiones/expediciones/libros, `rol` de personajes, `estadoVisual` y `tipo` de edificios), tipos de strings requeridos (`titulo`, `actividad`, `nombre`) y coherencia referencial (`registrosLectura.libroId` debe apuntar a un `libro.id` presente en el respaldo; `expediciones.personajesIds` debe ser arreglo de strings válidos), reportando errores en español claros por tabla y número de registro.
-- [ ] **`T-09.2` — Manejo de cuota IndexedDB y utilidad de diagnóstico de almacenamiento**
+- [x] **`T-09.2` — Manejo de cuota IndexedDB y utilidad de diagnóstico de almacenamiento**
   - **Archivos:** `src/db/respaldo.ts`, `src/features/historial/VistaHistorial.tsx`
   - **Detalle:** Mostrar espacio estimado ocupado si `navigator.storage?.estimate` está disponible, y capturar `QuotaExceededError` al subir portadas o escribir registros dando un mensaje claro que recomiende exportar respaldo o reducir tamaño de portadas.
-- [ ] **`T-09.3` — Opción protegida de reinicio limpio de datos locales**
+- [x] **`T-09.3` — Opción protegida de reinicio limpio de datos locales**
   - **Archivos:** `src/db/operaciones.ts`, `src/features/historial/VistaHistorial.tsx`
   - **Detalle:** Añadir función atómica `reiniciarDatosLocales(base = db)` que limpie las tablas y vuelva a ejecutar `inicializarBaseDatos(base)`, expuesta dentro del panel desplegable de respaldo en `VistaHistorial` con modal de doble confirmación (recomendando exportar respaldo JSON antes).
 

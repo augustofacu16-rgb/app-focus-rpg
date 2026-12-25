@@ -2,11 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Timer } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { db } from '../../db/baseDatos';
-import {
-  calcularTiemposExpedicion,
-  formatearDuracion,
-  useRelojReal,
-} from '../../features/expediciones/relojExpedicion';
+import { formatearDuracion } from '../../features/expediciones/relojExpedicion';
+import { useVigilanciaExpedicionActiva } from '../../features/expediciones/useVigilanciaExpedicionActiva';
 import { IndicadorRecurso } from '../componentes/IndicadorRecurso';
 import { esVistaInmersiva, VISTAS, type VistaActiva } from './navegacion';
 
@@ -24,19 +21,9 @@ export function MarcoPrincipal({
   vistaActual,
   children,
 }: PropiedadesMarcoPrincipal) {
-  const expedicionActiva = useLiveQuery(() =>
-    db.expediciones.where('estado').equals('activa').first(),
-  );
+  const { expedicionActiva, tiemposActiva } =
+    useVigilanciaExpedicionActiva(vistaActual);
   const recursos = useLiveQuery(() => db.recursos.get('principal'));
-  const ahoraMs = useRelojReal(Boolean(expedicionActiva));
-
-  const tiemposActiva = expedicionActiva
-    ? calcularTiemposExpedicion(
-        expedicionActiva.iniciadaEn,
-        expedicionActiva.duracionPlanificadaMs,
-        ahoraMs,
-      )
-    : null;
 
   const textoEstadoExpedicion = tiemposActiva
     ? tiemposActiva.finalizada

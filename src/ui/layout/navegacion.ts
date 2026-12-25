@@ -59,6 +59,29 @@ export function esVistaInmersiva(vista: VistaActiva): boolean {
 }
 
 /**
+ * Extrae un parámetro de consulta del segmento posterior a `?` dentro de `location.hash`.
+ * Aplica `trim()` y devuelve `null` si está ausente o vacío.
+ */
+export function extraerParametroHash(
+  hash: string,
+  clave: string,
+): string | null {
+  const indiceConsulta = hash.indexOf('?');
+  if (indiceConsulta === -1) {
+    return null;
+  }
+
+  const parametros = new URLSearchParams(hash.slice(indiceConsulta + 1));
+  const crudo = parametros.get(clave);
+  if (crudo === null) {
+    return null;
+  }
+
+  const limpio = crudo.trim();
+  return limpio.length > 0 ? limpio : null;
+}
+
+/**
  * Resuelve un hash de URL en una vista válida o en el estado `'no-encontrada'`.
  * - Hash vacío, `#` o `#/` -> `'pueblo'`.
  * - Anclas internas (ej. `#contenido-principal`) -> `null` (no alteran la vista).

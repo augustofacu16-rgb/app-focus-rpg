@@ -1,6 +1,7 @@
 import { Lock, Sparkles } from 'lucide-react';
 import { type FormEvent, useId, useRef, useState } from 'react';
 import balance from '../../content/balance.json';
+import { formatearErrorAlmacenamiento } from '../../db/respaldo';
 import {
   esFechaDDMMAAAAValida,
   formatearFechaDDMMAAAA,
@@ -249,8 +250,10 @@ export function FormularioLibroContenido({
       onGuardado?.();
     } catch (err) {
       setErrores({
-        general:
-          err instanceof Error ? err.message : 'No se pudo guardar el libro.',
+        general: formatearErrorAlmacenamiento(
+          err,
+          'No se pudo guardar el libro.',
+        ),
       });
     } finally {
       setGuardando(false);
@@ -562,6 +565,7 @@ export interface DatosFormularioSesion {
 
 interface PropiedadesFormularioSesionLecturaContenido {
   capituloSugerido?: string;
+  minutosIniciales?: number;
   sesionEditar?: RegistroLectura | null;
   onCancelar: () => void;
   onGuardar: (datos: DatosFormularioSesion) => Promise<void>;
@@ -572,6 +576,7 @@ interface PropiedadesDialogoSesionLectura {
   abierto: boolean;
   tituloLibro: string;
   capituloSugerido?: string;
+  minutosIniciales?: number;
   sesionEditar?: RegistroLectura | null;
   onCerrar: () => void;
   onGuardar: (datos: DatosFormularioSesion) => Promise<void>;
@@ -580,6 +585,7 @@ interface PropiedadesDialogoSesionLectura {
 /** Contenido reutilizable del formulario para registrar o editar una sesión de lectura (`[P51]`). */
 export function FormularioSesionLecturaContenido({
   capituloSugerido,
+  minutosIniciales,
   sesionEditar = null,
   onCancelar,
   onGuardar,
@@ -601,8 +607,12 @@ export function FormularioSesionLecturaContenido({
   const [fechaTexto, setFechaTexto] = useState(() =>
     formatearFechaDDMMAAAA(sesionEditar?.fecha ?? obtenerFechaLocalISO()),
   );
-  const [minutos, setMinutos] = useState(
-    sesionEditar ? String(sesionEditar.minutos) : '25',
+  const [minutos, setMinutos] = useState(() =>
+    sesionEditar
+      ? String(sesionEditar.minutos)
+      : minutosIniciales !== undefined
+        ? String(Math.max(1, Math.round(minutosIniciales)))
+        : '25',
   );
   const [paginasLeidas, setPaginasLeidas] = useState(
     sesionEditar ? String(sesionEditar.paginasLeidas) : '0',
@@ -704,8 +714,10 @@ export function FormularioSesionLecturaContenido({
       onGuardado?.();
     } catch (err) {
       setErrores({
-        general:
-          err instanceof Error ? err.message : 'No se pudo guardar la sesión.',
+        general: formatearErrorAlmacenamiento(
+          err,
+          'No se pudo guardar la sesión.',
+        ),
       });
     } finally {
       setGuardando(false);
@@ -934,6 +946,7 @@ export function DialogoSesionLectura({
   abierto,
   tituloLibro,
   capituloSugerido,
+  minutosIniciales,
   sesionEditar = null,
   onCerrar,
   onGuardar,
@@ -949,6 +962,7 @@ export function DialogoSesionLectura({
     >
       <FormularioSesionLecturaContenido
         capituloSugerido={capituloSugerido}
+        minutosIniciales={minutosIniciales}
         sesionEditar={sesionEditar}
         onCancelar={onCerrar}
         onGuardar={onGuardar}

@@ -28,7 +28,7 @@ import type {
   Recursos,
   RegistroLectura,
 } from '../domain/tipos';
-import { type BaseDatosFocus, db } from './baseDatos';
+import { type BaseDatosFocus, db, inicializarBaseDatos } from './baseDatos';
 
 /** Resumen de subida de nivel de un personaje tras recibir experiencia. */
 export interface CambioNivelPersonaje {
@@ -347,12 +347,51 @@ export async function reactivarMisionHoy(
   });
 }
 
-/** Elimina una misión de la base local si no fue completada. */
+/** Crea múltiples misiones diarias en una única transacción atómica. */
+export async function crearMisionesEnLote(
+  misiones: {
+    titulo: string;
+    prioridad: Prioridad;
+    dificultad: Dificultad;
+    fecha?: string;
+  }[],
+  base: BaseDatosFocus = db,
+): Promise<number[]> {
+  if (misiones.length === 0) {
+    throw new Error('Indicá al menos una misión para crear en lote.');
+  }
+
+  const ahora = Date.now();
+  const fechaPorDefecto = obtenerFechaLocalISO(new Date(ahora));
+  const preparadas: Omit<Mision, 'id'>[] = misiones.map((datos) => ({
+    titulo: exigirTextoValido(datos.titulo, {
+      max: LIMITES_TEXTO.tituloMision,
+      etiqueta: 'título de la misión',
+      requerido: true,
+    }),
+    prioridad: datos.prioridad,
+    dificultad: datos.dificultad,
+    fecha: exigirFechaISOValida(datos.fecha ?? fechaPorDefecto, 'la misión'),
+    estado: 'pendiente',
+    creadaEn: ahora,
+  }));
+
+  return base.transaction('rw', [base.misiones], async () => {
+    const ids: number[] = [];
+    for (const mision of preparadas) {
+      const id = await base.misiones.add(mision);
+      ids.push(id!);
+    }
+    return ids;
+  });
+}
+
+/** Elimina una misión de la base local si no fue completada y desasocia sus expediciones. */
 export async function eliminarMision(
   id: number,
   base: BaseDatosFocus = db,
 ): Promise<void> {
-  await base.transaction('rw', [base.misiones], async () => {
+  await base.transaction('rw', [base.misiones, base.expediciones], async () => {
     const existente = await base.misiones.get(id);
     if (!existente) {
       return;
@@ -361,6 +400,15 @@ export async function eliminarMision(
       throw new Error(
         'No se puede eliminar una misión completada para preservar la coherencia con las recompensas acreditadas.',
       );
+    }
+
+    const expedicionesAsociadas = await base.expediciones
+      .filter((expedicion) => expedicion.misionId === id)
+      .toArray();
+    for (const expedicion of expedicionesAsociadas) {
+      if (expedicion.id !== undefined) {
+        await base.expediciones.update(expedicion.id, { misionId: undefined });
+      }
     }
 
     await base.misiones.delete(id);
@@ -1223,4 +1271,40 @@ export async function guardarNombreJugador(
   });
 
   return validacion.valorLimpio;
+}
+
+/**
+ * Elimina todos los datos locales de usuario y restaura el estado inicial idempotente.
+ * La carga inicial corre después de cerrar la transacción de limpieza para evitar conflictos de scope en Dexie.
+ */
+export async function reiniciarDatosLocales(
+  base: BaseDatosFocus = db,
+): Promise<void> {
+  await base.transaction(
+    'rw',
+    [
+      base.misiones,
+      base.expediciones,
+      base.personajes,
+      base.libros,
+      base.registrosLectura,
+      base.edificios,
+      base.recursos,
+      base.estadoJugador,
+    ],
+    async () => {
+      await Promise.all([
+        base.misiones.clear(),
+        base.expediciones.clear(),
+        base.personajes.clear(),
+        base.libros.clear(),
+        base.registrosLectura.clear(),
+        base.edificios.clear(),
+        base.recursos.clear(),
+        base.estadoJugador.clear(),
+      ]);
+    },
+  );
+
+  await inicializarBaseDatos(base);
 }
