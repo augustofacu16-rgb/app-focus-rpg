@@ -208,9 +208,32 @@ app-focus-rpg/
 
 ---
 
+## Repositorio de Contenido y Arte en Google Drive (`AppFocusRPG`)
+
+Además del repositorio de código, el proyecto cuenta con una carpeta compartida en Google Drive (**[`AppFocusRPG`](https://drive.google.com/drive/folders/1krVIvNIVVhdsDbjrKh4HMbDLKP2iVmkB)**) que funciona como **fuente de verdad creativa y de diseño del cliente** (`DEC-05`), desacoplada del código fuente.
+
+### Estructura y contenido por apartado
+
+| Carpeta | Contenido actual | Para qué sirve a futuro |
+| :--- | :--- | :--- |
+| **`00) GUIA/`** | `Guia de Carga`, `Indice General Master` | Reglas de carga, nomenclatura y mapa maestro para que cliente y equipo mantengan ordenado el material antes de integrarlo al repo. |
+| **`01) CONCEPTO Y DISEÑO/`** | `Economia y Progresion/Progresion y Economia`, `Reglas y Balance/Stats y Balance`, `Vision y Caracteristicas/Caracteristicas Core` | Fuente para calibrar `src/content/balance.json`, fórmulas de XP/economía (`OPEN-08`, `OPEN-09`, `OPEN-25`), stats de combate (`HP`, `ATK`, `DEF`, `SPD`, `Crit%`) y reglas core. |
+| **`02) PERSONAJES/`** | `PLANTILLA PERSONAJE/` (`Ficha_NombrePersonaje`, `Dialogos_NombrePersonaje`, `Interacciones_NombrePersonaje`, `Imagenes/Finales/`, `Imagenes/Referencias/`) | Estandariza el alta de futuros aventureros y NPCs (`T-26`, `T-31`): datos para `src/content/personajes.json`, diálogos y sprites finales para `public/assets/personajes/`. |
+| **`03) MUNDO Y NIVELES/`** | `Mapa General/`, `PLANTILLA NIVEL/`, y 6 zonas creadas (`01_Pueblo`, `02_Espacio_Etereo`, `03_Biblioteca`, `04_Campo_Entrenamiento`, `05_Bosque`, `05_Desierto`) con diseño, eventos/diálogos y fondos `.webp` finales | Provee los escenarios definitivos (`public/assets/fondos/`), el diseño de zonas de expedición/campaña (`T-34`) y la evolución visual de edificios (`edificios.json`). |
+| **`04) DIALOGOS Y NARRATIVA/`** | `Eventos Generales/Textos Sistema y Tutorial`, `Glosario y Tono`, `Historia Principal/` | Centraliza guiones, tono narrativo, textos de sistema/tutorial y cinemáticas para volcar en `src/content/dialogos.json` y `cinematicas.json` (`T-21`, `T-22`). |
+| **`05) ASSETS GENERALES/`** | `Audio y Música/`, `Referencias Visuales/`, `UI e Iconos/` | Contenedor de música ambiental (pueblo/biblioteca), efectos de sonido (`public/assets/audio/`), íconos y referencias de interfaz (`T-22`). |
+| **`OTROS/`** | `Informe_Revision_Pre-MVP_v0.4.docx`, `MuestraApp_Demo_PreMVP_v0.4.mp4` | Canal de intercambio de **demos grabadas** y **informes de devolución/auditoría** con comentarios entre cliente y desarrollo. |
+
+### Uso operativo del Drive en futuras iteraciones
+1. **Sincronización *data-driven*:** cada vez que el cliente finaliza un fondo `.webp`, sprite, diálogo o tabla de balance en el Drive, se traduce directamente a `public/assets/` y `src/content/*.json` sin reescribir la arquitectura del motor.
+2. **Escalado ordenado de contenido:** para sumar nuevos personajes o niveles de campaña/expedición se reutilizan `PLANTILLA PERSONAJE` y `PLANTILLA NIVEL`, asegurando que no falten campos ni archivos requeridos por la app.
+3. **Cierre de dudas abiertas (`OPEN-XX`):** los documentos de `01) CONCEPTO Y DISEÑO/` y las entregas en `OTROS/` sirven para validar y cerrar decisiones pendientes antes de implementar cada bloque en código.
+
+---
+
 ## Próximos pasos
 
-Los **Bloques 1 a 4** de [agents/Plan_Inicializacion_Proyecto.md](./agents/Plan_Inicializacion_Proyecto.md) ya están completados. Los siguientes pasos dependen de definiciones y entregables del cliente:
+Los **Bloques 1 a 4** de [agents/Plan_Inicializacion_Proyecto.md](./agents/Plan_Inicializacion_Proyecto.md) y la **Ola A/B** están completados. El foco actual está en la **Ola 0 (Pre-MVP v0.4)** documentada en [agents/TASKS.md](./agents/TASKS.md):
 
-1. **Definiciones pendientes con el cliente:** confirmar balance fino (`OPEN-08`..`OPEN-10`), nivel de animaciones (`OPEN-06`) y si se incorpora el **"modo rápido"** de `OPEN-07` *(la primera sesión única diaria y no repetición de novedades ya están implementadas)*.
-2. **Integración de arte y guiones (`DEC-05`):** incorporar fondos, sprites por expresión y diálogos definitivos en `public/assets/` y `src/content/*.json` sin modificar el motor funcional.
+1. **Cierre de ciclo jugable (`T-31` a `T-37`):** separar ciudadanos y aventureros + 2 aventureros provisionales, completar el flujo de concentración (etiquetas, temporizador `+/-` 5 min, bloqueo de navegación y resultados reales), implementar el primer combate automático y mapa de campaña, ajustar Biblioteca/Misiones/Historial y pulir cinemáticas.
+2. **Definiciones abiertas con el cliente:** resolver los puntos `OPEN-24`..`OPEN-28` en [docs/Auditoria_Dudas_Cliente.md](./docs/Auditoria_Dudas_Cliente.md) y mantener sincronizados los entregables creativos desde el Drive `AppFocusRPG`.

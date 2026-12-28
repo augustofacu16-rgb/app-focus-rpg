@@ -14,26 +14,59 @@ Registro vivo de dudas, preguntas abiertas y definiciones pendientes con el clie
 
 - [ ] **OPEN-06 — Nivel de animaciones:** ¿Para los personajes y escenas alcanza con transiciones suaves de sprites/expresiones (estilo novela visual clásica), o se busca algo más animado (Live2D, Rive, cuadro por cuadro)?
   - *Impacto:* complejidad técnica de renderizado y carga de producción de assets. *(Complemento sugerido fuera de tu borrador).*
-  - *Respuesta:* *(pendiente)*
+  - *Actualización (2026-12-27, Informe Pre-MVP v0.4):* Las animaciones de combate, cinemáticas de restauración y transiciones entre escenarios quedan diferidas para etapas posteriores; en el próximo prototipo bastan barras de vida, nombres y registro de ataques.
+  - *Respuesta:* *(pendiente para fase posterior)*
 
 - [ ] **OPEN-07 — Modo rápido y primera sesión única del día** `[Parcialmente resuelta]`**:** ¿Te parece sumar un "modo rápido" para días con poco tiempo? Y respecto al chat/bienvenida con la guía: ¿debería ser único en la **primera sesión del día**, evitando que en la 2da entrada se repitan diálogos, visuales, interfaz y procesamiento de novedades previas (ej.: si un personaje subió de nivel de un día a otro o se desbloqueó algo nuevo)?
   - *Impacto:* flujo de entrada diario, persistencia de fecha de última visita / eventos ya vistos y usabilidad sin fricción (`RNF-02`).
   - *Respuesta (2026-12-23):*
     - **Confirmado — Primera sesión única del día:** la interacción con la guardiana ocurre una sola vez al día; en entradas posteriores se ingresa directamente a la ciudad. Las notificaciones de desbloqueos y subidas de nivel tampoco deben repetirse.
+    - **Actualización (2026-12-27, Informe Pre-MVP v0.4):** En el primer ingreso del día, el guía saluda y permite registrar misiones mediante un diálogo breve (objetivos, prioridad y dificultad), manteniendo el menú de misiones para gestión posterior. Además, la **bibliotecaria** recibe al jugador con un diálogo breve en el **primer ingreso a la biblioteca de cada día** (en accesos posteriores del mismo día se entra directo, permaneciendo visible para conversaciones voluntarias).
     - **Pendiente — Modo rápido:** el cliente pide que le expliquemos un poco más cómo nos lo imaginamos antes de decidir si se incorpora.
 
-- [ ] **OPEN-21 — Cinemáticas estilo novela visual** `[Parcialmente resuelta]`**:** ¿Cómo deberían verse, cuánto durar y cuándo dispararse las cinemáticas narrativas dentro de la aplicación?
+- [x] ~~**OPEN-21 — Cinemáticas estilo novela visual:** ¿Cómo deberían verse, cuánto durar y cuándo dispararse las cinemáticas narrativas dentro de la aplicación?~~
   - *Contexto / módulo:* Motor transversal de cinemáticas / Novela Visual (introducción, eventos narrativos, hitos de edificios y desbloqueos de vínculo; relacionado con `OPEN-06` y `DEC-05`).
-  - *Fecha:* 2026-12-23
-  - *Respuesta del cliente (2026-12-23):* imagina **pocas cinemáticas al estilo de novela visual**, con una duración estimada de **entre 1 y 5 minutos**.
-  - *Propuesta visual/técnica para validar con demo:* paisaje ilustrado de fondo a pantalla completa, cuadro de diálogo inferior oscuro (gris/negro semitransparente) con el texto y nombre del hablante, aparición en pantalla del personaje que habla y transición dinámica entre personajes cuando participan varios en la misma escena.
-  - *Pendiente de cierre:* armar el esqueleto reutilizable del motor con una **cinemática básica inicial de prueba** (`T-27`), mostrársela al cliente para validar formato visual, ritmo, transiciones entre hablantes y definir disparadores y guiones definitivos.
+  - *Estado:* Resuelta en lo funcional y UX de reproducción (2026-12-27, Informe Pre-MVP v0.4). *(Quedan para diseño futuro del cliente los guiones y disparadores definitivos).*
+  - *Respuesta (2026-12-23 y 2026-12-27):* Pocas cinemáticas al estilo novela visual (1 a 5 minutos), con paisaje de fondo, cuadro oscuro inferior y transición entre hablantes. En el informe v0.4 el cliente **aprobó la eliminación de los botones anterior/siguiente y del contador**, el **avance al pulsar la pantalla**, el **modo automático** y mantener una **opción para saltar la cinemática** cuando corresponda.
 
-- [ ] **OPEN-23 — Asignación de experiencia (XP) en misiones:** ¿Bajo qué criterios y condiciones debería asignarse la experiencia (XP) al completar misiones? (Por ejemplo: si depende solo de dificultad/prioridad, si requiere condiciones adicionales o vínculo con tiempo/expediciones, qué personajes la reciben —todos los aventureros, solo equipo activo o según tipo de misión—, y cómo convive con la XP otorgada por expediciones vinculadas a una misión).
+- [x] ~~**OPEN-23 — Asignación de experiencia (XP) en misiones:** ¿Bajo qué criterios y condiciones debería asignarse la experiencia (XP) al completar misiones?~~
   - *Contexto / módulo:* Misiones (`VistaMisiones`, `calcularRecompensaMision`, `completarMisionSinTemporizador`, `balance.json`; relacionado con `OPEN-09` y `T-19`).
-  - *Fecha:* 2026-12-24
-  - *Nota actual:* En el MVP se usa una fórmula provisional configurable en `balance.json` (`xpPorDificultad` × `multiplicadorPrioridadDelDia`) acreditada a personajes con rol `'aventurero'`.
-  - *Respuesta:* *(pendiente — a conversar con el cliente)*
+  - *Estado:* Resuelta para XP de aventureros (2026-12-27, Informe Pre-MVP v0.4).
+  - *Respuesta (2026-12-27):* **No otorgar XP de aventureros por completar misiones** (ni por batallas de campaña). Las misiones mantienen monedas y vínculo con el guía como recompensas. La **XP de aventureros se obtiene exclusivamente mediante sesiones de concentración** (expediciones). *(Nota: el cliente evalúa en el Anexo si existirá una XP general del jugador distinta de la de combate; ver `OPEN-24`).*
+
+- [ ] **OPEN-24 — Comportamiento al alcanzar el límite de 3 horas en cronómetro y tope diario** `[Nueva — Anexo v0.4]`**:** Al usar el modo cronómetro (límite de recompensas de 3 horas), ¿al llegar al límite se finaliza automáticamente la sesión o se sigue registrando tiempo sin recompensas? ¿Se mantiene o ajusta el tope diario de recompensa plena de 240 minutos visto en la demo?
+  - *Contexto / módulo:* Expediciones y Biblioteca (`balance.json`, `relojExpedicion`, `operaciones.ts`).
+  - *Fecha:* 2026-12-27 (Informe Pre-MVP v0.4)
+  - *Respuesta:* *(pendiente de definición por el cliente)*
+
+- [ ] **OPEN-25 — Experiencia general del jugador y economía (oro / moneda premium)** `[Nueva — Anexo v0.4]`**:** ¿Existirá una experiencia general del jugador distinta de la XP de aventureros (donde podrían aportar las misiones)? ¿Habrá una moneda premium (gemas/diamantes) además del oro común, y la misión prioritaria diaria entregará una? ¿Qué usos concretos tendrán oro y materiales?
+  - *Contexto / módulo:* Recursos, Misiones, Progresión (`recursos`, `estadoJugador`, `balance.json`).
+  - *Fecha:* 2026-12-27 (Informe Pre-MVP v0.4)
+  - *Respuesta:* *(pendiente de definición por el cliente)*
+
+- [ ] **OPEN-26 — Barra inferior de party en Pueblo y pestaña unificada de Personajes** `[Nueva — Comentarios v0.4]`**:**
+  - *Contexto / módulo:* `VistaPueblo.tsx`, `VistaAventureros.tsx` (Comentarios `[0]` y `[11]` de Augusto, 2026-12-28).
+  - *Planteo:*
+    1. En lugar de eliminar la barra inferior del Pueblo, conservarla como **barra de la party configurada actual** (solo aventureros, permitiendo futuros accesos rápidos).
+    2. En lugar de crear un apartado separado para «conocidos», **unificar en una sola pestaña de Personajes** diferenciando visualmente entre **Aventureros** (participan en progreso/expediciones/combate) y **NPCs / Ciudadanos** (`guia`, `bibliotecaria`, centrados en vínculo).
+  - *Respuesta del cliente:* *(pendiente de confirmación con Bautista)*
+
+- [ ] **OPEN-27 — Misiones: diálogo diario opcional, inmutabilidad total, vencidas sin posponer e Historial** `[Nueva — Comentarios v0.4]`**:**
+  - *Contexto / módulo:* `VistaMisiones.tsx`, `TarjetaMision.tsx`, `VistaHistorial.tsx` (Comentarios `[1]` y `[2]` de Augusto, 2026-12-28).
+  - *Planteo:*
+    1. El registro de misiones en el primer ingreso diario con el Guía debe ser una **opción voluntaria** (el usuario puede entrar sin querer registrar misiones en ese momento).
+    2. Evaluar quitar el botón **«Editar»** en todas las misiones para que sean **inmutables** desde su creación.
+    3. Si el usuario anota una misión para hoy, olvida posponerla y la completa al día siguiente, **que no sume XP ni monedas** (evitar farmeo retroactivo).
+    4. Aclarar si el **Historial** debe permanecer como una pestaña/visor aparte.
+  - *Respuesta del cliente:* *(pendiente de confirmación con Bautista)*
+
+- [ ] **OPEN-28 — Etiqueta «lectura» en Expediciones vs. Biblioteca, Cronómetro y términos «sesión» / «fracaso al azar»** `[Nueva — Comentarios v0.4]`**:**
+  - *Contexto / módulo:* `VistaExpedicion.tsx`, `VistaBiblioteca.tsx` (Comentarios `[3]`, `[4]`, `[6]` y `[8]` de Augusto, 2026-12-28).
+  - *Planteo:*
+    1. **Etiqueta `lectura` vs. Biblioteca:** cómo conviven las etiquetas de actividad en Expediciones con el flujo de libros/lectura de la Biblioteca.
+    2. **Cronómetro (tiempo ascendente):** aclarar su utilidad concreta, dónde iría en la interfaz y qué mecánicas/recompensas afectaría (en contraste con el Temporizador con botones `+/-` de 5 min hasta 180 min).
+    3. **Aclaraciones terminológicas:** precisar a qué se refiere el informe con «sesión» en cada contexto y por qué menciona que una sesión completada «no debe fracasar al azar».
+  - *Respuesta del cliente:* *(pendiente de confirmación con Bautista)*
 
 ---
 
@@ -41,22 +74,25 @@ Registro vivo de dudas, preguntas abiertas y definiciones pendientes con el clie
 
 > Dudas de balance fino y otras consultas no esenciales para la etapa temprana.
 
-- [ ] **OPEN-08 — Ritmo de progreso de la Biblioteca** `[Postergada]`**:** ¿Cuántas horas de lectura (o libros completados) deberían hacer falta para restaurar la biblioteca del estado 1 al 2 y al 3?
-  - *Nota:* mientras tanto se pueden usar valores provisorios configurables en `src/content/balance.json`.
-  - *Respuesta (avance 2026-12-23):* el cliente se sentará a definir el sistema de progresión al día siguiente (ver nota en **OPEN-09**).
+- [ ] **OPEN-08 — Ritmo de progreso y XP de la Biblioteca** `[Postergada]`**:** ¿Cómo se calcula la experiencia propia de la biblioteca a partir del tiempo leído, los libros completados y el vínculo con la bibliotecaria, y cuáles serán los umbrales de restauración (estado 1 → 2 → 3)?
+  - *Nota:* En `Informe_Revision_Pre-MVP_v0.4.docx` (2026-12-27) el cliente definió que la restauración debe progresar mediante **experiencia propia de la biblioteca** calculada desde actividades de lectura (no solo un contador de minutos).
+  - *Respuesta (avance 2026-12-27):* El reparto exacto de puntos, umbrales y cinemáticas de mejora quedan pendientes de diseño por el cliente (Anexo v0.4). Mientras tanto se mantienen valores provisorios en `src/content/balance.json`.
 
-- [ ] **OPEN-09 — Reglas de expediciones** `[Postergada]`**:** ¿Cuántos aventureros se pueden enviar juntos como máximo? Si se interrumpe una sesión antes de tiempo, ¿hay un tiempo mínimo (ej. 5 min) para recibir recompensa parcial?
-  - *Nota:* mientras tanto se pueden usar valores provisorios configurables en `src/content/balance.json` (`maxAventurerosPorExpedicion: 3`, `minutosMinimosParaRecompensa: 1`).
-  - *Respuesta (avance 2026-12-23):* el cliente va a definir el sistema de progresión próximamente (indicó "mañana"). De momento, plantea que todos los personajes tendrán un **nivel afectivo** (para desbloquear sus historias) y que los aventureros además tendrán un **nivel de experiencia**, cuya utilidad exacta y reglas de expediciones aún están por definirse. Respecto al cupo de acompañantes/aventureros, ver **OPEN-20**.
+- [ ] **OPEN-09 — Reglas de expediciones, estadísticas de combate y progresión** `[Postergada]`**:** ¿Cuál será el balance definitivo de recompensas, tiempo mínimo para recompensa parcial en interrupciones, escalado de estadísticas de combate (`HP`, `ATK`, `DEF`, `SPD`, `Crit%`) y diseño completo de niveles/enemigos/jefes de campaña?
+  - *Nota:* mientras tanto se usan valores provisorios configurables en `src/content/balance.json` (`minutosMinimosParaRecompensa: 1`).
+  - *Respuesta (avance 2026-12-27, Informe Pre-MVP v0.4):*
+    - **Vínculo vs XP:** Todos los personajes conocidos tienen **nivel de vínculo afectivo** (para desbloquear historias). Solo los **aventureros** tienen XP y estadísticas de combate (`HP`, `ATK`, `DEF`, `SPD`, `Crit%`).
+    - **Reglas cerradas en v0.4:** sesiones completadas nunca fracasan al azar; interrupciones conservan recompensa proporcional sin penalización ni tasa de fracaso; XP de aventureros es exclusiva de concentración (ni misiones ni batallas dan XP); temporizador en múltiplos de 5 min hasta 3h y cronómetro con tope de recompensa de 3h.
+    - **Pendiente (Anexo v0.4):** ajuste fino de fórmulas, balance de combate, campaña completa y reclutamiento.
 
 - [ ] **OPEN-10 — "Racha flexible" y tope anti-exceso** `[Postergada]`**:** ¿Cómo deberían funcionar? (ej.: días de descanso que no rompen racha, tope diario de XP, rendimientos decrecientes tras X horas).
-  - *Respuesta:* *(pendiente — sujeto a la definición del sistema de progresión)*
+  - *Respuesta:* *(pendiente — sujeto a la definición del sistema de progresión; ver también `OPEN-24` sobre el límite de 240 min en la demo)*.
 
-- [ ] **OPEN-20 — Cantidad de acompañantes activos** `[Parcialmente resuelta]`**:** ¿Cuántos acompañantes podrá tener activos el usuario en simultáneo (en el equipo/pueblo y/o al enviarlos juntos a una expedición)?
-  - *Contexto / módulo:* Aventureros, Pueblo (barra inferior de equipo) y Expediciones (`OPEN-09`, `balance.json`).
-  - *Fecha:* 2026-12-23
-  - *Respuesta (avance 2026-12-23):* el cliente indicó que lo ideal sería **entre 1 y 5** acompañantes activos. En el MVP actual existen 3 personajes base (`guia`, `aventurera`, `bibliotecaria`) y `src/content/balance.json` conserva el valor provisorio `maxAventurerosPorExpedicion: 3`.
-  - *Pendiente de cierre:* confirmar el tope exacto dentro del rango 1–5 cuando se incorporen más personajes y precisar si ese límite rige para un equipo/party activo en el pueblo, para los participantes de cada expedición, o para ambos.
+- [ ] **OPEN-20 — Cantidad de acompañantes activos** `[Parcialmente resuelta]`**:** ¿Cuántos acompañantes podrá tener activos el usuario en simultáneo (en la party de combate y al enviarlos a una expedición)?
+  - *Contexto / módulo:* Aventureros, Expediciones y Campaña (`OPEN-09`, `balance.json`).
+  - *Fecha:* 2026-12-23 (actualizada 2026-12-27)
+  - *Respuesta (2026-12-27, Informe Pre-MVP v0.4):* Confirmado que la **party de combate tendrá hasta 5 integrantes** (con 3 aventureros iniciales provisionales en esta etapa, separando a Guía y Bibliotecaria como ciudadanos no combatientes). Se elimina la barra permanente inferior del pueblo.
+  - *Pendiente de cierre (Anexo v0.4):* definir el número máximo de participantes por **expedición**, considerando el máximo de 5 para la party de combate.
 
 ---
 

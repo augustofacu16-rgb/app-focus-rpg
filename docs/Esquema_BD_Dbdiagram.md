@@ -392,3 +392,18 @@ Ref fk_exp_pj_expedicion: expedicion_personajes.expedicion_id > expediciones.id 
 Ref fk_exp_pj_personaje: expedicion_personajes.personaje_id > personajes.id
 Ref fk_registros_libro: registros_lectura.libro_id > libros.id [delete: cascade]
 ```
+
+---
+
+## 4. Evolución de Esquema Proyectada para Pre-MVP v0.4 (`BaseDatosFocus` v3 — Pendiente)
+
+Según el informe de devolución del cliente (`Informe_Revision_Pre-MVP_v0.4.docx`, 2026-12-27; decisiones `DEC-07`..`DEC-12`), la siguiente iteración de código requerirá actualizar `BaseDatosFocus` a **v3** y `Respaldo` con los siguientes cambios:
+
+| Tabla / Store | Cambio proyectado (v3) | Motivo / Trazabilidad (`DEC` / `RF`) |
+| :--- | :--- | :--- |
+| `estado_jugador` | Agregar `ultima_visita_biblioteca_fecha varchar(10) nullable` | Saludo diario único de la bibliotecaria al primer ingreso del día a la Biblioteca (`DEC-10`, `OPEN-07`). |
+| `personajes` | Separar ciudadanos (`guia`, `bibliotecaria`) de aventureros (`aventurero`). Incorporar 2 aventureros provisionales (party inicial de 3; máximo 5 en combate) y estadísticas base/actuales de combate (`hp`, `atk`, `def`, `spd`, `crit_pct` en tabla o derivadas desde `personajes.json` + `nivel`). | `DEC-07`, `DEC-11`, `OPEN-20`. Los ciudadanos no tienen XP de combate ni participan en expediciones/batallas. |
+| `expediciones` | Agregar `etiqueta varchar` (ej. `'estudio'`, `'trabajo'`, `'lectura'`, `'proyectos'`) y `modalidad` (`'temporizador' \| 'cronometro'`). Deprecar `mision_id` en el flujo de creación. | `DEC-09`. Permite estadísticas de tiempo por etiqueta en Historial (`DEC-12`). |
+| `libros` | Exigir `paginas_totales` (`NOT NULL` en altas nuevas) manteniendo compatibilidad de lectura con registros v1/v2. | `DEC-10`. Necesario para barra de progreso y `%` leído. |
+| `edificios` | Agregar `xp int NOT NULL default 0` (experiencia propia de restauración de la biblioteca calculada desde actividades de lectura). | `DEC-10`, `OPEN-08`. |
+| `progreso_campana` *(nueva)* | `nivel_id varchar PK`, `superado boolean NOT NULL default false`, `primera_victoria_en bigint nullable`, `intentos int NOT NULL default 0`. | `DEC-11`, `RF-07`. Garantiza desbloqueo secuencial y entrega de recompensas únicamente en la primera victoria (repetición sin farmeo). |

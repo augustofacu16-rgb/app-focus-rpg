@@ -5,18 +5,27 @@
 >
 > **Aclaración metodológica:** Toda clasificación, proceso y requisito de las secciones 1 a 4 se apoya estrictamente en `SRC-01` (con localizadores `[P#]`). Las decisiones confirmadas del proyecto (v0.2) están registradas en la **sección 0**. La sección 6 (*Stacks tecnológicos*) sigue siendo **exploratoria** y conserva las alternativas técnicas originales evaluadas con el cliente.
 
-## 0. Registro de Decisiones Confirmadas (v0.2)
+## 0. Registro de Decisiones Confirmadas (v0.2 – v0.4)
 
-**Fecha de registro:** 2026-12-23
+**Fecha de registro inicial:** 2026-12-23 · **Actualización Pre-MVP v0.4:** 2026-12-27 (fuente: `Informe_Revision_Pre-MVP_v0.4.docx` en Drive `AppFocusRPG/OTROS`)
 
 | ID | Decisión | Detalle | Resuelve / Afecta |
 | :--- | :--- | :--- | :--- |
 | `DEC-01` | **Stack tecnológico** | React + Vite + TypeScript + Tailwind CSS + Framer Motion (paquete `motion`) + IndexedDB (`Dexie.js`). | `OPEN-01` (parcial), `OPEN-12` (motor local), Sección 6.1–6.3 |
-| `DEC-02` | **Plataforma de prueba** | Navegador en PC (vista escritorio y móvil); empaquetado futuro opcional con Capacitor (móvil) / Tauri (escritorio). | `OPEN-01` (parcialmente resuelto), `RNF-05`, `OPEN-02` (pendiente) |
+| `DEC-02` | **Plataforma de prueba** | Navegador en PC (vista escritorio y móvil); empaquetado futuro opcional con Capacitor (móvil) / Tauri (escritorio). En v0.4 escritorio sigue siendo la base; apariencia móvil y segundo plano/offline diferidos para después de cerrar el ciclo de juego. | `OPEN-01` (parcialmente resuelto), `RNF-05`, `OPEN-02` |
 | `DEC-03` | **Idioma** | 100% español (interfaz, mensajes, documentación y comentarios de código). | Transversal (todo el repositorio; sin `OPEN-xx` específico) |
 | `DEC-04` | **IA conversacional** | Descartada hasta completar la aplicación base. | `RES-03`, `OPEN-14` (postergado), `RNF-06` (postergado) |
-| `DEC-05` | **Arte y contenido narrativo** | Arte, escenarios, personajes y diálogos 100% a cargo del cliente → arquitectura dirigida por datos (`src/content/*.json`, `public/assets/`). | `OPEN-04` (resuelto), `DEP-01`, `RNF-04` (`OPEN-05`/`OPEN-06` siguen abiertos para detalle visual) |
+| `DEC-05` | **Arte y contenido narrativo** | Arte, escenarios, personajes y diálogos 100% a cargo del cliente → arquitectura dirigida por datos (`src/content/*.json`, `public/assets/`). | `OPEN-04` (resuelto), `DEP-01`, `RNF-04` (`OPEN-06` sigue abierto para detalle visual) |
 | `DEC-06` | **Cuentas y nube** | Inicio de sesión y sincronización en la nube postergados / a definir; persistencia *local-first* en IndexedDB con respaldo JSON. | `OPEN-12` (resuelto para MVP), `OPEN-13` (resuelto con respaldo JSON), `OPEN-03` (local/offline) |
+| `DEC-07` | **Ciudadanos vs. Aventureros (v0.4)** | Separar ciudadanos (`guia`, `bibliotecaria`) de aventureros (party inicial de 3; hasta 5 en combate). Los ciudadanos no integran party, no van a expediciones/combates ni tienen XP de combate. *(Nota: mantener barra inferior como party actual y unificar Personajes en 1 pestaña quedan sujetos a cierre en `OPEN-26`).* | `RF-03`, `OPEN-20`, `OPEN-26`, `personajes.json` |
+| `DEC-08` | **Regla de XP exclusiva y sin azar (v0.4)** | La XP de aventureros se obtiene **exclusivamente** en sesiones de concentración *(marcado como crítico)*. Misiones otorgan solo monedas y vínculo con el guía. Batallas no dan XP. Sesiones completadas nunca fracasan al azar *(aclaración terminológica pendiente en `OPEN-28`)*. | `OPEN-23` (resuelto), `OPEN-28`, `RF-01.2`, `RF-02.3`, `RF-03.1` |
+| `DEC-09` | **Expediciones: etiquetas, temporizador `+/-` y bloqueo (v0.4)** | Sustituir `misionId` por etiqueta de actividad + nombre libre opcional *(convivencia con `lectura`/Biblioteca en `OPEN-28`)*. **Temporizador:** botones `+/-` en múltiplos de 5 min hasta **180 min** (descartado slider por decisión UI). **Cronómetro:** utilidad/ubicación en revisión (`OPEN-28`). Pantalla dedicada con **bloqueo de navegación** *(crítico)* e interrupción con confirmación sin penalización ni tasa de fracaso. | `RF-02.1`, `RF-02.2`, `RF-02.4`, `OPEN-24`, `OPEN-28` |
+| `DEC-10` | **Biblioteca: Estantería vs. Mesa y XP propia (v0.4)** | Estantería = colección + añadir libro (`paginasTotales` obligatorio, barra y % de progreso). Mesa = iniciar sesión de lectura (temporizador o cronómetro con bloqueo de navegación, y al finalizar pregunta hasta qué página se leyó). Bibliotecaria saluda una vez por día al entrar a la biblioteca. Restauración por **XP propia de biblioteca**. | `RF-04.2`, `RF-04.3`, `OPEN-07`, `OPEN-08` |
+| `DEC-11` | **Campaña y Combate Automático (v0.4)** | Acceso desde el pueblo a mapa de campaña secuencial con jefe final. Combate automático simple con stats (`HP`, `ATK`, `DEF`, `SPD`, `Crit%`), barras de vida y registro de ataques. Primera victoria da oro, materiales, vínculo y desbloqueo; niveles superados son repetibles sin recompensas (con aviso previo). | `RF-07` (nuevo), `RES-01` (se mantiene: sin tiempo real ni 3D), `OPEN-09` |
+| `DEC-12` | **Cinemáticas e Historial (v0.4)** | Cinemáticas sin botones anterior/siguiente ni contador; avance al pulsar pantalla, modo automático y botón saltar. Historial incorpora estadísticas de tiempo por etiquetas. En fichas de aventureros se elimina tasa de finalización y recursos aportados individuales. | `OPEN-21` (resuelto en UX), `RF-05.1`, `RF-06` |
+
+> [!TIP]
+> **Repositorio creativo externo (Google Drive [`AppFocusRPG`](https://drive.google.com/drive/folders/1krVIvNIVVhdsDbjrKh4HMbDLKP2iVmkB)):** bajo `DEC-05`, toda la producción de diseño, balance, narrativa y arte del cliente se centraliza allí (`00) GUIA`, `01) CONCEPTO Y DISEÑO`, `02) PERSONAJES`, `03) MUNDO Y NIVELES`, `04) DIALOGOS Y NARRATIVA`, `05) ASSETS GENERALES` y `OTROS`). El detalle de su estructura y flujo de integración hacia `src/content/` y `public/assets/` está documentado en [README.md](../README.md#repositorio-de-contenido-y-arte-en-google-drive-appfocusrpg).
 
 ---
 
@@ -195,7 +204,8 @@ flowchart TD
 | `RF-05` | Global | Consultar historial de actividades, tiempos y rachas flexibles. | Explícito | — | `[P25]` | Pendiente de validación |
 | `RF-05.1` | Detallado (`RF-05`) | Mostrar historial de actividades realizadas, tiempo dedicado y objetivos completados. | Explícito | — | `[P25]` | Pendiente de validación |
 | `RF-05.2` | Detallado (`RF-05`) | Calcular rachas flexibles con bonificaciones moderadas que no eliminen progreso acumulado al descansar. | Explícito | Definición exacta de racha flexible es `TBD` (`OPEN-10`). | `[P25]` | Pendiente de validación |
-| `RF-06` | Global | Presentar diálogos en formato novela visual con opciones rápidas opcionales. | Explícito | — | `[P51]`, `[P57]`, `[P62]` | Pendiente de validación |
+| `RF-06` | Global | Presentar diálogos en formato novela visual con opciones rápidas opcionales. | Explícito | — | `[P51]`, `[P57]`, `[P62]` | Validado en v0.4 (`DEC-12`) |
+| `RF-07` | Global | Gestionar campaña secuencial y combate automático por estadísticas (`HP`, `ATK`, `DEF`, `SPD`, `Crit%`) con recompensa única en primera victoria. | Acordado (v0.4) | Basado en `Informe_Revision_Pre-MVP_v0.4.docx` (`DEC-11`). | `Informe v0.4 §6` | Aprobado para implementar |
 
 ### 4.3 Requisitos No Funcionales (`RNF`)
 
