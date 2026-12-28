@@ -1,3 +1,12 @@
+/** Duración mínima permitida para el temporizador de lectura en la mesa (en minutos). */
+export const MIN_MINUTOS_LECTURA = 5;
+
+/** Duración máxima permitida para el temporizador de lectura en la mesa (en minutos). */
+export const MAX_MINUTOS_LECTURA = 180;
+
+/** Incremento/decremento por paso del selector de temporizador de lectura (en minutos). */
+export const PASO_MINUTOS_LECTURA = 5;
+
 /** Clave de `localStorage` usada para persistir el temporizador de lectura activo. */
 export const CLAVE_TEMPORIZADOR_LECTURA = 'focus-rpg:temporizador-lectura';
 
@@ -160,5 +169,72 @@ export function calcularEstadoTemporizadorLectura(
     transcurridoMs,
     objetivoAlcanzado: false,
     minutosSugeridos,
+  };
+}
+
+/**
+ * Ajusta los minutos seleccionados del temporizador de lectura sumando `delta`
+ * y acotando el resultado dentro del rango permitido (`MIN_MINUTOS_LECTURA`..`MAX_MINUTOS_LECTURA`).
+ */
+export function ajustarMinutosTemporizadorLectura(
+  actual: number,
+  delta: number,
+): number {
+  const base = Number.isFinite(actual)
+    ? Math.round(actual)
+    : MIN_MINUTOS_LECTURA;
+  const cambio = Number.isFinite(delta) ? Math.round(delta) : 0;
+  return Math.min(
+    MAX_MINUTOS_LECTURA,
+    Math.max(MIN_MINUTOS_LECTURA, base + cambio),
+  );
+}
+
+/**
+ * Calcula cuántas páginas se avanzaron en una sesión a partir de la página
+ * previa del libro y la página final ingresada al cerrar la lectura.
+ */
+export function calcularPaginasLeidasHasta(
+  paginaActual: number,
+  paginaFinal: number,
+  paginasTotales?: number,
+): { ok: boolean; paginasLeidas: number; error?: string } {
+  const actualSeguro =
+    Number.isFinite(paginaActual) && paginaActual >= 0
+      ? Math.trunc(paginaActual)
+      : 0;
+
+  if (!Number.isFinite(paginaFinal) || !Number.isInteger(paginaFinal)) {
+    return {
+      ok: false,
+      paginasLeidas: 0,
+      error: 'Ingresá un número entero válido para la página alcanzada.',
+    };
+  }
+
+  if (paginaFinal < actualSeguro) {
+    return {
+      ok: false,
+      paginasLeidas: 0,
+      error: `La página alcanzada debe ser mayor o igual a tu página actual (${actualSeguro}).`,
+    };
+  }
+
+  if (
+    paginasTotales !== undefined &&
+    Number.isFinite(paginasTotales) &&
+    paginasTotales > 0 &&
+    paginaFinal > paginasTotales
+  ) {
+    return {
+      ok: false,
+      paginasLeidas: 0,
+      error: `La página alcanzada no puede superar el total del libro (${paginasTotales}).`,
+    };
+  }
+
+  return {
+    ok: true,
+    paginasLeidas: paginaFinal - actualSeguro,
   };
 }

@@ -8,7 +8,6 @@ import {
   Info,
   Lock,
   MessageSquare,
-  Plus,
   Sparkles,
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -25,12 +24,14 @@ import {
   eliminarLibro,
   eliminarSesionLectura,
   registrarSesionLectura,
+  registrarVisitaBibliotecaDiaria,
 } from '../../db/operaciones';
 import { calcularEstadoBiblioteca } from '../../domain/biblioteca';
 import {
   obtenerDialogoEvento,
   obtenerSpritePersonaje,
 } from '../../domain/dialogos';
+import { obtenerFechaLocalISO } from '../../domain/fechas';
 import { interpolarNombreJugador } from '../../domain/interpolacionTexto';
 import { obtenerProgresoVinculo } from '../../domain/progresion';
 import type { Libro, RegistroLectura } from '../../domain/tipos';
@@ -44,20 +45,20 @@ import {
 } from '../../ui/componentes/sistemaAvisos';
 import { CajaDialogo } from '../../ui/contenedores/CajaDialogo';
 import { resolverRutaFondo } from '../../ui/contenedores/resolucionAssets';
-import {
-  formatearDuracion,
-  useRelojReal,
-} from '../expediciones/relojExpedicion';
+import { useRelojReal } from '../expediciones/relojExpedicion';
 import {
   type DatosFormularioLibro,
   type DatosFormularioSesion,
   DialogoFormularioLibro,
 } from './DialogosBiblioteca';
 import { ModalCatalogoLibros } from './ModalCatalogoLibros';
+import {
+  type DatosCierreMesaLectura,
+  ModalMesaLectura,
+} from './ModalMesaLectura';
 import { HOTSPOTS_BIBLIOTECA, obtenerInfoEstadoBiblioteca } from './portadas';
 import {
   type SesionLecturaCronometrada,
-  calcularEstadoTemporizadorLectura,
   guardarTemporizadorLectura,
   leerTemporizadorLectura,
   limpiarTemporizadorLectura,
@@ -71,6 +72,9 @@ const CLASE_TARJETA_HUD =
 
 const CLASE_BOTON_FLOTANTE =
   'pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full border border-borde bg-superficie/85 text-texto shadow-md backdrop-blur-md transition-colors hover:border-acento hover:bg-superficie focus-visible:border-acento focus-visible:bg-superficie sm:h-12 sm:w-12';
+
+const SALUDOS_DIARIOS_BIBLIOTECA =
+  dialogosContenido.saludoBibliotecaDiario ?? [];
 
 /** Vista inmersiva a pantalla completa de la Biblioteca con HUD flotante y hotspots interactivos. */
 export function VistaBiblioteca() {
@@ -92,18 +96,21 @@ export function VistaBiblioteca() {
 
   const [rutaFondoFallida, setRutaFondoFallida] = useState<string | null>(null);
   const [modalCrearLibroAbierto, setModalCrearLibroAbierto] = useState(false);
+  const [volverAMesaTrasCrear, setVolverAMesaTrasCrear] = useState(false);
   const [catalogoAbierto, setCatalogoAbierto] = useState(false);
+  const [mesaLecturaAbierta, setMesaLecturaAbierta] = useState(false);
   const [detallesAbiertos, setDetallesAbiertos] = useState(false);
   const [dialogoAbierto, setDialogoAbierto] = useState(false);
+  const [saludoDiarioCerradoEnSesion, setSaludoDiarioCerradoEnSesion] =
+    useState(false);
   const [temporizadorActivo, setTemporizadorActivo] =
     useState<SesionLecturaCronometrada | null>(() => leerTemporizadorLectura());
-  const [registroCronometradoPendiente, setRegistroCronometradoPendiente] =
-    useState<{ libroId: number; minutos: number } | null>(null);
   const [ultimoEventoDialogo, setUltimoEventoDialogo] = useState<{
     evento: 'lecturaRegistrada' | 'libroCompletado' | 'bibliotecaRestaurada';
     semilla: number;
   } | null>(null);
 
+  const hoyISO = obtenerFechaLocalISO();
   const cargando = datos === undefined;
 
   const libroTemporizador = useMemo(() => {
@@ -129,13 +136,6 @@ export function VistaBiblioteca() {
     }
   }, [cargando, temporizadorActivo, libroTemporizador]);
 
-  const estadoTemporizadorEfectivo = useMemo(() => {
-    if (!temporizadorEfectivo || !libroTemporizador) {
-      return null;
-    }
-    return calcularEstadoTemporizadorLectura(temporizadorEfectivo, ahoraMs);
-  }, [temporizadorEfectivo, libroTemporizador, ahoraMs]);
-
   useEffect(() => {
     if (cargando) {
       return;
@@ -157,12 +157,18 @@ export function VistaBiblioteca() {
       (acum, registro) => acum + Math.max(0, registro.minutos),
       0,
     );
+    const paginasTotalesLeidas = registros.reduce(
+      (acum, registro) => acum + Math.max(0, registro.paginasLeidas),
+      0,
+    );
     const librosCompletados = libros.filter(
       (libro) => libro.estado === 'completado',
     ).length;
     const estadoCalculado = calcularEstadoBiblioteca(
       minutosTotales,
       librosCompletados,
+      balance.biblioteca,
+      paginasTotalesLeidas,
     );
     const sesionesPorLibro = new Map<number, RegistroLectura[]>();
     for (const registro of registros) {
@@ -173,6 +179,7 @@ export function VistaBiblioteca() {
 
     return {
       minutosTotales,
+      paginasTotalesLeidas,
       librosCompletados,
       estadoCalculado,
       sesionesPorLibro,
@@ -210,6 +217,31 @@ export function VistaBiblioteca() {
       'La biblioteca guarda cada lectura como una semilla para reconstruir este lugar.',
     nombreJugador,
   );
+  const entradaSaludoDiario = useMemo(() => {
+    if (SALUDOS_DIARIOS_BIBLIOTECA.length === 0) {
+      return null;
+    }
+    const numeroFecha = Number(hoyISO.replaceAll('-', ''));
+    const indice = Number.isFinite(numeroFecha)
+      ? numeroFecha % SALUDOS_DIARIOS_BIBLIOTECA.length
+      : 0;
+    return SALUDOS_DIARIOS_BIBLIOTECA[indice] ?? null;
+  }, [hoyISO]);
+  const textoSaludoDiario = interpolarNombreJugador(
+    entradaSaludoDiario?.texto ?? textoSaludoBibliotecaria,
+    nombreJugador,
+  );
+  const saludoDiarioAbierto =
+    !cargando &&
+    !temporizadorEfectivo &&
+    datos.estadoJugador?.ultimaVisitaBibliotecaFecha !== hoyISO &&
+    !saludoDiarioCerradoEnSesion &&
+    !catalogoAbierto &&
+    !mesaLecturaAbierta &&
+    !modalCrearLibroAbierto &&
+    !detallesAbiertos &&
+    !dialogoAbierto;
+
   const dialogoContextual = useMemo(
     () =>
       ultimoEventoDialogo
@@ -222,38 +254,30 @@ export function VistaBiblioteca() {
     [ultimoEventoDialogo, nombreJugador],
   );
 
-  function manejarIniciarTemporizador(libroId: number, duracionMin?: number) {
+  async function manejarCerrarSaludoDiario() {
+    setSaludoDiarioCerradoEnSesion(true);
+    try {
+      await registrarVisitaBibliotecaDiaria(hoyISO);
+    } catch {
+      // Silencioso si no se pudo persistir; evitamos reabrir en la misma visita.
+    }
+  }
+
+  function manejarIniciarTemporizador(libroId: number, duracionMin: number) {
     const nuevaSesion: SesionLecturaCronometrada = {
       libroId,
       iniciadaEn: Date.now(),
-      ...(duracionMin !== undefined
-        ? { duracionObjetivoMs: duracionMin * 60_000 }
-        : {}),
+      duracionObjetivoMs: duracionMin * 60_000,
     };
     guardarTemporizadorLectura(nuevaSesion);
     setTemporizadorActivo(nuevaSesion);
-    setRegistroCronometradoPendiente(null);
+    setMesaLecturaAbierta(false);
   }
 
   function manejarDescartarTemporizador() {
     limpiarTemporizadorLectura();
     setTemporizadorActivo(null);
-    setRegistroCronometradoPendiente(null);
-  }
-
-  function manejarTerminarYRegistrarDesdeHud() {
-    if (
-      !temporizadorEfectivo ||
-      !estadoTemporizadorEfectivo ||
-      !libroTemporizador
-    ) {
-      return;
-    }
-    setRegistroCronometradoPendiente({
-      libroId: temporizadorEfectivo.libroId,
-      minutos: estadoTemporizadorEfectivo.minutosSugeridos,
-    });
-    setCatalogoAbierto(true);
+    setMesaLecturaAbierta(false);
   }
 
   function emitirAvisoDespuesDeCerrar(
@@ -266,7 +290,10 @@ export function VistaBiblioteca() {
     }, 0);
   }
 
-  async function manejarCrearLibroDesdeHotspot(valores: DatosFormularioLibro) {
+  async function manejarCrearLibroDesdeModal(valores: DatosFormularioLibro) {
+    if (valores.paginasTotales === undefined) {
+      throw new Error('Indicá las páginas totales del libro.');
+    }
     await crearLibro({
       titulo: valores.titulo,
       autor: valores.autor,
@@ -274,14 +301,27 @@ export function VistaBiblioteca() {
       capituloActual: valores.capituloActual,
       portada: valores.portada,
     });
-    emitirAvisoDespuesDeCerrar(() => setModalCrearLibroAbierto(false), {
-      titulo: 'Libro agregado',
-      detalle: `«${valores.titulo}» ya está en tu biblioteca.`,
-      tono: 'exito',
-    });
+    const reabrirMesa = volverAMesaTrasCrear;
+    setVolverAMesaTrasCrear(false);
+    emitirAvisoDespuesDeCerrar(
+      () => {
+        setModalCrearLibroAbierto(false);
+        if (reabrirMesa) {
+          setMesaLecturaAbierta(true);
+        }
+      },
+      {
+        titulo: 'Libro agregado',
+        detalle: `«${valores.titulo}» ya está en tu biblioteca.`,
+        tono: 'exito',
+      },
+    );
   }
 
   async function manejarCrearLibroCatalogo(valores: DatosFormularioLibro) {
+    if (valores.paginasTotales === undefined) {
+      throw new Error('Indicá las páginas totales del libro.');
+    }
     await crearLibro({
       titulo: valores.titulo,
       autor: valores.autor,
@@ -332,7 +372,6 @@ export function VistaBiblioteca() {
     if (temporizadorActivo?.libroId === libro.id) {
       limpiarTemporizadorLectura();
       setTemporizadorActivo(null);
-      setRegistroCronometradoPendiente(null);
     }
     setUltimoEventoDialogo((prev) => ({
       evento: resultado.cambioEstado
@@ -343,6 +382,83 @@ export function VistaBiblioteca() {
     const detalleBase = `«${libro.titulo}» · +${resultado.puntosVinculoGanados} pts de vínculo con ${nombreBibliotecaria}.`;
     mostrarAviso(
       resultado.cambioEstado
+        ? {
+            titulo: `¡La Biblioteca avanzó a «${etiquetaNuevoEstado}»!`,
+            detalle: detalleBase,
+            tono: 'restauracion',
+          }
+        : {
+            titulo: 'Sesión de lectura registrada',
+            detalle: detalleBase,
+            tono: 'vinculo',
+          },
+    );
+  }
+
+  async function manejarRegistrarSesionDesdeMesa(
+    libro: Libro,
+    valores: DatosCierreMesaLectura,
+  ) {
+    if (libro.id === undefined) {
+      return;
+    }
+
+    const resultadoSesion = await registrarSesionLectura({
+      libroId: libro.id,
+      fecha: valores.fecha,
+      minutos: valores.minutos,
+      paginasLeidas: valores.paginasLeidas,
+      capitulo: valores.capitulo,
+      reflexion: valores.reflexion,
+    });
+
+    limpiarTemporizadorLectura();
+    setTemporizadorActivo(null);
+    setMesaLecturaAbierta(false);
+
+    if (valores.marcarCompletado) {
+      const resultadoCompletar = await completarLibro(libro.id);
+      const estadoFinal = resultadoCompletar.yaCompletado
+        ? resultadoSesion.estadoBiblioteca
+        : resultadoCompletar.estadoBiblioteca;
+      const cambioEstado =
+        resultadoSesion.cambioEstado || resultadoCompletar.cambioEstado;
+      const etiquetaNuevoEstado = obtenerInfoEstadoBiblioteca(
+        estadoFinal,
+      ).etiqueta;
+      const vinculoTotal =
+        resultadoSesion.puntosVinculoGanados +
+        resultadoCompletar.bonificacionVinculo;
+      const minutosBonoLibro =
+        balance.biblioteca.bonificacionLibroCompletado.minutosEquivalentes;
+
+      setUltimoEventoDialogo((prev) => ({
+        evento: cambioEstado ? 'bibliotecaRestaurada' : 'libroCompletado',
+        semilla: (prev?.semilla ?? 0) + 1,
+      }));
+
+      mostrarAviso({
+        titulo: cambioEstado
+          ? `¡Libro completado y Biblioteca «${etiquetaNuevoEstado}»!`
+          : '¡Sesión guardada y libro completado!',
+        detalle: `«${libro.titulo}» · +${minutosBonoLibro} min eq. y +${vinculoTotal} pts de vínculo con ${nombreBibliotecaria}.`,
+        tono: 'restauracion',
+      });
+      return;
+    }
+
+    const etiquetaNuevoEstado = obtenerInfoEstadoBiblioteca(
+      resultadoSesion.estadoBiblioteca,
+    ).etiqueta;
+    setUltimoEventoDialogo((prev) => ({
+      evento: resultadoSesion.cambioEstado
+        ? 'bibliotecaRestaurada'
+        : 'lecturaRegistrada',
+      semilla: (prev?.semilla ?? 0) + 1,
+    }));
+    const detalleBase = `«${libro.titulo}» · +${resultadoSesion.puntosVinculoGanados} pts de vínculo con ${nombreBibliotecaria}.`;
+    mostrarAviso(
+      resultadoSesion.cambioEstado
         ? {
             titulo: `¡La Biblioteca avanzó a «${etiquetaNuevoEstado}»!`,
             detalle: detalleBase,
@@ -506,20 +622,7 @@ export function VistaBiblioteca() {
 
               <button
                 type="button"
-                style={HOTSPOTS_BIBLIOTECA.anadirLibro}
-                onClick={() => setModalCrearLibroAbierto(true)}
-                className={CLASE_HOTSPOT}
-              >
-                <Plus
-                  className="h-4 w-4 shrink-0 text-acento"
-                  aria-hidden="true"
-                />
-                <span>Añadir libro</span>
-              </button>
-
-              <button
-                type="button"
-                style={HOTSPOTS_BIBLIOTECA.libros}
+                style={HOTSPOTS_BIBLIOTECA.estanteria}
                 onClick={() => setCatalogoAbierto(true)}
                 className={CLASE_HOTSPOT}
               >
@@ -527,10 +630,23 @@ export function VistaBiblioteca() {
                   className="h-4 w-4 shrink-0 text-restauracion"
                   aria-hidden="true"
                 />
-                <span>Libros</span>
+                <span>Estantería</span>
                 <span className="rounded bg-superficie-alt px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-texto-secundario">
                   {datos.libros.length}
                 </span>
+              </button>
+
+              <button
+                type="button"
+                style={HOTSPOTS_BIBLIOTECA.mesa}
+                onClick={() => setMesaLecturaAbierta(true)}
+                className={CLASE_HOTSPOT}
+              >
+                <Clock
+                  className="h-4 w-4 shrink-0 text-acento"
+                  aria-hidden="true"
+                />
+                <span>Mesa</span>
               </button>
             </div>
           </div>
@@ -562,16 +678,22 @@ export function VistaBiblioteca() {
               </button>
 
               <div className={CLASE_TARJETA_HUD}>
-                <Clock
-                  className="h-4 w-4 shrink-0 text-acento"
+                <Sparkles
+                  className="h-4 w-4 shrink-0 text-xp"
                   aria-hidden="true"
                 />
                 <div className="min-w-0 leading-tight">
                   <p className="truncate text-[11px] font-medium text-texto-secundario">
-                    Minutos efectivos
+                    XP Biblioteca
                   </p>
-                  <p className="text-sm font-bold tabular-nums text-texto sm:text-base">
-                    {resumen.estadoCalculado.minutosEfectivos}
+                  <p className="truncate text-sm font-bold tabular-nums text-texto sm:text-base">
+                    {resumen.estadoCalculado.xpBiblioteca}
+                    {resumen.estadoCalculado.xpObjetivoSiguiente !== null ? (
+                      <span className="text-xs font-medium text-texto-secundario">
+                        {' '}
+                        / {resumen.estadoCalculado.xpObjetivoSiguiente}
+                      </span>
+                    ) : null}
                   </p>
                 </div>
               </div>
@@ -583,10 +705,11 @@ export function VistaBiblioteca() {
                 />
                 <div className="min-w-0 leading-tight">
                   <p className="truncate text-[11px] font-medium text-texto-secundario">
-                    Libros completados
+                    Lectura ({resumen.librosCompletados} compl.)
                   </p>
-                  <p className="text-sm font-bold tabular-nums text-texto sm:text-base">
-                    {resumen.librosCompletados}
+                  <p className="truncate text-sm font-bold tabular-nums text-texto sm:text-base">
+                    {resumen.minutosTotales} min ·{' '}
+                    {resumen.paginasTotalesLeidas} págs.
                   </p>
                 </div>
               </div>
@@ -610,58 +733,6 @@ export function VistaBiblioteca() {
                 </div>
               </div>
             </div>
-
-            {temporizadorEfectivo &&
-            libroTemporizador &&
-            estadoTemporizadorEfectivo ? (
-              <div className="mt-2 flex justify-center">
-                <div
-                  className={[
-                    'pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border bg-superficie/92 px-3.5 py-1.5 text-xs font-semibold text-texto shadow-md backdrop-blur-md sm:text-sm',
-                    estadoTemporizadorEfectivo.objetivoAlcanzado
-                      ? 'border-restauracion'
-                      : 'border-acento',
-                  ].join(' ')}
-                >
-                  <Clock
-                    className={[
-                      'h-4 w-4 shrink-0',
-                      estadoTemporizadorEfectivo.objetivoAlcanzado
-                        ? 'text-restauracion'
-                        : 'text-acento',
-                    ].join(' ')}
-                    aria-hidden="true"
-                  />
-                  <span className="max-w-[16rem] truncate sm:max-w-[22rem]">
-                    Leyendo: {libroTemporizador.titulo} ·{' '}
-                    <span
-                      className={[
-                        'tabular-nums',
-                        estadoTemporizadorEfectivo.objetivoAlcanzado
-                          ? 'text-restauracion'
-                          : 'text-acento',
-                      ].join(' ')}
-                    >
-                      {estadoTemporizadorEfectivo.restanteMs !== undefined
-                        ? estadoTemporizadorEfectivo.objetivoAlcanzado
-                          ? `Objetivo cumplido (${formatearDuracion(estadoTemporizadorEfectivo.transcurridoMs, 'transcurrido')})`
-                          : `${formatearDuracion(estadoTemporizadorEfectivo.restanteMs, 'restante')} rest.`
-                        : formatearDuracion(
-                            estadoTemporizadorEfectivo.transcurridoMs,
-                            'transcurrido',
-                          )}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={manejarTerminarYRegistrarDesdeHud}
-                    className="inline-flex min-h-11 items-center rounded-full bg-acento px-3 py-1.5 text-xs font-semibold text-acento-texto hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento"
-                  >
-                    Terminar y registrar
-                  </button>
-                </div>
-              </div>
-            ) : null}
           </header>
 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-end gap-2 px-2 pb-2 sm:px-4 sm:pb-3">
@@ -688,11 +759,14 @@ export function VistaBiblioteca() {
 
       {modalCrearLibroAbierto ? (
         <DialogoFormularioLibro
-          key="crear-libro-hotspot"
+          key="crear-libro-mesa"
           abierto={modalCrearLibroAbierto}
           libroEditar={null}
-          onCerrar={() => setModalCrearLibroAbierto(false)}
-          onGuardar={manejarCrearLibroDesdeHotspot}
+          onCerrar={() => {
+            setModalCrearLibroAbierto(false);
+            setVolverAMesaTrasCrear(false);
+          }}
+          onGuardar={manejarCrearLibroDesdeModal}
         />
       ) : null}
 
@@ -700,14 +774,6 @@ export function VistaBiblioteca() {
         abierto={catalogoAbierto}
         libros={librosOrdenados}
         sesionesPorLibro={resumen.sesionesPorLibro}
-        temporizadorActivo={temporizadorEfectivo}
-        ahoraMs={ahoraMs}
-        onIniciarTemporizador={manejarIniciarTemporizador}
-        onDescartarTemporizador={manejarDescartarTemporizador}
-        registroCronometradoPendiente={registroCronometradoPendiente}
-        onConsumirRegistroCronometrado={() =>
-          setRegistroCronometradoPendiente(null)
-        }
         onCerrar={() => setCatalogoAbierto(false)}
         onCrearLibro={manejarCrearLibroCatalogo}
         onEditarLibro={manejarEditarLibroCatalogo}
@@ -717,6 +783,24 @@ export function VistaBiblioteca() {
         onEliminarLibro={manejarEliminarLibroCatalogo}
         onEliminarSesion={manejarEliminarSesionCatalogo}
       />
+
+      {!cargando ? (
+        <ModalMesaLectura
+          abierto={mesaLecturaAbierta}
+          libros={librosOrdenados}
+          temporizadorActivo={temporizadorEfectivo}
+          ahoraMs={ahoraMs}
+          onCerrar={() => setMesaLecturaAbierta(false)}
+          onAbrirAnadirLibro={() => {
+            setMesaLecturaAbierta(false);
+            setVolverAMesaTrasCrear(true);
+            setModalCrearLibroAbierto(true);
+          }}
+          onIniciarTemporizador={manejarIniciarTemporizador}
+          onDescartarTemporizador={manejarDescartarTemporizador}
+          onRegistrarSesion={manejarRegistrarSesionDesdeMesa}
+        />
+      ) : null}
 
       <DialogoModal
         abierto={detallesAbiertos}
@@ -749,33 +833,47 @@ export function VistaBiblioteca() {
 
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <IndicadorRecurso
+              tipo="xp"
+              etiqueta="XP de Biblioteca"
+              valor={
+                resumen.estadoCalculado.xpObjetivoSiguiente !== null
+                  ? `${resumen.estadoCalculado.xpBiblioteca} / ${resumen.estadoCalculado.xpObjetivoSiguiente}`
+                  : resumen.estadoCalculado.xpBiblioteca
+              }
+              subtexto={
+                resumen.estadoCalculado.xpObjetivoSiguiente !== null
+                  ? `Etapa desde ${resumen.estadoCalculado.xpBaseEtapa} XP`
+                  : 'Restauración máxima alcanzada'
+              }
+            />
+            <IndicadorRecurso
               tipo="restauracion"
-              etiqueta="Minutos efectivos"
-              valor={resumen.estadoCalculado.minutosEfectivos}
-              subtexto={`${resumen.minutosTotales} leídos + bono`}
+              etiqueta="Minutos leídos"
+              valor={resumen.minutosTotales}
+              subtexto={`+${balance.biblioteca.xp.porMinuto} XP por min`}
+            />
+            <IndicadorRecurso
+              tipo="restauracion"
+              etiqueta="Páginas leídas"
+              valor={resumen.paginasTotalesLeidas}
+              subtexto={`+${balance.biblioteca.xp.porPagina} XP por página`}
             />
             <IndicadorRecurso
               tipo="restauracion"
               etiqueta="Libros completados"
               valor={resumen.librosCompletados}
-              subtexto={`+${balance.biblioteca.bonificacionLibroCompletado.minutosEquivalentes} min eq. c/u`}
+              subtexto={`+${balance.biblioteca.xp.bonoLibroCompletado} XP c/u`}
             />
           </div>
 
-          {infoSiguiente ? (
+          {infoSiguiente &&
+          resumen.estadoCalculado.xpObjetivoSiguiente !== null ? (
             <p className="text-xs text-texto-secundario">
               Próximo hito: alcanzar{' '}
               <strong className="tabular-nums text-texto">
-                {resumen.estadoCalculado.minutosObjetivoSiguiente} min efectivos
+                {resumen.estadoCalculado.xpObjetivoSiguiente} XP de Biblioteca
               </strong>{' '}
-              o{' '}
-              <strong className="tabular-nums text-texto">
-                {resumen.estadoCalculado.librosObjetivoSiguiente}{' '}
-                {resumen.estadoCalculado.librosObjetivoSiguiente === 1
-                  ? 'libro completado'
-                  : 'libros completados'}
-              </strong>
-              .
+              para avanzar a «{infoSiguiente.etiqueta}».
             </p>
           ) : (
             <p className="text-xs text-texto-secundario">
@@ -809,6 +907,34 @@ export function VistaBiblioteca() {
               solo en este dispositivo.
             </span>
           </p>
+        </div>
+      </DialogoModal>
+
+      <DialogoModal
+        abierto={saludoDiarioAbierto}
+        titulo={`Saludo de ${nombreBibliotecaria}`}
+        onCerrar={() => void manejarCerrarSaludoDiario()}
+        cerrarAlClickFuera
+      >
+        <div className="space-y-4">
+          <CajaDialogo
+            hablante={nombreBibliotecaria}
+            sprite={obtenerSpritePersonaje('bibliotecaria')}
+            expresion={entradaSaludoDiario?.expresion ?? 'feliz'}
+            texto={textoSaludoDiario}
+            nombreJugador={nombreJugador}
+            abiertoPorDefecto={true}
+            tituloResumen={`Bienvenida diaria — ${nombreBibliotecaria}`}
+          />
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => void manejarCerrarSaludoDiario()}
+              className="min-h-11 rounded-lg bg-acento px-4 py-2 text-sm font-semibold text-acento-texto hover:opacity-95"
+            >
+              Continuar
+            </button>
+          </div>
         </div>
       </DialogoModal>
 

@@ -67,6 +67,7 @@ export async function exportarRespaldo(
     edificios,
     recursos,
     estadoJugador,
+    progresoCampana,
   ] = await Promise.all([
     base.misiones.toArray(),
     base.expediciones.toArray(),
@@ -76,6 +77,7 @@ export async function exportarRespaldo(
     base.edificios.toArray(),
     base.recursos.toArray(),
     base.estadoJugador.toArray(),
+    base.progresoCampana.toArray(),
   ]);
 
   return {
@@ -90,6 +92,7 @@ export async function exportarRespaldo(
       edificios,
       recursos,
       estadoJugador,
+      progresoCampana,
     },
   };
 }
@@ -205,6 +208,15 @@ export function validarRespaldo(respaldo: unknown): asserts respaldo is Respaldo
   ) {
     throw new Error(
       'El respaldo es inválido: la tabla "estadoJugador" no es una lista.',
+    );
+  }
+
+  if (
+    datos.progresoCampana !== undefined &&
+    !Array.isArray(datos.progresoCampana)
+  ) {
+    throw new Error(
+      'El respaldo es inválido: la tabla "progresoCampana" no es una lista.',
     );
   }
 
@@ -340,6 +352,9 @@ export function validarRespaldo(respaldo: unknown): asserts respaldo is Respaldo
         i,
       );
     }
+    if (reg.xp !== undefined) {
+      exigirNumeroNoNegativo(reg.xp, 'xp', 'edificios', i);
+    }
   });
 
   (datos.recursos as unknown[]).forEach((item, i) => {
@@ -374,6 +389,14 @@ export function validarRespaldo(respaldo: unknown): asserts respaldo is Respaldo
           i,
         );
       }
+      if (reg.ultimaVisitaBibliotecaFecha !== undefined) {
+        exigirFechaISORegistro(
+          reg.ultimaVisitaBibliotecaFecha,
+          'ultimaVisitaBibliotecaFecha',
+          'estadoJugador',
+          i,
+        );
+      }
       if (reg.eventosVistosIds !== undefined) {
         if (
           !Array.isArray(reg.eventosVistosIds) ||
@@ -383,6 +406,32 @@ export function validarRespaldo(respaldo: unknown): asserts respaldo is Respaldo
             `El respaldo es inválido: "eventosVistosIds" en "estadoJugador" (#${i + 1}) debe ser una lista de textos.`,
           );
         }
+      }
+    });
+  }
+
+  if (Array.isArray(datos.progresoCampana)) {
+    (datos.progresoCampana as unknown[]).forEach((item, i) => {
+      const reg = exigirRegistroObjeto(item, 'progresoCampana', i);
+      exigirTextoNoVacio(reg.nivelId, 'nivelId', 'progresoCampana', i);
+      if (typeof reg.superado !== 'boolean') {
+        throw new Error(
+          `El respaldo es inválido: "superado" en "progresoCampana" (#${i + 1}) debe ser booleano.`,
+        );
+      }
+      exigirNumeroNoNegativo(reg.intentos, 'intentos', 'progresoCampana', i);
+      if (!Number.isInteger(reg.intentos)) {
+        throw new Error(
+          `El respaldo es inválido: "intentos" en "progresoCampana" (#${i + 1}) debe ser un número entero.`,
+        );
+      }
+      if (reg.primeraVictoriaEn !== undefined) {
+        exigirNumeroNoNegativo(
+          reg.primeraVictoriaEn,
+          'primeraVictoriaEn',
+          'progresoCampana',
+          i,
+        );
       }
     });
   }
@@ -464,6 +513,7 @@ export async function importarRespaldo(
       base.edificios,
       base.recursos,
       base.estadoJugador,
+      base.progresoCampana,
     ],
     async () => {
       await Promise.all([
@@ -475,6 +525,7 @@ export async function importarRespaldo(
         base.edificios.clear(),
         base.recursos.clear(),
         base.estadoJugador.clear(),
+        base.progresoCampana.clear(),
       ]);
 
       await Promise.all([
@@ -486,6 +537,7 @@ export async function importarRespaldo(
         base.edificios.bulkPut(respaldo.datos.edificios),
         base.recursos.bulkPut(respaldo.datos.recursos),
         base.estadoJugador.bulkPut(respaldo.datos.estadoJugador ?? []),
+        base.progresoCampana.bulkPut(respaldo.datos.progresoCampana ?? []),
       ]);
     },
   );

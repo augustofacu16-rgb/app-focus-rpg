@@ -151,5 +151,22 @@
       "expresion": "feliz",
       "texto": "Me alegra compartir este espacio contigo, {{nombreJugador}}. Siempre tendrás un rincón aquí."
     }
+  ],
+  "saludoBibliotecaDiario": [
+    {
+      "personajeId": "bibliotecaria",
+      "expresion": "feliz",
+      "texto": "¡Buenos días, {{nombreJugador}}! Qué alegría recibirte hoy entre estas estanterías."
+    },
+    {
+      "personajeId": "bibliotecaria",
+      "expresion": "neutral",
+      "texto": "Bienvenido/a de vuelta, {{nombreJugador}}. ¿Qué lectura te gustaría retomar hoy?"
+    },
+    {
+      "personajeId": "bibliotecaria",
+      "expresion": "concentrada",
+      "texto": "El silencio de la sala te acompaña, {{nombreJugador}}. Cada página acerca la restauración."
+    }
   ]
 }

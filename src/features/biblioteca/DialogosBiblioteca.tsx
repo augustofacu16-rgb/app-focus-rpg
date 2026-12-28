@@ -166,7 +166,7 @@ export function FormularioLibroContenido({
     }
 
     let paginasTotalesNum: number | undefined;
-    if (paginasTotales.trim() !== '') {
+    if (!esEdicion || paginasTotales.trim() !== '') {
       const valPaginasTotales = validarNumeroCampo(paginasTotales, {
         min: 1,
         entero: true,
@@ -372,20 +372,21 @@ export function FormularioLibroContenido({
               htmlFor={idPaginasTotales}
               className="block text-sm font-medium text-texto"
             >
-              Páginas totales (opcional)
+              {esEdicion ? 'Páginas totales (opcional)' : 'Páginas totales *'}
             </label>
             <input
               ref={refPaginasTotales}
               id={idPaginasTotales}
               type="text"
               inputMode="numeric"
+              required={!esEdicion}
               value={paginasTotales}
               onChange={(e) => {
                 const res = procesarCambioNumerico(
                   e.target.value,
                   'páginas totales',
                   1,
-                  true,
+                  esEdicion,
                 );
                 if (res.aceptarValor) {
                   setPaginasTotales(e.target.value);
@@ -540,7 +541,7 @@ export function DialogoFormularioLibro({
       descripcion={
         esEdicion
           ? 'Podés ajustar todos los metadatos y la cantidad total de páginas cuando quieras.'
-          : 'Cargá los datos de tu lectura manualmente. La portada es obligatoria para identificarla en tu estantería.'
+          : 'Cargá los datos de tu lectura manualmente. Las páginas totales y la portada son obligatorias.'
       }
       onCerrar={onCerrar}
       className="w-[min(94vw,40rem)]"

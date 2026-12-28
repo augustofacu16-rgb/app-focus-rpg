@@ -16,7 +16,8 @@ export type IdVista =
   | 'expedicion'
   | 'aventureros'
   | 'biblioteca'
-  | 'historial';
+  | 'historial'
+  | 'campana';
 
 /** Vista activa en pantalla, incluyendo el estado de error 404. */
 export type VistaActiva = IdVista | 'no-encontrada';
@@ -44,10 +45,14 @@ export const VISTAS: readonly DefinicionVista[] = [
   { id: 'historial', etiqueta: 'Historial', icono: History },
 ];
 
-const IDS_VALIDOS = new Set<string>(VISTAS.map((vista) => vista.id));
-const ETIQUETAS_POR_VISTA = new Map<IdVista, string>(
-  VISTAS.map((vista) => [vista.id, vista.etiqueta]),
-);
+const IDS_VALIDOS = new Set<string>([
+  ...VISTAS.map((vista) => vista.id),
+  'campana',
+]);
+const ETIQUETAS_POR_VISTA = new Map<IdVista, string>([
+  ...VISTAS.map((vista) => [vista.id, vista.etiqueta] as const),
+  ['campana', 'Campaña'],
+]);
 const ANCLAS_INTERNAS = new Set<string>(['contenido-principal']);
 
 /**

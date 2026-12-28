@@ -1,4 +1,5 @@
 import { VistaBiblioteca } from './features/biblioteca/VistaBiblioteca';
+import { VistaCampana } from './features/campana/VistaCampana';
 import { VistaNoEncontrada } from './features/errores/VistaNoEncontrada';
 import { VistaExpedicion } from './features/expediciones/VistaExpedicion';
 import { VistaHistorial } from './features/historial/VistaHistorial';
@@ -24,6 +25,8 @@ function renderizarVista({ vista, rutaInvalida }: EstadoRuta) {
       return <VistaBiblioteca />;
     case 'historial':
       return <VistaHistorial />;
+    case 'campana':
+      return <VistaCampana />;
     case 'no-encontrada':
       return <VistaNoEncontrada rutaInvalida={rutaInvalida} />;
   }

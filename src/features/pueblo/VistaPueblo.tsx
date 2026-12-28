@@ -10,10 +10,12 @@ import {
   MessageSquare,
   Package,
   Sparkles,
+  Swords,
   UserRoundPen,
   Users,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import campanaContenido from '../../content/campana.json';
 import dialogos from '../../content/dialogos.json';
 import edificiosContenido from '../../content/edificios.json';
 import personajesContenido from '../../content/personajes.json';
@@ -168,6 +170,14 @@ export function VistaPueblo() {
   const expedicionActiva = useLiveQuery(() =>
     db.expediciones.where('estado').equals('activa').first(),
   );
+  const progresoCampana = useLiveQuery(() => db.progresoCampana.toArray());
+  const paginasLeidasBiblioteca = useLiveQuery(async () => {
+    const registros = await db.registrosLectura.toArray();
+    return registros.reduce(
+      (acum, registro) => acum + Math.max(0, registro.paginasLeidas),
+      0,
+    );
+  });
 
   const ahoraMs = useRelojReal(Boolean(expedicionActiva));
   const { mostrarAviso } = useAvisos();
@@ -227,8 +237,14 @@ export function VistaPueblo() {
       calcularEstadoBiblioteca(
         biblioteca?.minutosTotales ?? 0,
         biblioteca?.librosCompletados ?? 0,
+        undefined,
+        paginasLeidasBiblioteca ?? 0,
       ),
-    [biblioteca?.minutosTotales, biblioteca?.librosCompletados],
+    [
+      biblioteca?.minutosTotales,
+      biblioteca?.librosCompletados,
+      paginasLeidasBiblioteca,
+    ],
   );
 
   const personajesOrdenados = useMemo(
@@ -275,6 +291,12 @@ export function VistaPueblo() {
     () => obtenerMisionesDelDia(misiones ?? [], hoyISO),
     [misiones, hoyISO],
   );
+  const nivelesSuperadosCampana = useMemo(
+    () =>
+      (progresoCampana ?? []).filter((progreso) => progreso.superado).length,
+    [progresoCampana],
+  );
+  const totalNivelesCampana = campanaContenido.length;
 
   const avisosPendientes = useMemo<AvisoEvento[]>(() => {
     const vistos = new Set(estadoJugador?.eventosVistosIds ?? []);
@@ -518,6 +540,25 @@ export function VistaPueblo() {
                   aria-hidden="true"
                 />
                 <span>Expedición</span>
+              </a>
+
+              <a
+                href="#/campana"
+                style={{ left: '67%', top: '72%' }}
+                aria-label={`Campaña (${nivelesSuperadosCampana} de ${totalNivelesCampana} niveles superados)`}
+                className={CLASE_HOTSPOT}
+              >
+                <Swords
+                  className="h-4 w-4 shrink-0 text-racha"
+                  aria-hidden="true"
+                />
+                <span>Campaña</span>
+                <span
+                  aria-hidden="true"
+                  className="rounded bg-superficie-alt px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-texto-secundario"
+                >
+                  {nivelesSuperadosCampana}/{totalNivelesCampana}
+                </span>
               </a>
             </div>
           </div>

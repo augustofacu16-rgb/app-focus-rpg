@@ -1,5 +1,7 @@
 import balance from '../content/balance.json';
+import campanaContenido from '../content/campana.json';
 import { calcularEstadoBiblioteca } from '../domain/biblioteca';
+import type { NivelCampana } from '../domain/combate';
 import {
   esFechaISOValida,
   obtenerFechaLocalISO,
@@ -24,6 +26,7 @@ import type {
   Expedicion,
   Libro,
   Mision,
+  Personaje,
   Prioridad,
   Recursos,
   RegistroLectura,
@@ -87,6 +90,17 @@ export interface ResultadoCompletarLibro {
   estadoBiblioteca: EstadoVisualEdificio;
   cambioEstado: boolean;
   bonificacionVinculo: number;
+}
+
+/** Resultado transaccional al registrar el cierre de un combate de campaña. */
+export interface ResultadoRegistroCombateCampana {
+  primeraVictoria: boolean;
+  yaSuperado: boolean;
+  monedasGanadas: number;
+  materialesGanados: number;
+  puntosVinculoGanados: number;
+  intentos: number;
+  subidasVinculo: CambioVinculoPersonaje[];
 }
 
 function duracionAcreditableExpedicionMs(expedicion: Expedicion): number {
@@ -164,12 +178,18 @@ async function recalcularYGuardarBiblioteca(
     (acum, registro) => acum + Math.max(0, registro.minutos),
     0,
   );
+  const paginasTotales = registros.reduce(
+    (acum, registro) => acum + Math.max(0, registro.paginasLeidas),
+    0,
+  );
   const librosCompletados = libros.filter(
     (libro) => libro.estado === 'completado',
   ).length;
   const nuevoEstado = calcularEstadoBiblioteca(
     minutosTotales,
     librosCompletados,
+    balance.biblioteca,
+    paginasTotales,
   );
   const estadoAnterior = bibliotecaActual?.estadoVisual ?? 'danada';
 
@@ -179,6 +199,7 @@ async function recalcularYGuardarBiblioteca(
     minutosTotales,
     librosCompletados,
     estadoVisual: nuevoEstado.estadoVisual,
+    xp: nuevoEstado.xpBiblioteca,
   });
 
   if (deltaVinculoBibliotecaria > 0) {
@@ -766,7 +787,7 @@ export async function crearLibro(
   datos: {
     titulo: string;
     autor?: string;
-    paginasTotales?: number;
+    paginasTotales: number;
     capituloActual?: string;
     portada?: string;
   },
@@ -786,14 +807,15 @@ export async function crearLibro(
         }) || undefined
       : undefined;
 
-  const paginasTotales =
-    datos.paginasTotales !== undefined
-      ? exigirNumeroValido(datos.paginasTotales, {
-          min: 1,
-          entero: true,
-          etiqueta: 'páginas totales',
-        })
-      : undefined;
+  if (datos.paginasTotales === undefined || datos.paginasTotales === null) {
+    throw new Error('Indicá las páginas totales del libro.');
+  }
+
+  const paginasTotales = exigirNumeroValido(datos.paginasTotales, {
+    min: 1,
+    entero: true,
+    etiqueta: 'páginas totales',
+  });
 
   const capituloActual =
     datos.capituloActual !== undefined
@@ -1213,6 +1235,154 @@ export async function registrarBienvenidaDiaria(
   });
 }
 
+/** Registra que el saludo diario de la Biblioteca ya se mostró en la fecha local indicada (DEC-10). */
+export async function registrarVisitaBibliotecaDiaria(
+  fechaISO = obtenerFechaLocalISO(),
+  base: BaseDatosFocus = db,
+): Promise<void> {
+  const fechaValida = exigirFechaISOValida(
+    fechaISO,
+    'la visita diaria a la biblioteca',
+  );
+
+  await base.transaction('rw', [base.estadoJugador], async () => {
+    const actual = await base.estadoJugador.get('principal');
+    if (!actual) {
+      await base.estadoJugador.add({
+        id: 'principal',
+        ultimaVisitaBibliotecaFecha: fechaValida,
+        eventosVistosIds: [],
+      });
+      return;
+    }
+
+    await base.estadoJugador.update('principal', {
+      ultimaVisitaBibliotecaFecha: fechaValida,
+    });
+  });
+}
+
+/**
+ * Registra el resultado de un combate de campaña de forma atómica.
+ * Incrementa intentos y acredita monedas, materiales y vínculo únicamente en la primera victoria
+ * (sin otorgar XP).
+ */
+export async function registrarResultadoCombateCampana(
+  datos: {
+    nivelId: string;
+    personajesIds: string[];
+    victoria: boolean;
+  },
+  base: BaseDatosFocus = db,
+): Promise<ResultadoRegistroCombateCampana> {
+  const nivel = (campanaContenido as NivelCampana[]).find(
+    (item) => item.id === datos.nivelId,
+  );
+  if (!nivel) {
+    throw new Error(`No se encontró el nivel de campaña "${datos.nivelId}".`);
+  }
+
+  const maxParty = balance.combate.maxParty;
+  const participantesUnicos = Array.from(new Set(datos.personajesIds));
+  if (participantesUnicos.length !== datos.personajesIds.length) {
+    throw new Error(
+      'No se pueden repetir personajes en el mismo equipo de combate.',
+    );
+  }
+  if (participantesUnicos.length < 1 || participantesUnicos.length > maxParty) {
+    throw new Error(
+      `Seleccioná entre 1 y ${maxParty} aventureros para combatir.`,
+    );
+  }
+
+  return base.transaction(
+    'rw',
+    [base.progresoCampana, base.recursos, base.personajes],
+    async () => {
+      const personajesParticipantes: Personaje[] = [];
+      for (const idPersonaje of participantesUnicos) {
+        const pj = await base.personajes.get(idPersonaje);
+        if (!pj) {
+          throw new Error(
+            `No se encontró el personaje participante "${idPersonaje}".`,
+          );
+        }
+        if (pj.rol !== 'aventurero') {
+          throw new Error(
+            `Solo los aventureros pueden combatir en campaña ("${pj.nombre}" cumple el rol ${pj.rol}).`,
+          );
+        }
+        personajesParticipantes.push(pj);
+      }
+
+      const progresoPrevio = await base.progresoCampana.get(nivel.id);
+      const yaSuperado = Boolean(progresoPrevio?.superado);
+      const intentos = (progresoPrevio?.intentos ?? 0) + 1;
+      const primeraVictoria = datos.victoria && !yaSuperado;
+
+      await base.progresoCampana.put({
+        nivelId: nivel.id,
+        superado: yaSuperado || datos.victoria,
+        primeraVictoriaEn: primeraVictoria
+          ? Date.now()
+          : progresoPrevio?.primeraVictoriaEn,
+        intentos,
+      });
+
+      if (!primeraVictoria) {
+        return {
+          primeraVictoria: false,
+          yaSuperado,
+          monedasGanadas: 0,
+          materialesGanados: 0,
+          puntosVinculoGanados: 0,
+          intentos,
+          subidasVinculo: [],
+        };
+      }
+
+      const { monedas, materiales, puntosVinculo } =
+        nivel.recompensaPrimeraVictoria;
+
+      const recursos = await obtenerRecursosPrincipales(base);
+      await base.recursos.update('principal', {
+        monedas: recursos.monedas + monedas,
+        materiales: recursos.materiales + materiales,
+      });
+
+      const subidasVinculo: CambioVinculoPersonaje[] = [];
+      for (const pj of personajesParticipantes) {
+        const resultadoVinculo = aplicarVinculo(pj, puntosVinculo);
+        await base.personajes.update(pj.id, {
+          puntosVinculo: resultadoVinculo.puntosVinculo,
+          nivelVinculo: resultadoVinculo.nivelVinculo,
+        });
+
+        if (resultadoVinculo.nivelesVinculoSubidos > 0) {
+          subidasVinculo.push({
+            id: pj.id,
+            nombre: pj.nombre,
+            nivelAnterior: pj.nivelVinculo,
+            nivelNuevo: resultadoVinculo.nivelVinculo,
+            nivelesVinculoSubidos: resultadoVinculo.nivelesVinculoSubidos,
+            puntosGanados: puntosVinculo,
+          });
+        }
+      }
+
+      return {
+        primeraVictoria: true,
+        yaSuperado: false,
+        monedasGanadas: monedas,
+        materialesGanados: materiales,
+        puntosVinculoGanados: puntosVinculo,
+        intentos,
+        subidasVinculo,
+      };
+    },
+  );
+}
+
 /** Marca uno o más identificadores de eventos como ya vistos para evitar repeticiones. */
 export async function marcarEventosVistos(
   ids: string[],
@@ -1291,6 +1461,7 @@ export async function reiniciarDatosLocales(
       base.edificios,
       base.recursos,
       base.estadoJugador,
+      base.progresoCampana,
     ],
     async () => {
       await Promise.all([
@@ -1302,6 +1473,7 @@ export async function reiniciarDatosLocales(
         base.edificios.clear(),
         base.recursos.clear(),
         base.estadoJugador.clear(),
+        base.progresoCampana.clear(),
       ]);
     },
   );

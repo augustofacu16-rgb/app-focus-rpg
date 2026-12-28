@@ -4,6 +4,7 @@ import personajesCatalogo from '../content/personajes.json';
 import {
   POSICIONES_ESCENA_VALIDAS,
   RESPALDO_NOMBRE_JUGADOR,
+  calcularEsperaModoAutomaticoMs,
   interpolarTextoCinematica,
   obtenerFondoEfectivoPaso,
   obtenerIdEventoCinematica,
@@ -292,6 +293,35 @@ describe('dominio de cinemáticas', () => {
         paso.texto.includes('{{nombreJugador}}'),
       );
       expect(pasosConMarcador.length).toBeGreaterThanOrEqual(3);
+    });
+  });
+
+  describe('calcularEsperaModoAutomaticoMs', () => {
+    it('respeta pausaSugeridaMs cuando es finita y positiva, acotada entre 800 y 12000 ms', () => {
+      expect(calcularEsperaModoAutomaticoMs('Texto breve', 3500)).toBe(3500);
+      expect(calcularEsperaModoAutomaticoMs('Texto breve', 1234.6)).toBe(1235);
+      expect(calcularEsperaModoAutomaticoMs('Texto breve', 250)).toBe(800);
+      expect(calcularEsperaModoAutomaticoMs('Texto breve', 25000)).toBe(12000);
+    });
+
+    it('calcula la pausa según la longitud del texto entre 2000 y 7000 ms cuando no hay sugerencia válida', () => {
+      expect(calcularEsperaModoAutomaticoMs('')).toBe(2000);
+      expect(calcularEsperaModoAutomaticoMs('Hola')).toBe(2000);
+      expect(calcularEsperaModoAutomaticoMs('A'.repeat(40))).toBe(1800 + 40 * 35);
+      expect(calcularEsperaModoAutomaticoMs('A'.repeat(300))).toBe(7000);
+    });
+
+    it('ignora valores de pausaSugeridaMs nulos, no positivos o no finitos', () => {
+      const texto = 'A'.repeat(50);
+      const esperado = 1800 + 50 * 35;
+
+      expect(calcularEsperaModoAutomaticoMs(texto, undefined)).toBe(esperado);
+      expect(calcularEsperaModoAutomaticoMs(texto, 0)).toBe(esperado);
+      expect(calcularEsperaModoAutomaticoMs(texto, -1500)).toBe(esperado);
+      expect(calcularEsperaModoAutomaticoMs(texto, Number.NaN)).toBe(esperado);
+      expect(
+        calcularEsperaModoAutomaticoMs(texto, Number.POSITIVE_INFINITY),
+      ).toBe(esperado);
     });
   });
 });

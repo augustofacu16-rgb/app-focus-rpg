@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  VISTAS,
   esVistaInmersiva,
   extraerParametroHash,
   resolverRuta,
@@ -16,7 +17,15 @@ describe('esVistaInmersiva', () => {
     expect(esVistaInmersiva('expedicion')).toBe(false);
     expect(esVistaInmersiva('aventureros')).toBe(false);
     expect(esVistaInmersiva('historial')).toBe(false);
+    expect(esVistaInmersiva('campana')).toBe(false);
     expect(esVistaInmersiva('no-encontrada')).toBe(false);
+  });
+});
+
+describe('VISTAS', () => {
+  it('mantiene exactamente las 6 pestañas principales sin agregar campaña a la barra', () => {
+    expect(VISTAS).toHaveLength(6);
+    expect(VISTAS.some((vista) => vista.id === 'campana')).toBe(false);
   });
 });
 
@@ -61,6 +70,14 @@ describe('resolverRuta', () => {
     });
     expect(resolverRuta('#biblioteca?tab=1')).toEqual({
       vista: 'biblioteca',
+      rutaInvalida: null,
+    });
+    expect(resolverRuta('#/campana')).toEqual({
+      vista: 'campana',
+      rutaInvalida: null,
+    });
+    expect(resolverRuta('#campana?nivel=nivel-1')).toEqual({
+      vista: 'campana',
       rutaInvalida: null,
     });
   });

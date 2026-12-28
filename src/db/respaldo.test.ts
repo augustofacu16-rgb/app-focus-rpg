@@ -82,17 +82,30 @@ describe('respaldo JSON', () => {
     });
 
     await base.recursos.update('principal', { monedas: 25, materiales: 3 });
+    await base.edificios.update('biblioteca', { xp: 450 });
     await base.estadoJugador.put({
       id: 'principal',
       nombreJugador: 'Sofía',
       ultimaBienvenidaFecha: '2026-12-23',
+      ultimaVisitaBibliotecaFecha: '2026-12-23',
       eventosVistosIds: ['cinematica-intro-demo'],
+    });
+    await base.progresoCampana.put({
+      nivelId: 'nivel-1',
+      superado: true,
+      primeraVictoriaEn: 1700002000000,
+      intentos: 2,
     });
 
     const respaldo = await exportarRespaldo(base);
     expect(respaldo.version).toBe(1);
     expect(respaldo.datos.expediciones[0].id).toBe(expedicionId);
     expect(respaldo.datos.estadoJugador?.[0]?.nombreJugador).toBe('Sofía');
+    expect(respaldo.datos.estadoJugador?.[0]?.ultimaVisitaBibliotecaFecha).toBe(
+      '2026-12-23',
+    );
+    expect(respaldo.datos.edificios[0].xp).toBe(450);
+    expect(respaldo.datos.progresoCampana).toHaveLength(1);
 
     // Modificamos y borramos datos para comprobar la restauración completa.
     await base.misiones.clear();
@@ -101,8 +114,12 @@ describe('respaldo JSON', () => {
     await base.registrosLectura.clear();
     await base.personajes.update('guia', { nivel: 99, xp: 999 });
     await base.recursos.update('principal', { monedas: 0, materiales: 0 });
-    await base.edificios.update('biblioteca', { estadoVisual: 'recuperada' });
+    await base.edificios.update('biblioteca', {
+      estadoVisual: 'recuperada',
+      xp: 0,
+    });
     await base.estadoJugador.clear();
+    await base.progresoCampana.clear();
 
     await importarRespaldo(respaldo, base);
 
@@ -166,11 +183,60 @@ describe('respaldo JSON', () => {
 
     await importarRespaldo(respaldoSinEstado, base);
     expect(await base.estadoJugador.toArray()).toEqual([]);
+    expect(await base.progresoCampana.toArray()).toEqual([]);
     expect(await base.recursos.get('principal')).toEqual({
       id: 'principal',
       monedas: 15,
       materiales: 2,
     });
+  });
+
+  it('valida campos v3 (progresoCampana, ultimaVisitaBibliotecaFecha y edificios.xp) y rechaza formatos corruptos', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+    const respaldoBase = await exportarRespaldo(base);
+
+    const conVisitaInvalida = structuredClone(respaldoBase);
+    conVisitaInvalida.datos.estadoJugador = [
+      {
+        id: 'principal',
+        ultimaVisitaBibliotecaFecha: '2026-02-30',
+        eventosVistosIds: [],
+      },
+    ];
+    expect(() => validarRespaldo(conVisitaInvalida)).toThrow(
+      /ultimaVisitaBibliotecaFecha/i,
+    );
+
+    const conXpEdificioNegativa = structuredClone(respaldoBase);
+    conXpEdificioNegativa.datos.edificios[0].xp = -10;
+    expect(() => validarRespaldo(conXpEdificioNegativa)).toThrow(
+      /"xp" en "edificios" \(#1\)/,
+    );
+
+    const conProgresoInvalido = structuredClone(respaldoBase);
+    conProgresoInvalido.datos.progresoCampana = [
+      {
+        nivelId: 'nivel-1',
+        superado: 'si' as never,
+        intentos: 1,
+      },
+    ];
+    expect(() => validarRespaldo(conProgresoInvalido)).toThrow(
+      /"superado" en "progresoCampana" \(#1\)/,
+    );
+
+    const conIntentosDecimales = structuredClone(respaldoBase);
+    conIntentosDecimales.datos.progresoCampana = [
+      {
+        nivelId: 'nivel-1',
+        superado: false,
+        intentos: 1.5,
+      },
+    ];
+    expect(() => validarRespaldo(conIntentosDecimales)).toThrow(
+      /"intentos" en "progresoCampana" \(#1\)/,
+    );
   });
 
   it('importa respaldos v2 con estadoJugador sin nombreJugador de forma retrocompatible', async () => {

@@ -44,29 +44,30 @@ Registro vivo de dudas, preguntas abiertas y definiciones pendientes con el clie
   - *Fecha:* 2026-12-27 (Informe Pre-MVP v0.4)
   - *Respuesta:* *(pendiente de definición por el cliente)*
 
-- [ ] **OPEN-26 — Barra inferior de party en Pueblo y pestaña unificada de Personajes** `[Nueva — Comentarios v0.4]`**:**
-  - *Contexto / módulo:* `VistaPueblo.tsx`, `VistaAventureros.tsx` (Comentarios `[0]` y `[11]` de Augusto, 2026-12-28).
-  - *Planteo:*
-    1. En lugar de eliminar la barra inferior del Pueblo, conservarla como **barra de la party configurada actual** (solo aventureros, permitiendo futuros accesos rápidos).
-    2. En lugar de crear un apartado separado para «conocidos», **unificar en una sola pestaña de Personajes** diferenciando visualmente entre **Aventureros** (participan en progreso/expediciones/combate) y **NPCs / Ciudadanos** (`guia`, `bibliotecaria`, centrados en vínculo).
-  - *Respuesta del cliente:* *(pendiente de confirmación con Bautista)*
+- [x] ~~**OPEN-26 — Barra inferior de party en Pueblo y pestaña unificada de Personajes:**~~
+  - *Contexto / módulo:* `VistaPueblo.tsx`, `VistaAventureros.tsx` (Comentarios `[0]` y `[21]`/`[22]`, 2026-12-28).
+  - *Estado:* **Resuelta** (2026-12-28).
+  - *Respuesta del cliente (Bautista, 2026-12-28):*
+    1. **Barra inferior del Pueblo:** acepta **conservarla** como barra de la party configurada actual (advirtiendo que a futuro con más personajes podría resultar incómoda, pero no es prioridad quitarla ahora).
+    2. **Pestaña de Personajes:** aprueba **un único apartado de Personajes subdividido** en **Aventureros** (con XP y estadísticas de combate/expedición) y **NPCs / Ciudadanos** (`guia`, `bibliotecaria`, centrados en vínculo afectivo).
 
-- [ ] **OPEN-27 — Misiones: diálogo diario opcional, inmutabilidad total, vencidas sin posponer e Historial** `[Nueva — Comentarios v0.4]`**:**
-  - *Contexto / módulo:* `VistaMisiones.tsx`, `TarjetaMision.tsx`, `VistaHistorial.tsx` (Comentarios `[1]` y `[2]` de Augusto, 2026-12-28).
-  - *Planteo:*
-    1. El registro de misiones en el primer ingreso diario con el Guía debe ser una **opción voluntaria** (el usuario puede entrar sin querer registrar misiones en ese momento).
-    2. Evaluar quitar el botón **«Editar»** en todas las misiones para que sean **inmutables** desde su creación.
-    3. Si el usuario anota una misión para hoy, olvida posponerla y la completa al día siguiente, **que no sume XP ni monedas** (evitar farmeo retroactivo).
-    4. Aclarar si el **Historial** debe permanecer como una pestaña/visor aparte.
-  - *Respuesta del cliente:* *(pendiente de confirmación con Bautista)*
+- [x] ~~**OPEN-27 — Misiones: diálogo diario opcional, inmutabilidad total, vencidas sin posponer e Historial:**~~
+  - *Contexto / módulo:* `VistaMisiones.tsx`, `TarjetaMision.tsx`, `VistaHistorial.tsx` (Comentarios `[2]`/`[3]` y `[4]`/`[5]`, 2026-12-28).
+  - *Estado:* **Resuelta** (2026-12-28).
+  - *Respuesta del cliente (Bautista, 2026-12-28):*
+    1. **Diálogo diario con el Guía:** opción de **saltear diálogo**; el guía pregunta si desea registrar sus misiones diarias con él (si dice que no, pasa directo a la interfaz; si completa el diálogo inicial con el guía, **suma +1 punto de afinidad** con el guía como incentivo).
+    2. **Historial:** confirma que se refiere a la pestaña ya existente en el prototipo (`VistaHistorial`).
+    3. **Misiones pendientes del día anterior:** al momento de armar las misiones diarias (y opcionalmente mencionado por el guía), mostrar las misiones que quedaron pendientes del día anterior para **poder reasignarlas al día actual conservando su recompensa**.
+    4. **Botón Editar:** **conservar el botón «Editar»** (en misiones no completadas) para que el usuario pueda corregir títulos/detalles si lo necesita.
 
-- [ ] **OPEN-28 — Etiqueta «lectura» en Expediciones vs. Biblioteca, Cronómetro y términos «sesión» / «fracaso al azar»** `[Nueva — Comentarios v0.4]`**:**
-  - *Contexto / módulo:* `VistaExpedicion.tsx`, `VistaBiblioteca.tsx` (Comentarios `[3]`, `[4]`, `[6]` y `[8]` de Augusto, 2026-12-28).
-  - *Planteo:*
-    1. **Etiqueta `lectura` vs. Biblioteca:** cómo conviven las etiquetas de actividad en Expediciones con el flujo de libros/lectura de la Biblioteca.
-    2. **Cronómetro (tiempo ascendente):** aclarar su utilidad concreta, dónde iría en la interfaz y qué mecánicas/recompensas afectaría (en contraste con el Temporizador con botones `+/-` de 5 min hasta 180 min).
-    3. **Aclaraciones terminológicas:** precisar a qué se refiere el informe con «sesión» en cada contexto y por qué menciona que una sesión completada «no debe fracasar al azar».
-  - *Respuesta del cliente:* *(pendiente de confirmación con Bautista)*
+- [x] ~~**OPEN-28 — Etiqueta «lectura» en Expediciones vs. Biblioteca, Cronómetro y términos «sesión» / «fracaso al azar»:**~~
+  - *Contexto / módulo:* `VistaExpedicion.tsx`, `VistaBiblioteca.tsx` (Comentarios `[6]`/`[7]`, `[8]`/`[9]`, `[10]`/`[11]`, `[12]`/`[13]`, `[14]`/`[15]`, `[16]`/`[17]`, `[18]`/`[19]`, 2026-12-28).
+  - *Estado:* **Resuelta** (2026-12-28).
+  - *Respuesta del cliente (Bautista, 2026-12-28):*
+    1. **Etiqueta `lectura` en Expediciones vs. Biblioteca:** conservar la etiqueta `lectura` en Expediciones (orientada a subir XP de aventureros). **No otorga XP a la biblioteca ni afinidad con la bibliotecaria** (se sugiere aviso previo antes de iniciar); a pulir si al finalizar ofrece registrar avance en algún libro.
+    2. **Cronómetro (tiempo ascendente):** confirmado como modalidad necesaria junto al Temporizador para actividades de duración incierta (ej. cocinar), deteniéndose cuando el usuario termina. *(Su tope de 3h y qué pasa al alcanzarlo sigue en `OPEN-24`).*
+    3. **Temporizador en escritorio:** acepta **obviar la barra deslizante en escritorio** (dejándola como preferencia para móvil futuro) y usar **anotación manual de minutos** en múltiplos de 5 min hasta 180 min (considera tedioso usar solo botones `+/-` para subir de 5 en 5).
+    4. **Aclaraciones:** «sesión» refiere a expediciones o sesiones de lectura con temporizador/cronómetro (por eso se quita `misionId`); «no debe fracasar al azar» fue un residuo accidental de borrador y **no requiere acción**; **bloqueo de navegación** durante sesiones activas reconfirmado como **«Muy importante»**.
 
 ---
 
@@ -88,15 +89,14 @@ Registro vivo de dudas, preguntas abiertas y definiciones pendientes con el clie
 - [ ] **OPEN-10 — "Racha flexible" y tope anti-exceso** `[Postergada]`**:** ¿Cómo deberían funcionar? (ej.: días de descanso que no rompen racha, tope diario de XP, rendimientos decrecientes tras X horas).
   - *Respuesta:* *(pendiente — sujeto a la definición del sistema de progresión; ver también `OPEN-24` sobre el límite de 240 min en la demo)*.
 
-- [ ] **OPEN-20 — Cantidad de acompañantes activos** `[Parcialmente resuelta]`**:** ¿Cuántos acompañantes podrá tener activos el usuario en simultáneo (en la party de combate y al enviarlos a una expedición)?
-  - *Contexto / módulo:* Aventureros, Expediciones y Campaña (`OPEN-09`, `balance.json`).
-  - *Fecha:* 2026-12-23 (actualizada 2026-12-27)
-  - *Respuesta (2026-12-27, Informe Pre-MVP v0.4):* Confirmado que la **party de combate tendrá hasta 5 integrantes** (con 3 aventureros iniciales provisionales en esta etapa, separando a Guía y Bibliotecaria como ciudadanos no combatientes). Se elimina la barra permanente inferior del pueblo.
-  - *Pendiente de cierre (Anexo v0.4):* definir el número máximo de participantes por **expedición**, considerando el máximo de 5 para la party de combate.
-
 ---
 
 ## 3. Resueltas y descartadas
+
+- [x] ~~**OPEN-20 — Cantidad de acompañantes activos:** ¿Cuántos acompañantes podrá tener activos el usuario en simultáneo (en la party de combate y al enviarlos a una expedición)?~~
+  - *Contexto / módulo:* Aventureros, Expediciones y Campaña (`OPEN-09`, `balance.json`).
+  - *Estado:* **Resuelta** (2026-12-28).
+  - *Respuesta:* Confirmado que los **acompañantes activos van entre 1 y 5** (mínimo 1, máximo 5 tanto en party activa/combate como límite de cupo; en la etapa actual se inicia con 3 aventureros provisionales mientras se incorporan más personajes reclutables).
 
 - [x] ~~**OPEN-01 — Plataforma objetivo inicial:** ¿En qué plataforma probar primero el prototipo (Android, iOS, Web o Desktop)?~~
   - *Estado:* Resuelta (`DEC-01` / `DEC-02`, 2026-12-23).

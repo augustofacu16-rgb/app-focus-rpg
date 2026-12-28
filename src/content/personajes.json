@@ -11,7 +11,14 @@
     "nombre": "Aventurera",
     "rol": "aventurero",
     "sprite": "aventurera.webp",
-    "descripcion": "Nombre y rol provisionales. El cliente definirá el nombre definitivo, la historia y el arte del personaje."
+    "descripcion": "Nombre y rol provisionales. El cliente definirá el nombre definitivo, la historia y el arte del personaje.",
+    "estadisticasBase": {
+      "hp": 110,
+      "atk": 20,
+      "def": 8,
+      "spd": 12,
+      "critPct": 12
+    }
   },
   {
     "id": "bibliotecaria",
