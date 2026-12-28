@@ -20,7 +20,9 @@ import {
   posponerMisionParaManana,
   reactivarMisionHoy,
   registrarBienvenidaDiaria,
+  registrarResultadoCombateCampana,
   registrarSesionLectura,
+  registrarVisitaBibliotecaDiaria,
   reiniciarDatosLocales,
 } from './operaciones';
 
@@ -306,14 +308,22 @@ describe('operaciones de misiones', () => {
       base,
     );
     await completarMisionSinTemporizador(misionId, base);
-    const libroId = await crearLibro({ titulo: 'Libro temporal' }, base);
+    const libroId = await crearLibro(
+      { titulo: 'Libro temporal', paginasTotales: 120 },
+      base,
+    );
     await registrarSesionLectura(
       { libroId, minutos: 30, paginasLeidas: 20, fecha: '2026-12-23' },
       base,
     );
     await guardarNombreJugador('Camila', base);
     await registrarBienvenidaDiaria('2026-12-23', base);
+    await registrarVisitaBibliotecaDiaria('2026-12-23', base);
     await marcarEventosVistos(['ev-1'], base);
+    await registrarResultadoCombateCampana(
+      { nivelId: 'nivel-1', personajesIds: ['aventurera'], victoria: true },
+      base,
+    );
 
     await reiniciarDatosLocales(base);
 
@@ -321,6 +331,7 @@ describe('operaciones de misiones', () => {
     expect(await base.expediciones.count()).toBe(0);
     expect(await base.libros.count()).toBe(0);
     expect(await base.registrosLectura.count()).toBe(0);
+    expect(await base.progresoCampana.count()).toBe(0);
 
     const personajes = await base.personajes.toArray();
     expect(personajes).toHaveLength(3);
@@ -525,12 +536,17 @@ describe('operaciones de biblioteca y estado diario', () => {
 
     let biblio = await base.edificios.get('biblioteca');
     expect(biblio?.minutosTotales).toBe(90);
+    // 90 min * 2 + 50 páginas * 1 = 230 XP
+    expect(biblio?.xp).toBe(230);
 
     const completado = await completarLibro(libroId, 'Excelente lectura.', base);
     expect(completado.yaCompletado).toBe(false);
     expect(completado.estadoBiblioteca).toBe('parcial');
     expect(completado.cambioEstado).toBe(true);
     expect(completado.bonificacionVinculo).toBe(25);
+    biblio = await base.edificios.get('biblioteca');
+    // 230 + 150 por libro completado = 380 XP
+    expect(biblio?.xp).toBe(380);
 
     const recompletado = await completarLibro(libroId, 'Otra nota', base);
     expect(recompletado.yaCompletado).toBe(true);
@@ -555,6 +571,7 @@ describe('operaciones de biblioteca y estado diario', () => {
     await inicializarBaseDatos(base);
 
     await registrarBienvenidaDiaria('2026-12-23', base);
+    await registrarVisitaBibliotecaDiaria('2026-12-24', base);
     await marcarEventosVistos(['ev-1', 'ev-2'], base);
     await marcarEventosVistos(['ev-2', 'ev-3'], base);
 
@@ -562,8 +579,28 @@ describe('operaciones de biblioteca y estado diario', () => {
     expect(estado).toEqual({
       id: 'principal',
       ultimaBienvenidaFecha: '2026-12-23',
+      ultimaVisitaBibliotecaFecha: '2026-12-24',
       eventosVistosIds: ['ev-1', 'ev-2', 'ev-3'],
     });
+  });
+
+  it('exige paginasTotales entero >= 1 al crear un libro (DEC-10)', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+
+    await expect(
+      crearLibro(
+        {
+          titulo: 'Sin páginas',
+          paginasTotales: undefined as unknown as number,
+        },
+        base,
+      ),
+    ).rejects.toThrow(/páginas totales/i);
+
+    await expect(
+      crearLibro({ titulo: 'Cero páginas', paginasTotales: 0 }, base),
+    ).rejects.toThrow(/al menos 1/i);
   });
 
   it('guarda y actualiza el nombre del protagonista preservando estado previo y validando formato (T-28)', async () => {
@@ -641,7 +678,10 @@ describe('validación y blindaje de operaciones', () => {
       reactivarMisionHoy(misionId, 'fecha-invalida', base),
     ).rejects.toThrow(/AAAA-MM-DD/i);
 
-    const libroId = await crearLibro({ titulo: 'Libro prueba' }, base);
+    const libroId = await crearLibro(
+      { titulo: 'Libro prueba', paginasTotales: 100 },
+      base,
+    );
 
     await expect(
       registrarSesionLectura(
@@ -702,10 +742,16 @@ describe('validación y blindaje de operaciones', () => {
     ).rejects.toThrow(/120 caracteres/i);
 
     await expect(
-      crearLibro({ titulo: 'Libro', autor: 'c'.repeat(81) }, base),
+      crearLibro(
+        { titulo: 'Libro', autor: 'c'.repeat(81), paginasTotales: 100 },
+        base,
+      ),
     ).rejects.toThrow(/80 caracteres/i);
 
-    const libroId = await crearLibro({ titulo: 'Libro válido' }, base);
+    const libroId = await crearLibro(
+      { titulo: 'Libro válido', paginasTotales: 100 },
+      base,
+    );
 
     await expect(
       registrarSesionLectura(
@@ -804,5 +850,126 @@ describe('validación y blindaje de operaciones', () => {
     await expect(
       editarSesionLectura(sesion.registroId, { paginasLeidas: -3 }, base),
     ).rejects.toThrow(/negativos/i);
+  });
+});
+
+describe('operaciones de campaña y combate', () => {
+  it('valida nivel, equipo único y rol aventurero; acredita recompensas solo en primera victoria y sin XP', async () => {
+    const base = crearBasePrueba();
+    await inicializarBaseDatos(base);
+
+    await expect(
+      registrarResultadoCombateCampana(
+        {
+          nivelId: 'nivel-inexistente',
+          personajesIds: ['aventurera'],
+          victoria: true,
+        },
+        base,
+      ),
+    ).rejects.toThrow(/no se encontró el nivel/i);
+
+    await expect(
+      registrarResultadoCombateCampana(
+        {
+          nivelId: 'nivel-1',
+          personajesIds: [],
+          victoria: true,
+        },
+        base,
+      ),
+    ).rejects.toThrow(/entre 1 y 5/i);
+
+    await expect(
+      registrarResultadoCombateCampana(
+        {
+          nivelId: 'nivel-1',
+          personajesIds: ['aventurera', 'aventurera'],
+          victoria: true,
+        },
+        base,
+      ),
+    ).rejects.toThrow(/repetir personajes/i);
+
+    await expect(
+      registrarResultadoCombateCampana(
+        {
+          nivelId: 'nivel-1',
+          personajesIds: ['guia'],
+          victoria: true,
+        },
+        base,
+      ),
+    ).rejects.toThrow(/aventureros pueden combatir/i);
+
+    // Derrota inicial: suma intento, no marca superado ni entrega recompensas
+    const derrota = await registrarResultadoCombateCampana(
+      {
+        nivelId: 'nivel-1',
+        personajesIds: ['aventurera'],
+        victoria: false,
+      },
+      base,
+    );
+    expect(derrota).toEqual({
+      primeraVictoria: false,
+      yaSuperado: false,
+      monedasGanadas: 0,
+      materialesGanados: 0,
+      puntosVinculoGanados: 0,
+      intentos: 1,
+      subidasVinculo: [],
+    });
+
+    // Primera victoria: acredita monedas, materiales y vínculo, pero NO XP
+    const primeraVictoria = await registrarResultadoCombateCampana(
+      {
+        nivelId: 'nivel-1',
+        personajesIds: ['aventurera'],
+        victoria: true,
+      },
+      base,
+    );
+    expect(primeraVictoria).toEqual({
+      primeraVictoria: true,
+      yaSuperado: false,
+      monedasGanadas: 30,
+      materialesGanados: 8,
+      puntosVinculoGanados: 10,
+      intentos: 2,
+      subidasVinculo: [],
+    });
+
+    const recursos = await base.recursos.get('principal');
+    expect(recursos).toEqual({ id: 'principal', monedas: 30, materiales: 8 });
+
+    const aventurera = await base.personajes.get('aventurera');
+    expect(aventurera?.xp).toBe(0);
+    expect(aventurera?.nivel).toBe(1);
+    expect(aventurera?.puntosVinculo).toBe(10);
+
+    // Repetición tras superar: incrementa intentos pero acredita 0 recompensas
+    const repeticion = await registrarResultadoCombateCampana(
+      {
+        nivelId: 'nivel-1',
+        personajesIds: ['aventurera'],
+        victoria: true,
+      },
+      base,
+    );
+    expect(repeticion).toEqual({
+      primeraVictoria: false,
+      yaSuperado: true,
+      monedasGanadas: 0,
+      materialesGanados: 0,
+      puntosVinculoGanados: 0,
+      intentos: 3,
+      subidasVinculo: [],
+    });
+
+    const progreso = await base.progresoCampana.get('nivel-1');
+    expect(progreso?.superado).toBe(true);
+    expect(progreso?.intentos).toBe(3);
+    expect(progreso?.primeraVictoriaEn).toBeTypeOf('number');
   });
 });

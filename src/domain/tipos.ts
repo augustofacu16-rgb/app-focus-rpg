@@ -63,6 +63,20 @@ export interface Expedicion {
 /** Rol narrativo y funcional de un personaje dentro del pueblo. */
 export type RolPersonaje = 'guia' | 'aventurero' | 'bibliotecaria';
 
+/** Estadísticas de combate de un aventurero o enemigo de campaña. */
+export interface EstadisticasCombate {
+  /** Puntos de vida máximos o actuales. */
+  hp: number;
+  /** Ataque físico/mágico base. */
+  atk: number;
+  /** Defensa para mitigar daño recibido. */
+  def: number;
+  /** Velocidad que determina el orden de turno. */
+  spd: number;
+  /** Probabilidad de golpe crítico en porcentaje (0..100). */
+  critPct: number;
+}
+
 /** Estado persistido de un personaje (progresión y vínculo). */
 export interface Personaje {
   /** Identificador estable definido en el archivo de contenido. */
@@ -145,6 +159,8 @@ export interface Edificio {
   librosCompletados: number;
   /** Estado visual actual derivado del progreso. */
   estadoVisual: EstadoVisualEdificio;
+  /** Experiencia acumulada de restauración del edificio (opcional por compatibilidad con v1/v2). */
+  xp?: number;
 }
 
 /** Contenedor de recursos generales del jugador. */
@@ -157,6 +173,18 @@ export interface Recursos {
   materiales: number;
 }
 
+/** Estado persistido de avance e intentos para un nivel de campaña. */
+export interface ProgresoCampana {
+  /** Identificador del nivel de campaña definido en `campana.json`. */
+  nivelId: string;
+  /** Indica si el nivel ya fue superado al menos una vez. */
+  superado: boolean;
+  /** Marca de tiempo Unix (ms) de la primera victoria, si aplica. */
+  primeraVictoriaEn?: number;
+  /** Cantidad total de combates iniciados/registrados en este nivel. */
+  intentos: number;
+}
+
 /** Estado diario, perfil local y de avisos ya mostrados al jugador (OPEN-07, OPEN-22). */
 export interface EstadoJugador {
   /** Identificador del registro (p. ej. 'principal'). */
@@ -165,6 +193,8 @@ export interface EstadoJugador {
   nombreJugador?: string;
   /** Fecha local AAAA-MM-DD en que se mostró la bienvenida diaria. */
   ultimaBienvenidaFecha?: string;
+  /** Fecha local AAAA-MM-DD de la última visita diaria a la Biblioteca (DEC-10). */
+  ultimaVisitaBibliotecaFecha?: string;
   /** Identificadores de eventos/notificaciones ya vistos para no repetirlos. */
   eventosVistosIds: string[];
 }
@@ -185,5 +215,6 @@ export interface Respaldo {
     edificios: Edificio[];
     recursos: Recursos[];
     estadoJugador?: EstadoJugador[];
+    progresoCampana?: ProgresoCampana[];
   };
 }

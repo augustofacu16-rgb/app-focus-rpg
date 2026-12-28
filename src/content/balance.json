@@ -39,7 +39,28 @@
     "bonificacionLibroCompletado": {
       "minutosEquivalentes": 60,
       "puntosVinculoBibliotecaria": 25
+    },
+    "xp": {
+      "porMinuto": 2,
+      "porPagina": 1,
+      "bonoLibroCompletado": 150,
+      "umbralParcial": 300,
+      "umbralRecuperada": 1200
     }
+  },
+  "combate": {
+    "maxParty": 5,
+    "escaladoPorNivel": {
+      "hp": 18,
+      "atk": 4,
+      "def": 2,
+      "spd": 1,
+      "critPct": 1,
+      "critPctMaximo": 50
+    },
+    "multiplicadorCritico": 1.5,
+    "danoMinimo": 1,
+    "maxTurnos": 60
   },
   "racha": {
     "diasDescansoPermitidosPorSemana": 2,

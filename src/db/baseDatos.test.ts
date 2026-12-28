@@ -61,6 +61,20 @@ describe('inicializarBaseDatos', () => {
       id: 'principal',
       eventosVistosIds: [],
     });
+
+    expect(await base.progresoCampana.count()).toBe(0);
+    await base.progresoCampana.put({
+      nivelId: 'nivel-1',
+      superado: true,
+      primeraVictoriaEn: 1_700_000_000_000,
+      intentos: 1,
+    });
+    expect(await base.progresoCampana.get('nivel-1')).toEqual({
+      nivelId: 'nivel-1',
+      superado: true,
+      primeraVictoriaEn: 1_700_000_000_000,
+      intentos: 1,
+    });
   });
 
   it('es idempotente: llamarla dos veces no duplica registros', async () => {

@@ -10,6 +10,7 @@ import type {
   Libro,
   Mision,
   Personaje,
+  ProgresoCampana,
   Recursos,
   RegistroLectura,
   RolPersonaje,
@@ -25,6 +26,7 @@ export class BaseDatosFocus extends Dexie {
   edificios!: EntityTable<Edificio, 'id'>;
   recursos!: EntityTable<Recursos, 'id'>;
   estadoJugador!: EntityTable<EstadoJugador, 'id'>;
+  progresoCampana!: EntityTable<ProgresoCampana, 'nivelId'>;
 
   constructor(nombre = 'focus-rpg') {
     super(nombre);
@@ -39,6 +41,9 @@ export class BaseDatosFocus extends Dexie {
     });
     this.version(2).stores({
       estadoJugador: 'id',
+    });
+    this.version(3).stores({
+      progresoCampana: 'nivelId',
     });
   }
 }

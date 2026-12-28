@@ -74,11 +74,46 @@ const TRANSICIONES_FONDO_VALIDAS: readonly TransicionFondoCinematica[] = [
   'fundido',
 ];
 
+const ESPERA_AUTO_SUGERIDA_MIN_MS = 800;
+const ESPERA_AUTO_SUGERIDA_MAX_MS = 12000;
+const ESPERA_AUTO_BASE_MS = 1800;
+const ESPERA_AUTO_POR_CARACTER_MS = 35;
+const ESPERA_AUTO_TEXTO_MIN_MS = 2000;
+const ESPERA_AUTO_TEXTO_MAX_MS = 7000;
+
 const ORDEN_POSICION_ESCENA: Record<PosicionEscenaCinematica, number> = {
   izquierda: 0,
   centro: 1,
   derecha: 2,
 };
+
+/**
+ * Calcula la espera en milisegundos antes de avanzar de paso en modo automático.
+ * Si `pausaSugeridaMs` es un número finito positivo, se respeta acotado a `[800, 12000]`;
+ * si no, se estima según la longitud del texto entre `2000ms` y `7000ms`.
+ */
+export function calcularEsperaModoAutomaticoMs(
+  texto: string,
+  pausaSugeridaMs?: number,
+): number {
+  if (
+    typeof pausaSugeridaMs === 'number' &&
+    Number.isFinite(pausaSugeridaMs) &&
+    pausaSugeridaMs > 0
+  ) {
+    return Math.min(
+      ESPERA_AUTO_SUGERIDA_MAX_MS,
+      Math.max(ESPERA_AUTO_SUGERIDA_MIN_MS, Math.round(pausaSugeridaMs)),
+    );
+  }
+
+  const longitud = typeof texto === 'string' ? texto.trim().length : 0;
+  const calculada = ESPERA_AUTO_BASE_MS + longitud * ESPERA_AUTO_POR_CARACTER_MS;
+  return Math.min(
+    ESPERA_AUTO_TEXTO_MAX_MS,
+    Math.max(ESPERA_AUTO_TEXTO_MIN_MS, calculada),
+  );
+}
 
 /** Construye el identificador de evento persistido cuando se completa una cinemática. */
 export function obtenerIdEventoCinematica(cinematicaId: string): string {

@@ -9,6 +9,13 @@ export interface EstadoRestauracionBiblioteca {
   minutosObjetivoSiguiente: number | null;
   librosObjetivoSiguiente: number | null;
   porcentajeProgreso: number;
+  xpBiblioteca: number;
+  xpBaseEtapa: number;
+  xpObjetivoSiguiente: number | null;
+}
+
+function sanitizarNoNegativo(valor: number): number {
+  return Number.isFinite(valor) ? Math.max(0, valor) : 0;
 }
 
 function calcularPorcentajeRelativo(
@@ -23,24 +30,52 @@ function calcularPorcentajeRelativo(
   return Math.min(100, Math.max(0, Math.round(proporcion * 100)));
 }
 
+/**
+ * Calcula la experiencia propia de restauración de la biblioteca a partir
+ * de los minutos leídos, páginas leídas totales y libros completados (DEC-10).
+ */
+export function calcularXpBiblioteca(
+  minutosLectura: number,
+  paginasLeidasTotales: number,
+  librosCompletados: number,
+  config = balance.biblioteca,
+): number {
+  const minutosSeguros = sanitizarNoNegativo(minutosLectura);
+  const paginasSeguras = sanitizarNoNegativo(paginasLeidasTotales);
+  const librosSeguros = sanitizarNoNegativo(librosCompletados);
+
+  return Math.round(
+    minutosSeguros * config.xp.porMinuto +
+      paginasSeguras * config.xp.porPagina +
+      librosSeguros * config.xp.bonoLibroCompletado,
+  );
+}
+
 /** Calcula el estado visual y el avance hacia el próximo hito de restauración de la biblioteca. */
 export function calcularEstadoBiblioteca(
   minutosLectura: number,
   librosCompletados: number,
   config = balance.biblioteca,
+  paginasLeidasTotales = 0,
 ): EstadoRestauracionBiblioteca {
-  const minutosSeguros = Math.max(0, minutosLectura);
-  const librosSeguros = Math.max(0, librosCompletados);
+  const minutosSeguros = sanitizarNoNegativo(minutosLectura);
+  const librosSeguros = sanitizarNoNegativo(librosCompletados);
+  const paginasSeguras = sanitizarNoNegativo(paginasLeidasTotales);
+
   const minutosEfectivos =
     minutosSeguros +
     librosSeguros * config.bonificacionLibroCompletado.minutosEquivalentes;
+  const xpBiblioteca = calcularXpBiblioteca(
+    minutosSeguros,
+    paginasSeguras,
+    librosSeguros,
+    config,
+  );
 
   const { parcial, recuperada } = config.umbrales;
+  const { umbralParcial, umbralRecuperada } = config.xp;
 
-  if (
-    minutosEfectivos >= recuperada.minutos ||
-    librosSeguros >= recuperada.libros
-  ) {
+  if (xpBiblioteca >= umbralRecuperada) {
     return {
       estadoVisual: 'recuperada',
       minutosEfectivos,
@@ -48,44 +83,29 @@ export function calcularEstadoBiblioteca(
       minutosObjetivoSiguiente: null,
       librosObjetivoSiguiente: null,
       porcentajeProgreso: 100,
+      xpBiblioteca,
+      xpBaseEtapa: umbralRecuperada,
+      xpObjetivoSiguiente: null,
     };
   }
 
-  if (
-    minutosEfectivos >= parcial.minutos ||
-    librosSeguros >= parcial.libros
-  ) {
-    const progresoMinutos = calcularPorcentajeRelativo(
-      minutosEfectivos,
-      parcial.minutos,
-      recuperada.minutos,
-    );
-    const progresoLibros = calcularPorcentajeRelativo(
-      librosSeguros,
-      parcial.libros,
-      recuperada.libros,
-    );
-
+  if (xpBiblioteca >= umbralParcial) {
     return {
       estadoVisual: 'parcial',
       minutosEfectivos,
       siguienteEstado: 'recuperada',
       minutosObjetivoSiguiente: recuperada.minutos,
       librosObjetivoSiguiente: recuperada.libros,
-      porcentajeProgreso: Math.max(progresoMinutos, progresoLibros),
+      porcentajeProgreso: calcularPorcentajeRelativo(
+        xpBiblioteca,
+        umbralParcial,
+        umbralRecuperada,
+      ),
+      xpBiblioteca,
+      xpBaseEtapa: umbralParcial,
+      xpObjetivoSiguiente: umbralRecuperada,
     };
   }
-
-  const progresoMinutos = calcularPorcentajeRelativo(
-    minutosEfectivos,
-    0,
-    parcial.minutos,
-  );
-  const progresoLibros = calcularPorcentajeRelativo(
-    librosSeguros,
-    0,
-    parcial.libros,
-  );
 
   return {
     estadoVisual: 'danada',
@@ -93,6 +113,13 @@ export function calcularEstadoBiblioteca(
     siguienteEstado: 'parcial',
     minutosObjetivoSiguiente: parcial.minutos,
     librosObjetivoSiguiente: parcial.libros,
-    porcentajeProgreso: Math.max(progresoMinutos, progresoLibros),
+    porcentajeProgreso: calcularPorcentajeRelativo(
+      xpBiblioteca,
+      0,
+      umbralParcial,
+    ),
+    xpBiblioteca,
+    xpBaseEtapa: 0,
+    xpObjetivoSiguiente: umbralParcial,
   };
 }

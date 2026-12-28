@@ -14,7 +14,7 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
 
 - **Auditoría de dudas con el cliente:** [docs/Auditoria_Dudas_Cliente.md](../docs/Auditoria_Dudas_Cliente.md)
 - **Análisis de propuesta, requisitos (`RF`/`RNF`/`RN`/`RES`/`DEP`) y decisiones v0.2 (`DEC-01`..`DEC-06`):** [docs/Analisis_Proyecto_Focus_RPG.md](../docs/Analisis_Proyecto_Focus_RPG.md)
-- **Esquema de base de datos (`BaseDatosFocus` v2) y proyección relacional:** [docs/Esquema_BD_Dbdiagram.md](../docs/Esquema_BD_Dbdiagram.md)
+- **Esquema de base de datos (`BaseDatosFocus` v3) y proyección relacional:** [docs/Esquema_BD_Dbdiagram.md](../docs/Esquema_BD_Dbdiagram.md)
 - **Documento conceptual original (`SRC-01`):** [docs/Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1 (1).docx](../docs/Aplicacion_Productividad_RPG_Documento_Conceptual_v0.1%20(1).docx)
 
 ### Resumen vigente de la Auditoría con el Cliente (`2026-12-23`)
@@ -33,14 +33,14 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
 | **`OPEN-07`** | 🟡 Parcialmente resuelta | Primera sesión única diaria y no repetición de avisos **confirmadas e implementadas**. Pendiente definir propuesta de **«modo rápido»** con el cliente. | Condiciona `T-18` (no bloquea `T-07`). |
 | **`OPEN-08`** | ⏳ Postergada | Definir horas de lectura / libros definitivos para transiciones de la Biblioteca (`danada` → `parcial` → `recuperada`). Hoy provisorio en `balance.json`. | Condiciona `T-19`. |
 | **`OPEN-09`** | ⏳ Postergada | Definir sistema de progresión definitivo: utilidad del **nivel de XP**, reglas de expediciones, umbral mínimo ante interrupción, desbloqueos por vínculo y economía de recursos. | Condiciona `T-19`, `T-20`, `T-21`. |
-| **`OPEN-20`** | 🟡 Parcialmente resuelta | **Cantidad de acompañantes activos:** el cliente indicó que lo ideal sería **entre 1 y 5**. Falta cerrar el número exacto al ampliar el elenco y definir si aplica a equipo activo en pueblo, a expediciones o a ambos (hoy MVP tiene 3 PJ y `maxAventurerosPorExpedicion: 3`). | Condiciona `T-19` (y compatibilidad visual en `T-02`). |
+| **`OPEN-20`** | ✅ Resuelta | **Cantidad de acompañantes activos:** confirmado que los acompañantes activos van **entre 1 y 5** (mínimo 1, máximo 5; party inicial de 3 aventureros provisionales). | Habilita tope `1..5` en `T-31`, `T-32`, `T-34` y `T-26`. |
 | **`OPEN-21`** | ✅ Resuelta (UX) | **Cinemáticas estilo novela visual:** aprobada la eliminación de botones anterior/siguiente y contador; avance al pulsar pantalla, modo automático y opción saltar (v0.4). | Habilita ajuste en `T-37` (`T-27` ya completada). |
 | **`OPEN-23`** | ✅ Resuelta (Aventureros) | **XP en misiones:** las misiones NO otorgan XP de aventureros (solo monedas y vínculo con guía). La XP de aventureros es exclusiva de concentración (v0.4). | Habilita corrección en `T-36`. |
 | **`OPEN-24`** | ⏳ Pendiente activa | **Límite 3h cronómetro y tope 240 min:** definir si a las 3h finaliza o sigue sin recompensas, y revisar tope diario de 240 min (Anexo v0.4). | Condiciona `T-19`. |
 | **`OPEN-25`** | ⏳ Pendiente activa | **XP general del jugador y economía:** definir si habrá XP general distinta a combate y moneda premium / uso de oro y materiales (Anexo v0.4). | Condiciona `T-19`, `T-20`. |
-| **`OPEN-26`** | ⏳ Pendiente activa | **Barra inferior del Pueblo y pestaña única de Personajes:** propuesta de Augusto (conservar barra inferior de party actual y unificar Aventureros + NPCs en 1 pestaña). | Condiciona alcance UX de `T-31`. |
-| **`OPEN-27`** | ⏳ Pendiente activa | **Misiones (diálogo opcional, inmutabilidad total, vencidas sin posponer e Historial):** consultas de Augusto sobre reglas y UI de misiones/historial. | Condiciona `T-36`. |
-| **`OPEN-28`** | ⏳ Pendiente activa | **Etiqueta `lectura` vs. Biblioteca, Cronómetro y términos:** dudas de Augusto sobre utilidad/ubicación del cronómetro y convivencia con Biblioteca. | Condiciona `T-32`, `T-35`. |
+| **`OPEN-26`** | ✅ Resuelta | **Barra inferior del Pueblo y pestaña única de Personajes:** se conserva la barra inferior de party actual y se unifica Personajes en 1 pestaña subdividida en Aventureros y NPCs. | Desbloquea `T-31`. |
+| **`OPEN-27`** | ✅ Resuelta | **Misiones e Historial:** diálogo diario opcional con +1 afinidad de incentivo, reasignar pendientes de ayer conservando recompensa, mantener botón Editar e Historial en su pestaña actual. | Desbloquea `T-36`. |
+| **`OPEN-28`** | ✅ Resuelta | **Etiqueta `lectura`, Cronómetro y Temporizador:** `lectura` en Expediciones no da XP a Biblioteca; Cronómetro confirmado como modalidad ascendente; entrada manual de minutos (múltiplos de 5 hasta 180) en escritorio; bloqueo de navegación crítico. | Desbloquea `T-32`, `T-35`. |
 | **`OPEN-10`** | ⏳ Postergada | Definir fórmula definitiva de **racha flexible** y tope saludable anti-exceso (`RN-05`). Hoy provisorio en `balance.json`. | Condiciona `T-19`. |
 | `OPEN-15`..`18` | ⚪ Descartadas | Proyecto unipersonal sin plazos ni modelo comercial definido. | Fuera de alcance (`T-26` solo referencia futura). |
 
@@ -64,39 +64,39 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
 > Fuente: `Informe_Revision_Pre-MVP_v0.4.docx` (§8 *Prioridades para Augusto*, 2026-12-27). Escritorio es la base de trabajo; apariencia móvil, segundo plano/offline, cinemáticas de restauración, animaciones de combate, transiciones y música quedan diferidos para etapas posteriores.
 
 - [ ] **`T-31` — Separación Ciudadanos vs. Aventureros, 2 aventureros provisionales y ajuste de fichas**
-  - **Prioridad:** `P0` | **Categoría:** Dominio + UX/UI | **Depende del cliente:** Parcial (`OPEN-26` para barra inferior y pestaña unificada)
+  - **Prioridad:** `P0` | **Categoría:** Dominio + UX/UI | **Depende del cliente:** No (`DEC-07`, `OPEN-26` resuelta)
   - **Referencias:** `Informe v0.4 §2, §7`, `DEC-07`, `OPEN-26`, `personajes.json`, `VistaPueblo.tsx`, `VistaAventureros.tsx`
-  - **Resumen:** Separar ciudadanos (`guia`, `bibliotecaria`) de aventureros (no seleccionables para expediciones/combate ni con XP de combate). Agregar 2 aventureros provisionales para formar party inicial de 3 (con techo futuro de 5 en combate). Conservar/adaptar la barra inferior del Pueblo y la unificación en una sola pestaña de Personajes (Aventureros vs. NPCs) según cierre de `OPEN-26`. En fichas: mostrar nivel de vínculo como dato principal en conocidos; en aventureros mostrar stats de combate (`HP`, `ATK`, `DEF`, `SPD`, `Crit%`), nivel/progreso XP, expediciones realizadas, tiempo total y biografía (eliminar tasa de finalización y recursos aportados individuales).
+  - **Resumen:** Separar ciudadanos (`guia`, `bibliotecaria`) de aventureros (no seleccionables para expediciones/combate ni con XP de combate). Agregar 2 aventureros provisionales para formar party inicial de 3 (con techo futuro de 5 en combate). Conservar la barra inferior del Pueblo para la party configurada actual y unificar la vista de Personajes en una sola pestaña subdividida entre **Aventureros** (stats de combate `HP`, `ATK`, `DEF`, `SPD`, `Crit%`, nivel/progreso XP, expediciones realizadas, tiempo total y biografía; sin tasa de finalización ni recursos aportados individuales) y **NPCs / Ciudadanos** (nivel de vínculo como dato principal).
 
-- [ ] **`T-32` — Flujo completo de Concentración (Etiquetas, Temporizador `+/-` 5 min, Bloqueo y Resultados)**
-  - **Prioridad:** `P0` | **Categoría:** Funcional + Dominio + UX/UI | **Depende del cliente:** Parcial (`OPEN-28` para Cronómetro y etiqueta `lectura`)
+- [ ] **`T-32` — Flujo completo de Concentración (Etiquetas, Temporizador manual/Cronómetro 3h, Bloqueo y Resultados)**
+  - **Prioridad:** `P0` | **Categoría:** Funcional + Dominio + UX/UI | **Depende del cliente:** No (`DEC-08`, `DEC-09`, `OPEN-28` resuelta)
   - **Referencias:** `Informe v0.4 §3`, `DEC-08`, `DEC-09`, `OPEN-28`, `VistaExpedicion.tsx`, `operaciones.ts`
-  - **Resumen:** Reemplazar `misionId` por etiqueta de actividad + nombre libre opcional. **Temporizador con botones `+/-` en múltiplos de 5 min hasta 180 min** (descartado el slider por decisión de UI). **Bloqueo de navegación** obligatorio durante sesión activa en pantalla dedicada, botón «Interrumpir expedición» con confirmación sin penalización ni tasa de fracaso, y pantalla de resultados mostrando tiempo efectivo y recompensas acreditadas realmente una sola vez. *(El modo Cronómetro queda sujeto a aclaración en `OPEN-28`).*
+  - **Resumen:** Reemplazar `misionId` por etiqueta de actividad (incluyendo `lectura`, aclarando que no otorga XP de biblioteca ni vínculo con bibliotecaria) + nombre libre opcional. Soportar **Temporizador** (anotación manual de minutos en múltiplos de 5 min hasta 180 min en escritorio; slider diferido a móvil) y **Cronómetro** (tiempo ascendente sin duración fijada, tope de recompensas 3h). **Bloqueo de navegación** crítico durante sesión activa en pantalla dedicada, botón «Interrumpir expedición» con confirmación sin penalización ni tasa de fracaso, y pantalla de resultados mostrando tiempo efectivo y recompensas acreditadas realmente una sola vez.
 
-- [ ] **`T-33` — Combate automático funcional con estadísticas reales y recompensa única**
+- [x] **`T-33` — Combate automático funcional con estadísticas reales y recompensa única**
   - **Prioridad:** `P0` | **Categoría:** Funcional + Dominio + Combate | **Depende del cliente:** No (`DEC-11`, `RF-07`)
   - **Referencias:** `Informe v0.4 §6`, `DEC-11`, `RF-07`
-  - **Resumen:** Implementar motor de batalla automática por turnos usando `HP`, `ATK`, `DEF`, `SPD` y `Crit%` de los aventureros frente a enemigo básico (ej. Orco), con UI mínima (nombres, barras de vida y registro de ataques). Sin XP por combate. La primera victoria otorga oro, materiales y vínculo; repetir un nivel superado muestra aviso previo y no entrega recompensas.
+  - **Resumen:** Implementar motor de batalla automática por turnos usando `HP`, `ATK`, `DEF`, `SPD` y `Crit%` de los aventureros frente a enemigo básico (ej. Orco), con UI mínima (nombres, barras de vida y registro de ataques). Sin XP por combate. La primera victoria otorga oro, materiales y vínculo; repetir un nivel superado muestra aviso previo y no entrega recompensas. *(Implementada con estadísticas base en `personajes.json` filtrando estrictamente `rol === 'aventurero'` según decisión A1).*
 
-- [ ] **`T-34` — Acceso a Campaña desde el Pueblo y mapa secuencial de niveles**
+- [x] **`T-34` — Acceso a Campaña desde el Pueblo y mapa secuencial de niveles**
   - **Prioridad:** `P0` | **Categoría:** Funcional + UX/UI | **Depende del cliente:** No (`DEC-11`, `RF-07`)
   - **Referencias:** `Informe v0.4 §6`, `DEC-11`, `VistaPueblo.tsx`, `baseDatos.ts` (v3 `progresoCampana`)
-  - **Resumen:** Agregar acceso a Campaña desde el Pueblo (ej. puerta de salida) hacia un mapa de niveles conectados de dificultad creciente con jefe final. Desbloqueo secuencial tras cada primera victoria y pantalla de selección de party antes de iniciar combate sin temporizador.
+  - **Resumen:** Agregar acceso a Campaña desde el Pueblo (ej. puerta de salida) hacia un mapa de niveles conectados de dificultad creciente con jefe final. Desbloqueo secuencial tras cada primera victoria y pantalla de selección de party antes de iniciar combate sin temporizador. *(Implementada con acceso desde el hotspot «Campaña» en `VistaPueblo` manteniendo las 6 pestañas principales en `navegacion.ts` según decisión A3).*
 
-- [ ] **`T-35` — Biblioteca v0.4: Estantería vs. Mesa, lectura bloqueada, saludo diario y XP de edificio**
+- [x] **`T-35` — Biblioteca v0.4: Estantería vs. Mesa, lectura bloqueada, saludo diario y XP de edificio**
   - **Prioridad:** `P1` | **Categoría:** Funcional + Dominio + UX/UI | **Depende del cliente:** No (`DEC-10`)
   - **Referencias:** `Informe v0.4 §4`, `DEC-10`, `VistaBiblioteca.tsx`, `baseDatos.ts` (v3)
-  - **Resumen:** Diferenciar hotspots: Estantería abre colección + «Añadir libro» (`paginasTotales` obligatorio, barra y `%` leído); Mesa inicia sesión de lectura (elegir libro registrado + temporizador/cronómetro con bloqueo de navegación, y al finalizar preguntar hasta qué página se leyó). Saludo breve único diario de la bibliotecaria al primer ingreso del día a la biblioteca. Calcular restauración mediante XP propia de biblioteca derivada de actividades de lectura.
+  - **Resumen:** Diferenciar hotspots: Estantería abre colección + «Añadir libro» (`paginasTotales` obligatorio, barra y `%` leído); Mesa inicia sesión de lectura (elegir libro registrado + temporizador/cronómetro con bloqueo de navegación, y al finalizar preguntar hasta qué página se leyó). Saludo breve único diario de la bibliotecaria al primer ingreso del día a la biblioteca. Calcular restauración mediante XP propia de biblioteca derivada de actividades de lectura. *(Implementada en la Mesa solo con temporizador `+/-` 5 min hasta 180 min —sin cronómetro ascendente— según decisión A2).*
 
-- [ ] **`T-36` — Misiones e Historial v0.4: sin XP de combate, limpieza diaria y estadísticas por etiqueta**
-  - **Prioridad:** `P1` | **Categoría:** Funcional + Dominio | **Depende del cliente:** Parcial (`OPEN-27`)
+- [ ] **`T-36` — Misiones e Historial v0.4: sin XP de combate, reasignación de pendientes y estadísticas por etiqueta**
+  - **Prioridad:** `P1` | **Categoría:** Funcional + Dominio | **Depende del cliente:** No (`DEC-08`, `DEC-12`, `OPEN-27` resuelta)
   - **Referencias:** `Informe v0.4 §2, §5`, `DEC-08`, `DEC-12`, `OPEN-27`, `operaciones.ts`, `VistaMisiones.tsx`, `VistaHistorial.tsx`
-  - **Resumen:** Quitar la acreditación de XP a aventureros al completar misiones (mantener monedas y vínculo con guía). Hacer **opcional** el registro de misiones en el diálogo del primer ingreso diario. Al cambiar de día, limpiar del tablero las misiones completadas conservándolas en el historial. Incorporar estadísticas de tiempo por etiquetas en `VistaHistorial`. *(Pendiente en `OPEN-27`: quitar botón «Editar» para inmutabilidad total y anular recompensas en misiones vencidas sin posponer).*
+  - **Resumen:** Quitar la acreditación de XP a aventureros al completar misiones (mantener monedas y vínculo con guía). En el primer ingreso diario, el Guía pregunta si se desean registrar misiones con él (opción de saltear; si se completa el diálogo inicial, suma **+1 punto de afinidad**). Al cambiar de día, limpiar del tablero las misiones completadas conservándolas en `VistaHistorial` y ofrecer reasignar al día actual las pendientes del día anterior conservando su recompensa. Mantener botón «Editar» en misiones no completadas e incorporar estadísticas de tiempo por etiquetas en `VistaHistorial`.
 
-- [ ] **`T-37` — Ajuste de Cinemáticas v0.4 (sin anterior/siguiente ni contador; tap, auto y saltar)**
+- [x] **`T-37` — Ajuste de Cinemáticas v0.4 (sin anterior/siguiente ni contador; tap, auto y saltar)**
   - **Prioridad:** `P1` | **Categoría:** UX/UI | **Depende del cliente:** No (`DEC-12`, `OPEN-21`)
   - **Referencias:** `Informe v0.4 §5`, `DEC-12`, `OPEN-21`, `T-27`
-  - **Resumen:** Actualizar el reproductor de cinemáticas (`T-27`) eliminando botones anterior/siguiente y contador; habilitar avance al pulsar la pantalla, modo automático y botón saltar.
+  - **Resumen:** Actualizar el reproductor de cinemáticas (`T-27`) eliminando botones anterior/siguiente y contador; habilitar avance al pulsar la pantalla, modo automático y botón saltar. *(Implementada en `src/domain/cinematicas.ts` y `src/ui/contenedores/ReproductorCinematica.tsx`).*
 
 ### 3.1 Rediseños Funcionales y UX Prioritarios (Solicitados — Planificados, No Ejecutados Aún)
 
@@ -244,10 +244,10 @@ Todas las prioridades, dependencias y límites de alcance de este backlog toman 
   - **Resumen:** Documentar una propuesta concreta de «modo rápido» (planificación diaria exprés en 1 paso y atajos de registro de lectura en 2–3 toques sin diálogo extenso), presentarla al cliente y, una vez aprobada, implementarla respetando la primera sesión única diaria.
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-18](./Plan_Implementacion_Tasks.md#t-18--propuesta-validación-e-implementación-de-modo-rápido)
 
-- [ ] **`T-19` — Calibración definitiva de progresión, balance, cupo de expedición y racha flexible**
-  - **Prioridad:** `P1` | **Categoría:** Auditoría Cliente + Dominio | **Depende del cliente:** Sí — **`OPEN-08`, `OPEN-09`, `OPEN-10`, `OPEN-20`, `OPEN-24`, `OPEN-25`**
+- [ ] **`T-19` — Calibración definitiva de progresión, balance y racha flexible**
+  - **Prioridad:** `P1` | **Categoría:** Auditoría Cliente + Dominio | **Depende del cliente:** Sí — **`OPEN-08`, `OPEN-09`, `OPEN-10`, `OPEN-24`, `OPEN-25`**
   - **Referencias:** `RF-02.1`, `RF-02.4`, `RF-03.1`, `RF-04.3`, `RF-05.2`, `RN-04`, `RN-05`, `balance.json`
-  - **Resumen:** Incorporar la definición final del cliente para: fórmula/umbrales de XP propia de la Biblioteca (`OPEN-08`), balance de estadísticas de combate y campaña (`OPEN-09`), comportamiento al alcanzar las 3 horas en cronómetro y revisión del tope diario de 240 min (`OPEN-24`), eventual XP general del jugador (`OPEN-25`), tope definitivo de participantes por expedición considerando el máximo de 5 en combate (`OPEN-20`), y fórmula definitiva de racha flexible (`OPEN-10`).
+  - **Resumen:** Incorporar la definición final del cliente para: fórmula/umbrales de XP propia de la Biblioteca (`OPEN-08`), balance de estadísticas de combate y campaña (`OPEN-09`), comportamiento al alcanzar las 3 horas en cronómetro y revisión del tope diario de 240 min (`OPEN-24`), eventual XP general del jugador (`OPEN-25`) y fórmula definitiva de racha flexible (`OPEN-10`). *(Nota: el cupo de acompañantes activos entre 1 y 5 ya quedó resuelto en `OPEN-20`).*
   - **Subtareas:** [Plan_Implementacion_Tasks.md — T-19](./Plan_Implementacion_Tasks.md#t-19--calibración-definitiva-de-progresión-balance-cupo-de-acompañantes-15-y-racha-flexible)
 
 - [ ] **`T-20` — Economía de recursos: definición e implementación del gasto de `monedas` y `materiales`**

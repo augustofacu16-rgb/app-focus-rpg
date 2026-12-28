@@ -1,0 +1,147 @@
+[
+  {
+    "id": "nivel-1",
+    "orden": 1,
+    "nombre": "Sendero del Bosque",
+    "descripcion": "Un explorador orco vigila el camino principal hacia las afueras del pueblo.",
+    "nivelRecomendado": 1,
+    "esJefeFinal": false,
+    "enemigos": [
+      {
+        "id": "orco-explorador",
+        "nombre": "Orco explorador",
+        "esJefe": false,
+        "hp": 70,
+        "atk": 12,
+        "def": 4,
+        "spd": 8,
+        "critPct": 5
+      }
+    ],
+    "recompensaPrimeraVictoria": {
+      "monedas": 30,
+      "materiales": 8,
+      "puntosVinculo": 10
+    }
+  },
+  {
+    "id": "nivel-2",
+    "orden": 2,
+    "nombre": "Ruinas del Puente",
+    "descripcion": "Un guerrero veterano bloquea el antiguo cruce de piedra sobre el río.",
+    "nivelRecomendado": 2,
+    "esJefeFinal": false,
+    "enemigos": [
+      {
+        "id": "orco-guerrero",
+        "nombre": "Orco guerrero",
+        "esJefe": false,
+        "hp": 115,
+        "atk": 17,
+        "def": 7,
+        "spd": 10,
+        "critPct": 8
+      }
+    ],
+    "recompensaPrimeraVictoria": {
+      "monedas": 50,
+      "materiales": 14,
+      "puntosVinculo": 15
+    }
+  },
+  {
+    "id": "nivel-3",
+    "orden": 3,
+    "nombre": "Campamento Orco",
+    "descripcion": "Dos centinelas custodian los suministros robados junto a las hogueras.",
+    "nivelRecomendado": 3,
+    "esJefeFinal": false,
+    "enemigos": [
+      {
+        "id": "orco-vigia",
+        "nombre": "Orco vigía",
+        "esJefe": false,
+        "hp": 85,
+        "atk": 16,
+        "def": 6,
+        "spd": 11,
+        "critPct": 8
+      },
+      {
+        "id": "orco-bruto",
+        "nombre": "Orco bruto",
+        "esJefe": false,
+        "hp": 120,
+        "atk": 20,
+        "def": 9,
+        "spd": 8,
+        "critPct": 6
+      }
+    ],
+    "recompensaPrimeraVictoria": {
+      "monedas": 80,
+      "materiales": 22,
+      "puntosVinculo": 20
+    }
+  },
+  {
+    "id": "nivel-4",
+    "orden": 4,
+    "nombre": "Muralla Sombría",
+    "descripcion": "La guardia de élite y su chamán protegen la entrada a la fortaleza.",
+    "nivelRecomendado": 5,
+    "esJefeFinal": false,
+    "enemigos": [
+      {
+        "id": "guardia-sombrio",
+        "nombre": "Guardia sombrío",
+        "esJefe": false,
+        "hp": 145,
+        "atk": 24,
+        "def": 11,
+        "spd": 12,
+        "critPct": 10
+      },
+      {
+        "id": "chaman-orco",
+        "nombre": "Chamán orco",
+        "esJefe": false,
+        "hp": 125,
+        "atk": 26,
+        "def": 8,
+        "spd": 14,
+        "critPct": 14
+      }
+    ],
+    "recompensaPrimeraVictoria": {
+      "monedas": 120,
+      "materiales": 32,
+      "puntosVinculo": 25
+    }
+  },
+  {
+    "id": "nivel-5",
+    "orden": 5,
+    "nombre": "Trono del Señor Orco",
+    "descripcion": "En el salón central aguarda el comandante supremo de la horda.",
+    "nivelRecomendado": 7,
+    "esJefeFinal": true,
+    "enemigos": [
+      {
+        "id": "senor-orco",
+        "nombre": "Señor Orco",
+        "esJefe": true,
+        "hp": 290,
+        "atk": 32,
+        "def": 14,
+        "spd": 13,
+        "critPct": 15
+      }
+    ],
+    "recompensaPrimeraVictoria": {
+      "monedas": 220,
+      "materiales": 60,
+      "puntosVinculo": 40
+    }
+  }
+]

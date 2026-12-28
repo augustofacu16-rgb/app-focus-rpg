@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CLAVE_TEMPORIZADOR_LECTURA,
+  MAX_MINUTOS_LECTURA,
+  MIN_MINUTOS_LECTURA,
+  PASO_MINUTOS_LECTURA,
+  ajustarMinutosTemporizadorLectura,
   calcularEstadoTemporizadorLectura,
+  calcularPaginasLeidasHasta,
   guardarTemporizadorLectura,
   leerTemporizadorLectura,
   limpiarTemporizadorLectura,
@@ -172,5 +177,72 @@ describe('temporizadorLectura', () => {
       guardarTemporizadorLectura({ libroId: 1, iniciadaEn: 100 }),
     ).not.toThrow();
     expect(() => limpiarTemporizadorLectura()).not.toThrow();
+  });
+
+  it('ajusta minutos del temporizador respetando el paso y los límites 5..180', () => {
+    expect(MIN_MINUTOS_LECTURA).toBe(5);
+    expect(MAX_MINUTOS_LECTURA).toBe(180);
+    expect(PASO_MINUTOS_LECTURA).toBe(5);
+
+    expect(ajustarMinutosTemporizadorLectura(25, PASO_MINUTOS_LECTURA)).toBe(
+      30,
+    );
+    expect(ajustarMinutosTemporizadorLectura(25, -PASO_MINUTOS_LECTURA)).toBe(
+      20,
+    );
+    expect(
+      ajustarMinutosTemporizadorLectura(
+        MIN_MINUTOS_LECTURA,
+        -PASO_MINUTOS_LECTURA,
+      ),
+    ).toBe(MIN_MINUTOS_LECTURA);
+    expect(
+      ajustarMinutosTemporizadorLectura(
+        MAX_MINUTOS_LECTURA,
+        PASO_MINUTOS_LECTURA,
+      ),
+    ).toBe(MAX_MINUTOS_LECTURA);
+    expect(ajustarMinutosTemporizadorLectura(2, -10)).toBe(5);
+    expect(ajustarMinutosTemporizadorLectura(178, 5)).toBe(180);
+    expect(ajustarMinutosTemporizadorLectura(Number.NaN, 5)).toBe(10);
+    expect(ajustarMinutosTemporizadorLectura(25, Number.NaN)).toBe(25);
+  });
+
+  it('calcula páginas leídas hasta la página final y valida límites', () => {
+    expect(calcularPaginasLeidasHasta(40, 68, 320)).toEqual({
+      ok: true,
+      paginasLeidas: 28,
+    });
+    expect(calcularPaginasLeidasHasta(40, 40, 320)).toEqual({
+      ok: true,
+      paginasLeidas: 0,
+    });
+    expect(calcularPaginasLeidasHasta(40, 320, 320)).toEqual({
+      ok: true,
+      paginasLeidas: 280,
+    });
+    // Libro heredado sin paginasTotales definidas
+    expect(calcularPaginasLeidasHasta(15, 45)).toEqual({
+      ok: true,
+      paginasLeidas: 30,
+    });
+
+    const menor = calcularPaginasLeidasHasta(40, 39, 320);
+    expect(menor.ok).toBe(false);
+    expect(menor.paginasLeidas).toBe(0);
+    expect(menor.error).toContain('40');
+
+    const mayor = calcularPaginasLeidasHasta(40, 321, 320);
+    expect(mayor.ok).toBe(false);
+    expect(mayor.paginasLeidas).toBe(0);
+    expect(mayor.error).toContain('320');
+
+    const noEntero = calcularPaginasLeidasHasta(10, 12.5, 100);
+    expect(noEntero.ok).toBe(false);
+    expect(noEntero.error).toBeTruthy();
+
+    const noFinito = calcularPaginasLeidasHasta(10, Number.NaN, 100);
+    expect(noFinito.ok).toBe(false);
+    expect(noFinito.error).toBeTruthy();
   });
 });

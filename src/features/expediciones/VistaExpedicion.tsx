@@ -28,7 +28,6 @@ import { calcularRecompensaExpedicion } from '../../domain/recompensas';
 import type { Expedicion } from '../../domain/tipos';
 import {
   LIMITES_TEXTO,
-  validarNumeroCampo,
   validarTextoCampo,
 } from '../../domain/validacion';
 import { AnilloTemporizador } from '../../ui/componentes/AnilloTemporizador.tsx';
@@ -37,6 +36,7 @@ import { EncabezadoVista } from '../../ui/componentes/EncabezadoVista';
 import { IndicadorRecurso } from '../../ui/componentes/IndicadorRecurso';
 import { Insignia } from '../../ui/componentes/Insignia';
 import { MensajeErrorCampo } from '../../ui/componentes/MensajeErrorCampo';
+import { SelectorDuracionTemporizador } from '../../ui/componentes/SelectorDuracionTemporizador';
 import { useAvisos } from '../../ui/componentes/sistemaAvisos';
 import { Tarjeta } from '../../ui/componentes/Tarjeta';
 import { CajaDialogo } from '../../ui/contenedores/CajaDialogo';
@@ -73,7 +73,9 @@ const ETIQUETAS_ROL: Record<string, string> = {
   bibliotecaria: 'Bibliotecaria',
 };
 
-const DURACIONES_SUGERIDAS = balance.expedicion.duracionesSugeridasMin;
+const MIN_DURACION_EXPEDICION = 5;
+const MAX_DURACION_EXPEDICION = 180;
+const PASO_DURACION_EXPEDICION = 5;
 const MAX_PARTICIPANTES = balance.expedicion.maxAventurerosPorExpedicion;
 const TOPE_DIARIO_MIN = balance.expedicion.topeMinutosDiariosRecompensaPlena;
 const MIN_RECOMPENSA_MIN = balance.expedicion.minutosMinimosParaRecompensa;
@@ -84,8 +86,6 @@ export function VistaExpedicion() {
   const idCampoMision = useId();
   const idCampoActividad = useId();
   const idErrorActividad = useId();
-  const idCampoDuracion = useId();
-  const idErrorDuracion = useId();
   const idErrorParticipantes = useId();
 
   const expediciones = useLiveQuery(() => db.expediciones.toArray());
@@ -107,19 +107,13 @@ export function VistaExpedicion() {
 
   const [misionIdManual, setMisionIdManual] = useState<number | '' | null>(null);
   const [actividadManual, setActividadManual] = useState<string | null>(null);
-  const [duracionMin, setDuracionMin] = useState<number>(
-    DURACIONES_SUGERIDAS.includes(25) ? 25 : DURACIONES_SUGERIDAS[0],
-  );
-  const [duracionTexto, setDuracionTexto] = useState<string>(
-    String(DURACIONES_SUGERIDAS.includes(25) ? 25 : DURACIONES_SUGERIDAS[0]),
-  );
+  const [duracionMin, setDuracionMin] = useState<number>(25);
   const [participantesManual, setParticipantesManual] = useState<string[] | null>(
     null,
   );
 
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
   const [errorActividad, setErrorActividad] = useState<string | null>(null);
-  const [errorDuracion, setErrorDuracion] = useState<string | null>(null);
   const [errorParticipantes, setErrorParticipantes] = useState<string | null>(
     null,
   );
@@ -358,62 +352,6 @@ export function VistaExpedicion() {
     }
   }
 
-  function manejarSeleccionRapidaDuracion(minutos: number) {
-    setDuracionMin(minutos);
-    setDuracionTexto(String(minutos));
-    setErrorDuracion(null);
-    setErrorFormulario(null);
-  }
-
-  function manejarCambioDuracionTexto(valor: string) {
-    setErrorFormulario(null);
-    if (valor === '') {
-      setDuracionTexto('');
-      setDuracionMin(0);
-      const resVacio = validarNumeroCampo('', {
-        min: 1,
-        max: 720,
-        entero: true,
-        etiqueta: 'duración en minutos',
-      });
-      setErrorDuracion(resVacio.error ?? null);
-      return;
-    }
-
-    const validacion = validarNumeroCampo(valor, {
-      min: 1,
-      max: 720,
-      entero: true,
-      etiqueta: 'duración en minutos',
-    });
-
-    if (!/^\d+$/.test(valor)) {
-      setErrorDuracion(
-        validacion.error ??
-          'No se permiten números negativos ni decimales en duración en minutos.',
-      );
-      return;
-    }
-
-    if (!validacion.ok) {
-      if (Number(valor) > 720) {
-        setErrorDuracion(
-          validacion.error ??
-            'El valor de duración en minutos no puede superar 720.',
-        );
-        return;
-      }
-      setDuracionTexto(valor);
-      setDuracionMin(0);
-      setErrorDuracion(validacion.error ?? null);
-      return;
-    }
-
-    setDuracionTexto(valor);
-    setDuracionMin(validacion.numero ?? 0);
-    setErrorDuracion(null);
-  }
-
   function manejarToggleParticipante(idPersonaje: string) {
     setErrorFormulario(null);
     setErrorParticipantes(null);
@@ -468,7 +406,6 @@ export function VistaExpedicion() {
     evento.preventDefault();
     setErrorFormulario(null);
     setErrorActividad(null);
-    setErrorDuracion(null);
     setErrorParticipantes(null);
     setAvisoEstado(null);
 
@@ -477,12 +414,15 @@ export function VistaExpedicion() {
       etiqueta: 'actividad',
       requerido: true,
     });
-    const validacionDuracion = validarNumeroCampo(duracionTexto, {
-      min: 1,
-      max: 720,
-      entero: true,
-      etiqueta: 'duración en minutos',
-    });
+    const duracionValidada = Math.min(
+      MAX_DURACION_EXPEDICION,
+      Math.max(
+        MIN_DURACION_EXPEDICION,
+        Number.isFinite(duracionMin)
+          ? Math.round(duracionMin)
+          : MIN_DURACION_EXPEDICION,
+      ),
+    );
     const participantesInvalidos =
       participantesIds.length < 1 ||
       participantesIds.length > MAX_PARTICIPANTES;
@@ -493,28 +433,16 @@ export function VistaExpedicion() {
           'Indicá qué actividad vas a enfocar en esta expedición.',
       );
     }
-    if (!validacionDuracion.ok) {
-      setErrorDuracion(
-        validacionDuracion.error ??
-          'La duración debe ser un entero entre 1 y 720 minutos.',
-      );
-    }
     if (participantesInvalidos) {
       setErrorParticipantes(
         `Seleccioná entre 1 y ${MAX_PARTICIPANTES} personajes para la expedición.`,
       );
     }
-    if (
-      !validacionActividad.ok ||
-      !validacionDuracion.ok ||
-      validacionDuracion.numero === undefined ||
-      participantesInvalidos
-    ) {
+    if (!validacionActividad.ok || participantesInvalidos) {
       return;
     }
 
     const actividadLimpia = validacionActividad.valorLimpio;
-    const duracionValidada = validacionDuracion.numero;
 
     setEnviando(true);
     try {
@@ -1001,63 +929,17 @@ export function VistaExpedicion() {
               </div>
             </div>
 
-            <fieldset className="space-y-3">
-              <legend className="text-sm font-medium text-texto">
-                Duración de la expedición
-              </legend>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {DURACIONES_SUGERIDAS.map((minutos) => {
-                  const seleccionada = duracionMin === minutos;
-                  const idRadio = `${idCampoDuracion}-opcion-${minutos}`;
-                  return (
-                    <label
-                      key={minutos}
-                      htmlFor={idRadio}
-                      className={[
-                        'flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                        seleccionada
-                          ? 'border-acento bg-superficie-alt text-acento'
-                          : 'border-borde bg-superficie text-texto hover:bg-superficie-alt',
-                      ].join(' ')}
-                    >
-                      <input
-                        id={idRadio}
-                        type="radio"
-                        name="duracionSugerida"
-                        value={minutos}
-                        checked={seleccionada}
-                        onChange={() => manejarSeleccionRapidaDuracion(minutos)}
-                        className="h-4 w-4 accent-acento"
-                      />
-                      <span className="tabular-nums">{minutos} min</span>
-                    </label>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-col gap-1.5 sm:max-w-xs">
-                <label
-                  htmlFor={idCampoDuracion}
-                  className="text-sm font-medium text-texto-secundario"
-                >
-                  Duración personalizada (minutos)
-                </label>
-                <input
-                  id={idCampoDuracion}
-                  type="text"
-                  inputMode="numeric"
-                  value={duracionTexto}
-                  onChange={(e) => manejarCambioDuracionTexto(e.target.value)}
-                  aria-invalid={errorDuracion ? true : undefined}
-                  aria-describedby={errorDuracion ? idErrorDuracion : undefined}
-                  className="min-h-11 w-full rounded-lg border border-borde bg-superficie px-3 py-2 text-base tabular-nums text-texto focus:border-acento focus:outline-none"
-                />
-                <MensajeErrorCampo
-                  id={idErrorDuracion}
-                  mensaje={errorDuracion}
-                />
-              </div>
-            </fieldset>
+            <SelectorDuracionTemporizador
+              valorMinutos={duracionMin}
+              onCambiarMinutos={(minutos) => {
+                setErrorFormulario(null);
+                setDuracionMin(minutos);
+              }}
+              leyenda="Duración de la expedición"
+              min={MIN_DURACION_EXPEDICION}
+              max={MAX_DURACION_EXPEDICION}
+              paso={PASO_DURACION_EXPEDICION}
+            />
 
             <fieldset className="space-y-3">
               <legend className="text-sm font-medium text-texto">

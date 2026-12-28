@@ -3,14 +3,11 @@ import {
   BookOpen,
   CheckCircle2,
   ChevronDown,
-  Clock,
   Lock,
   Pencil,
-  Play,
   Plus,
   Search,
   Trash2,
-  X,
 } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { formatearFechaDDMMAAAA } from '../../domain/fechas';
@@ -18,7 +15,6 @@ import type { Libro, RegistroLectura } from '../../domain/tipos';
 import { BarraProgreso } from '../../ui/componentes/BarraProgreso';
 import { DialogoModal } from '../../ui/componentes/DialogoModal';
 import { Insignia } from '../../ui/componentes/Insignia';
-import { formatearDuracion } from '../expediciones/relojExpedicion';
 import {
   ConfirmarEliminacionContenido,
   type DatosFormularioLibro,
@@ -31,21 +27,11 @@ import {
   formatearFechaLocalCorta,
   ordenarSesionesPorReciente,
 } from './portadas';
-import {
-  type SesionLecturaCronometrada,
-  calcularEstadoTemporizadorLectura,
-} from './temporizadorLectura';
 
 export interface PropiedadesModalCatalogoLibros {
   abierto: boolean;
   libros: Libro[];
   sesionesPorLibro: Map<number, RegistroLectura[]>;
-  temporizadorActivo?: SesionLecturaCronometrada | null;
-  ahoraMs?: number;
-  onIniciarTemporizador?: (libroId: number, duracionMin?: number) => void;
-  onDescartarTemporizador?: () => void;
-  registroCronometradoPendiente?: { libroId: number; minutos: number } | null;
-  onConsumirRegistroCronometrado?: () => void;
   onCerrar: () => void;
   onCrearLibro: (datos: DatosFormularioLibro) => Promise<void>;
   onEditarLibro: (libro: Libro, datos: DatosFormularioLibro) => Promise<void>;
@@ -84,12 +70,6 @@ export function ModalCatalogoLibros({
   abierto,
   libros,
   sesionesPorLibro,
-  temporizadorActivo = null,
-  ahoraMs,
-  onIniciarTemporizador,
-  onDescartarTemporizador,
-  registroCronometradoPendiente = null,
-  onConsumirRegistroCronometrado,
   onCerrar,
   onCrearLibro,
   onEditarLibro,
@@ -106,48 +86,17 @@ export function ModalCatalogoLibros({
 
   const [vista, setVista] = useState<VistaModalCatalogo>({ tipo: 'lista' });
   const [abiertoPrevio, setAbiertoPrevio] = useState(abierto);
-  const [pendientePrevio, setPendientePrevio] = useState<{
-    libroId: number;
-    minutos: number;
-  } | null>(null);
-  const [minutosPrefillSesion, setMinutosPrefillSesion] = useState<
-    number | undefined
-  >(undefined);
   const [filtroEstado, setFiltroEstado] = useState<FiltroCatalogo>('leyendo');
   const [busqueda, setBusqueda] = useState('');
   const [portadasFallidas, setPortadasFallidas] = useState<
     Record<string, boolean>
   >({});
 
-  // Sincronizar apertura/cierre y flujo cronometrado pendiente sin usar setState en useEffect.
+  // Sincronizar apertura/cierre sin usar setState en useEffect.
   if (abierto !== abiertoPrevio) {
     setAbiertoPrevio(abierto);
     if (!abierto) {
       setVista({ tipo: 'lista' });
-      setMinutosPrefillSesion(undefined);
-      setPendientePrevio(null);
-    } else if (
-      registroCronometradoPendiente &&
-      libros.some((l) => l.id === registroCronometradoPendiente.libroId)
-    ) {
-      setVista({
-        tipo: 'registrar-sesion',
-        libroId: registroCronometradoPendiente.libroId,
-      });
-      setMinutosPrefillSesion(registroCronometradoPendiente.minutos);
-      setPendientePrevio(registroCronometradoPendiente);
-    }
-  } else if (abierto && registroCronometradoPendiente !== pendientePrevio) {
-    setPendientePrevio(registroCronometradoPendiente);
-    if (
-      registroCronometradoPendiente &&
-      libros.some((l) => l.id === registroCronometradoPendiente.libroId)
-    ) {
-      setVista({
-        tipo: 'registrar-sesion',
-        libroId: registroCronometradoPendiente.libroId,
-      });
-      setMinutosPrefillSesion(registroCronometradoPendiente.minutos);
     }
   }
 
@@ -250,19 +199,7 @@ export function ModalCatalogoLibros({
 
   function manejarCerrar() {
     setVista({ tipo: 'lista' });
-    setMinutosPrefillSesion(undefined);
-    if (registroCronometradoPendiente) {
-      onConsumirRegistroCronometrado?.();
-    }
     onCerrar();
-  }
-
-  function salirDeRegistrarSesion(libroId: number) {
-    setMinutosPrefillSesion(undefined);
-    if (registroCronometradoPendiente) {
-      onConsumirRegistroCronometrado?.();
-    }
-    setVista({ tipo: 'detalle', libroId });
   }
 
   function marcarPortadaFallida(url: string) {
@@ -275,9 +212,9 @@ export function ModalCatalogoLibros({
     switch (vistaEfectiva.tipo) {
       case 'lista':
         return {
-          tituloModal: 'Libros',
+          tituloModal: 'Estantería de libros',
           descripcionModal:
-            'Explorá tu estantería, consultá tus sesiones y registrá nuevos avances.',
+            'Explorá tu colección, consultá tus sesiones y registrá nuevos avances.',
         };
       case 'detalle':
         return {
@@ -288,7 +225,7 @@ export function ModalCatalogoLibros({
         return {
           tituloModal: 'Añadir libro',
           descripcionModal:
-            'Cargá los datos de tu lectura manualmente. La portada es obligatoria para identificarla en tu estantería.',
+            'Cargá los datos de tu lectura manualmente. Las páginas totales y la portada son obligatorias.',
         };
       case 'registrar-sesion':
         return {
@@ -337,32 +274,6 @@ export function ModalCatalogoLibros({
     () => sesionesLibroActivo.reduce((acum, s) => acum + s.minutos, 0),
     [sesionesLibroActivo],
   );
-
-  const estadoTemporizadorLibro = useMemo(() => {
-    if (
-      !libroActivo ||
-      libroActivo.id === undefined ||
-      !temporizadorActivo ||
-      temporizadorActivo.libroId !== libroActivo.id
-    ) {
-      return null;
-    }
-    return calcularEstadoTemporizadorLectura(
-      temporizadorActivo,
-      ahoraMs ?? temporizadorActivo.iniciadaEn,
-    );
-  }, [libroActivo, temporizadorActivo, ahoraMs]);
-
-  const libroOtroTemporizador = useMemo(() => {
-    if (
-      !temporizadorActivo ||
-      !libroActivo ||
-      temporizadorActivo.libroId === libroActivo.id
-    ) {
-      return null;
-    }
-    return libros.find((l) => l.id === temporizadorActivo.libroId) ?? null;
-  }, [temporizadorActivo, libroActivo, libros]);
 
   return (
     <DialogoModal
@@ -588,7 +499,7 @@ export function ModalCatalogoLibros({
                           maximo={libro.paginasTotales}
                           etiqueta="Avance"
                           variante="restauracion"
-                          detalle={`${libro.paginaActual} / ${libro.paginasTotales} págs.`}
+                          detalle={`${Math.min(100, Math.max(0, Math.round((libro.paginaActual / libro.paginasTotales) * 100)))}% · ${libro.paginaActual} / ${libro.paginasTotales} págs.`}
                         />
                       ) : (
                         <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-texto-secundario tabular-nums">
@@ -699,7 +610,7 @@ export function ModalCatalogoLibros({
                   maximo={libroActivo.paginasTotales}
                   etiqueta="Avance de lectura"
                   variante="restauracion"
-                  detalle={`${libroActivo.paginaActual} / ${libroActivo.paginasTotales} págs.`}
+                  detalle={`${Math.min(100, Math.max(0, Math.round((libroActivo.paginaActual / libroActivo.paginasTotales) * 100)))}% · ${libroActivo.paginaActual} / ${libroActivo.paginasTotales} págs.`}
                 />
               ) : null}
 
@@ -719,7 +630,6 @@ export function ModalCatalogoLibros({
               type="button"
               onClick={() => {
                 if (libroActivo.id !== undefined) {
-                  setMinutosPrefillSesion(undefined);
                   setVista({
                     tipo: 'registrar-sesion',
                     libroId: libroActivo.id,
@@ -785,160 +695,6 @@ export function ModalCatalogoLibros({
               Eliminar
             </button>
           </div>
-
-          {libroActivo.estado === 'leyendo' && estadoTemporizadorLibro ? (
-            <section
-              aria-label="Sesión de lectura cronometrada"
-              className={[
-                'space-y-3 rounded-xl border p-3.5',
-                estadoTemporizadorLibro.objetivoAlcanzado
-                  ? 'border-restauracion/70 bg-superficie-alt/80'
-                  : 'border-acento/60 bg-superficie-alt/70',
-              ].join(' ')}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-2 text-sm font-semibold text-texto">
-                  <Clock
-                    className={[
-                      'h-4 w-4 shrink-0',
-                      estadoTemporizadorLibro.objetivoAlcanzado
-                        ? 'text-restauracion'
-                        : 'text-acento',
-                    ].join(' ')}
-                    aria-hidden="true"
-                  />
-                  <span>Lectura en curso</span>
-                </div>
-                {estadoTemporizadorLibro.objetivoAlcanzado ? (
-                  <span role="status">
-                    <Insignia tono="restauracion">Objetivo cumplido</Insignia>
-                  </span>
-                ) : null}
-              </div>
-
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <p className="text-2xl font-bold tabular-nums text-texto">
-                  {formatearDuracion(
-                    estadoTemporizadorLibro.transcurridoMs,
-                    'transcurrido',
-                  )}
-                </p>
-                {estadoTemporizadorLibro.restanteMs !== undefined ? (
-                  <p className="text-xs font-medium tabular-nums text-texto-secundario">
-                    {estadoTemporizadorLibro.objetivoAlcanzado
-                      ? 'Tiempo objetivo alcanzado'
-                      : `Restante: ${formatearDuracion(estadoTemporizadorLibro.restanteMs, 'restante')}`}
-                  </p>
-                ) : (
-                  <p className="text-xs text-texto-secundario">
-                    Modo libre (sugerido:{' '}
-                    <span className="tabular-nums">
-                      {estadoTemporizadorLibro.minutosSugeridos} min
-                    </span>
-                    )
-                  </p>
-                )}
-              </div>
-
-              {estadoTemporizadorLibro.porcentaje !== undefined ? (
-                <BarraProgreso
-                  valor={estadoTemporizadorLibro.porcentaje}
-                  maximo={100}
-                  etiqueta="Progreso del objetivo"
-                  variante={
-                    estadoTemporizadorLibro.objetivoAlcanzado
-                      ? 'restauracion'
-                      : 'xp'
-                  }
-                  detalle={`${Math.round(estadoTemporizadorLibro.porcentaje)}%`}
-                />
-              ) : null}
-
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (libroActivo.id !== undefined) {
-                      setMinutosPrefillSesion(
-                        estadoTemporizadorLibro.minutosSugeridos,
-                      );
-                      setVista({
-                        tipo: 'registrar-sesion',
-                        libroId: libroActivo.id,
-                      });
-                    }
-                  }}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-acento px-3.5 py-2 text-sm font-semibold text-acento-texto hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento"
-                >
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  Terminar y registrar
-                </button>
-                {onDescartarTemporizador ? (
-                  <button
-                    type="button"
-                    onClick={onDescartarTemporizador}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3.5 py-2 text-sm font-medium text-texto hover:border-acento focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento"
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                    Descartar reloj
-                  </button>
-                ) : null}
-              </div>
-            </section>
-          ) : libroActivo.estado === 'leyendo' && onIniciarTemporizador ? (
-            <details className="group rounded-lg border border-borde bg-superficie-alt/40">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2 text-sm font-medium text-texto">
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock
-                    className="h-4 w-4 shrink-0 text-acento"
-                    aria-hidden="true"
-                  />
-                  Iniciar sesión de lectura con reloj
-                </span>
-                <ChevronDown
-                  className="h-4 w-4 shrink-0 text-texto-secundario transition-transform group-open:rotate-180"
-                  aria-hidden="true"
-                />
-              </summary>
-              <div className="space-y-2.5 border-t border-borde p-3">
-                {libroOtroTemporizador ? (
-                  <p className="text-xs text-texto-secundario">
-                    Ya tenés un reloj activo en «{libroOtroTemporizador.titulo}».
-                    Si iniciás uno aquí, reemplazará la sesión anterior.
-                  </p>
-                ) : (
-                  <p className="text-xs text-texto-secundario">
-                    Opcional: cronometrá tu lectura y al terminar precargamos
-                    los minutos reales. También podés registrar manualmente.
-                  </p>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      { etiqueta: 'Libre', minutos: undefined },
-                      { etiqueta: '15 min', minutos: 15 },
-                      { etiqueta: '25 min', minutos: 25 },
-                      { etiqueta: '45 min', minutos: 45 },
-                    ] as const
-                  ).map((opcion) => (
-                    <button
-                      key={opcion.etiqueta}
-                      type="button"
-                      onClick={() => {
-                        if (libroActivo.id !== undefined) {
-                          onIniciarTemporizador(libroActivo.id, opcion.minutos);
-                        }
-                      }}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde bg-superficie px-3.5 py-2 text-sm font-medium text-texto hover:border-acento focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento"
-                    >
-                      <Play className="h-3.5 w-3.5 text-acento" aria-hidden="true" />
-                      <span className="tabular-nums">{opcion.etiqueta}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </details>
-          ) : null}
 
           <details
             open
@@ -1065,20 +821,23 @@ export function ModalCatalogoLibros({
         <div className="space-y-4">
           <button
             type="button"
-            onClick={() => salirDeRegistrarSesion(vistaEfectiva.libroId)}
+            onClick={() =>
+              setVista({ tipo: 'detalle', libroId: vistaEfectiva.libroId })
+            }
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borde bg-superficie-alt px-3.5 py-2 text-sm font-medium text-texto hover:border-acento focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Volver al libro
           </button>
           <FormularioSesionLecturaContenido
-            key={`registrar-${vistaEfectiva.libroId}-${minutosPrefillSesion ?? 'manual'}`}
+            key={`registrar-${vistaEfectiva.libroId}`}
             capituloSugerido={libroActivo.capituloActual}
-            minutosIniciales={minutosPrefillSesion}
-            onCancelar={() => salirDeRegistrarSesion(vistaEfectiva.libroId)}
+            onCancelar={() =>
+              setVista({ tipo: 'detalle', libroId: vistaEfectiva.libroId })
+            }
             onGuardar={async (datos) => {
               await onRegistrarSesion(libroActivo, datos);
-              salirDeRegistrarSesion(vistaEfectiva.libroId);
+              setVista({ tipo: 'detalle', libroId: vistaEfectiva.libroId });
             }}
           />
         </div>

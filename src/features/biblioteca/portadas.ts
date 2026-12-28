@@ -192,6 +192,6 @@ export interface CoordenadaHotspot {
 
 /** Coordenadas porcentuales de los hotspots sobre el lienzo 16:9 de la Biblioteca. */
 export const HOTSPOTS_BIBLIOTECA = {
-  anadirLibro: { left: '40%', top: '49%' },
-  libros: { left: '55%', top: '70%' },
+  estanteria: { left: '40%', top: '49%' },
+  mesa: { left: '55%', top: '70%' },
 } as const satisfies Record<string, CoordenadaHotspot>;

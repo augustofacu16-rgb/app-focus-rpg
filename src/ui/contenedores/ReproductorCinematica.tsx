@@ -1,7 +1,7 @@
 import {
-  ChevronLeft,
-  ChevronRight,
   ImageOff,
+  Pause,
+  Play,
   SkipForward,
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -18,6 +18,7 @@ import {
 import personajesContenido from '../../content/personajes.json';
 import {
   type Cinematica,
+  calcularEsperaModoAutomaticoMs,
   interpolarTextoCinematica,
   obtenerFondoEfectivoPaso,
   type PosicionEscenaCinematica,
@@ -134,7 +135,7 @@ interface PropiedadesEscenarioActivo {
   nombreJugador?: string;
   idTitulo: string;
   reducirMovimiento: boolean;
-  refBotonSiguiente: RefObject<HTMLButtonElement | null>;
+  refBotonAuto: RefObject<HTMLButtonElement | null>;
   onSolicitarCierre: (motivo: MotivoCierreCinematica) => void;
 }
 
@@ -143,16 +144,21 @@ function EscenarioActivo({
   nombreJugador,
   idTitulo,
   reducirMovimiento,
-  refBotonSiguiente,
+  refBotonAuto,
   onSolicitarCierre,
 }: PropiedadesEscenarioActivo) {
   const [indice, setIndice] = useState(0);
+  const [modoAutomatico, setModoAutomatico] = useState(false);
   const [fondoFallidoRuta, setFondoFallidoRuta] = useState<string | null>(null);
+  const refSolicitarCierre = useRef(onSolicitarCierre);
+
+  useEffect(() => {
+    refSolicitarCierre.current = onSolicitarCierre;
+  }, [onSolicitarCierre]);
 
   const totalPasos = cinematica.pasos.length;
   const indiceSeguro = Math.min(Math.max(indice, 0), totalPasos - 1);
   const pasoActual = cinematica.pasos[indiceSeguro];
-  const esPrimero = indiceSeguro === 0;
   const esUltimo = indiceSeguro === totalPasos - 1;
 
   const textoCompleto = useMemo(
@@ -192,6 +198,35 @@ function EscenarioActivo({
     return () => window.clearInterval(intervalo);
   }, [clavePaso, lineaCompleta, reducirMovimiento, textoCompleto.length]);
 
+  useEffect(() => {
+    if (!modoAutomatico || !lineaCompleta) {
+      return;
+    }
+
+    const esperaMs = calcularEsperaModoAutomaticoMs(
+      textoCompleto,
+      pasoActual.pausaSugeridaMs,
+    );
+
+    const temporizador = window.setTimeout(() => {
+      if (esUltimo) {
+        refSolicitarCierre.current('completada');
+        return;
+      }
+      setIndice((actual) => Math.min(totalPasos - 1, actual + 1));
+    }, esperaMs);
+
+    return () => window.clearTimeout(temporizador);
+  }, [
+    modoAutomatico,
+    lineaCompleta,
+    clavePaso,
+    textoCompleto,
+    pasoActual.pausaSugeridaMs,
+    esUltimo,
+    totalPasos,
+  ]);
+
   const fondoEfectivo = obtenerFondoEfectivoPaso(
     cinematica.pasos,
     indiceSeguro,
@@ -228,10 +263,6 @@ function EscenarioActivo({
     setIndice((actual) => Math.min(totalPasos - 1, actual + 1));
   }
 
-  function retrocederPaso() {
-    setIndice((actual) => Math.max(0, actual - 1));
-  }
-
   function avanzarOCompletar() {
     if (!lineaCompleta) {
       completarLinea();
@@ -240,7 +271,7 @@ function EscenarioActivo({
     avanzarPaso();
   }
 
-  function manejarClickCuadro(evento: MouseEvent<HTMLDivElement>) {
+  function manejarClickEscena(evento: MouseEvent<HTMLDivElement>) {
     const objetivo = evento.target;
     if (
       objetivo instanceof Element &&
@@ -255,12 +286,6 @@ function EscenarioActivo({
     if (evento.key === 'ArrowRight') {
       evento.preventDefault();
       avanzarOCompletar();
-      return;
-    }
-
-    if (evento.key === 'ArrowLeft') {
-      evento.preventDefault();
-      retrocederPaso();
       return;
     }
 
@@ -279,8 +304,9 @@ function EscenarioActivo({
 
   return (
     <div
+      onClick={manejarClickEscena}
       onKeyDown={manejarTeclado}
-      className="relative flex h-full w-full flex-col justify-between overflow-hidden select-none"
+      className="relative flex h-full w-full cursor-pointer flex-col justify-between overflow-hidden select-none"
     >
       {/* Capa de fondo a pantalla completa */}
       <div className="pointer-events-none absolute inset-0 z-0 bg-slate-950">
@@ -349,30 +375,51 @@ function EscenarioActivo({
           >
             {cinematica.titulo}
           </h1>
-          <span
-            className="shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums"
-            style={{
-              backgroundColor: 'var(--cinematica-placa-fondo)',
-              color: 'var(--cinematica-texto-secundario)',
-            }}
-          >
-            {indiceSeguro + 1} / {totalPasos}
-          </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onSolicitarCierre('saltada')}
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold backdrop-blur-md transition-opacity hover:opacity-90 sm:text-sm"
-          style={{
-            backgroundColor: 'var(--cinematica-caja-fondo)',
-            borderColor: 'var(--cinematica-caja-borde)',
-            color: 'var(--cinematica-texto)',
-          }}
-        >
-          <SkipForward className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>Saltar cinemática</span>
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            ref={refBotonAuto}
+            type="button"
+            autoFocus
+            aria-pressed={modoAutomatico}
+            aria-label={
+              modoAutomatico
+                ? 'Modo automático: activo'
+                : 'Modo automático: inactivo'
+            }
+            onClick={() => setModoAutomatico((activo) => !activo)}
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold backdrop-blur-md transition-opacity hover:opacity-90 sm:text-sm"
+            style={{
+              backgroundColor: modoAutomatico
+                ? 'var(--cinematica-placa-fondo)'
+                : 'var(--cinematica-caja-fondo)',
+              borderColor: 'var(--cinematica-caja-borde)',
+              color: 'var(--cinematica-texto)',
+            }}
+          >
+            {modoAutomatico ? (
+              <Pause className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>{modoAutomatico ? 'Pausar auto' : 'Auto'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSolicitarCierre('saltada')}
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold backdrop-blur-md transition-opacity hover:opacity-90 sm:text-sm"
+            style={{
+              backgroundColor: 'var(--cinematica-caja-fondo)',
+              borderColor: 'var(--cinematica-caja-borde)',
+              color: 'var(--cinematica-texto)',
+            }}
+          >
+            <SkipForward className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Saltar cinemática</span>
+          </button>
+        </div>
       </header>
 
       {/* Capa de personajes sobre el escenario */}
@@ -437,8 +484,7 @@ function EscenarioActivo({
         </div>
 
         <div
-          onClick={manejarClickCuadro}
-          className="relative cursor-pointer rounded-2xl border p-4 shadow-2xl backdrop-blur-md sm:p-5"
+          className="relative rounded-2xl border p-4 shadow-2xl backdrop-blur-md sm:p-5"
           style={{
             backgroundColor: 'var(--cinematica-caja-fondo)',
             borderColor: 'var(--cinematica-caja-borde)',
@@ -481,43 +527,19 @@ function EscenarioActivo({
           </p>
 
           <div
-            className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+            className="mt-3 flex items-center justify-end border-t pt-2.5"
             style={{ borderColor: 'var(--cinematica-caja-borde)' }}
           >
-            <button
-              type="button"
-              onClick={retrocederPaso}
-              disabled={esPrimero}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-medium transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
-              style={{
-                backgroundColor: 'var(--cinematica-placa-fondo)',
-                borderColor: 'var(--cinematica-caja-borde)',
-                color: 'var(--cinematica-texto)',
-              }}
-            >
-              <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Anterior</span>
-            </button>
-
-            <span
-              className="text-xs font-semibold tabular-nums sm:text-sm"
+            <p
+              className="text-xs font-medium"
               style={{ color: 'var(--cinematica-texto-secundario)' }}
             >
-              {indiceSeguro + 1} / {totalPasos}
-            </span>
-
-            <button
-              ref={refBotonSiguiente}
-              type="button"
-              autoFocus
-              onClick={avanzarPaso}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-acento px-4 text-sm font-semibold text-acento-texto transition-opacity hover:opacity-90"
-            >
-              <span>{esUltimo ? 'Finalizar' : 'Siguiente'}</span>
-              {!esUltimo ? (
-                <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-              ) : null}
-            </button>
+              {modoAutomatico
+                ? 'Modo automático activo'
+                : esUltimo
+                  ? 'Tocá para finalizar'
+                  : 'Tocá o pulsá la pantalla para continuar'}
+            </p>
           </div>
         </div>
       </div>
@@ -532,7 +554,7 @@ export function ReproductorCinematica({
   onFinalizar,
 }: PropiedadesReproductorCinematica) {
   const refDialogo = useRef<HTMLDialogElement>(null);
-  const refBotonSiguiente = useRef<HTMLButtonElement>(null);
+  const refBotonAuto = useRef<HTMLButtonElement>(null);
   const motivoCierreRef = useRef<MotivoCierreCinematica>('cerrada');
   const notificadoCierreRef = useRef(false);
   const idTitulo = useId();
@@ -551,7 +573,7 @@ export function ReproductorCinematica({
       if (!dialogo.open) {
         dialogo.showModal();
       }
-      refBotonSiguiente.current?.focus();
+      refBotonAuto.current?.focus();
     } else if (dialogo.open) {
       dialogo.close();
     }
@@ -594,7 +616,7 @@ export function ReproductorCinematica({
           nombreJugador={nombreJugador}
           idTitulo={idTitulo}
           reducirMovimiento={reducirMovimiento}
-          refBotonSiguiente={refBotonSiguiente}
+          refBotonAuto={refBotonAuto}
           onSolicitarCierre={solicitarCierre}
         />
       ) : null}
